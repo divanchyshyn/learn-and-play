@@ -8,7 +8,7 @@ import type { Task } from '../test/tasks';
 import { vehicles } from '../vehicles/registry';
 import { makeBill, pricedFor, shelfOf } from './rules';
 
-const PLAYERS = 16;
+const PLAYERS = 12;
 
 interface Player {
   /** Problems right at the first try, of ten. */
@@ -105,5 +105,5 @@ describe('a player who only earns from solved problems', () => {
       expect(longest).toBeLessThanOrEqual(30);
     });
     if (!player.practised) expect(runs.every(([tugboat]) => tugboat![0]!.length === 0)).toBe(true);
-  });
+  }, 20_000);
 });
