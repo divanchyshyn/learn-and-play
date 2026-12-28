@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chooseProblems, createRng, emptyMemory, openSkills, problemOf, remember, SKILL_IDS, skillProgress } from '.';
+import { chooseProblems, createRng, emptyMemory, openSkills, problemOf, remember, SKILL_IDS, skillOf, skillProgress, SKILLS } from '.';
 import type { MathsMemory, Problem, SkillId } from '.';
 
 const START: SkillId[] = ['bonds20', 'plus20', 'minus20'];
@@ -40,10 +40,36 @@ describe('unlocking', () => {
     expect(openSkills(emptyMemory())).toEqual(START);
   });
 
-  it('opens numbers to 100 within a few sittings when the facts are known', () => {
-    const { asked } = play(400, () => true, SKILL_IDS, (memory) => memory.opened.includes('plus100'));
-    expect(asked.length).toBeGreaterThan(25);
-    expect(asked.length).toBeLessThan(80);
+  it.each([
+    ['without mistakes', 1, 120],
+    ['with a mistake in every fourth problem', 0.75, 500],
+  ])('opens numbers to 100 only when crossing ten sticks, for a player %s', (_, rate, most) => {
+    for (let player = 0; player < 20; player += 1) {
+      const luck = createRng(`player ${player}`);
+      let memory = emptyMemory();
+      while (!memory.opened.includes('plus100') && memory.solved <= most) {
+        const [problem] = chooseProblems({ memory, skills: SKILL_IDS, count: 1, rng: createRng(`${player}-${memory.solved}`) });
+        memory = remember(memory, { problem: problem!, firstTry: luck.chance(rate) });
+      }
+      expect(memory.solved).toBeLessThanOrEqual(most);
+      const sticking = Object.entries(memory.facts).filter(([, { strength }]) => strength >= 3).map(([fact]) => fact);
+      // 7+8, but not 3+4 or 10+5. 13-6, but not 17-4 or 15-10.
+      const plus = sticking.filter((fact) => { const [, a, b] = /^(\d)\+(\d)$/.exec(fact) ?? []; return Number(a) + Number(b) > 10; });
+      const minus = sticking.filter((fact) => { const [, a, b] = /^(1\d)-(\d)$/.exec(fact) ?? []; return Number(a) - Number(b) < 10; });
+      expect(plus.length).toBeGreaterThanOrEqual(3);
+      expect(minus.length).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('does not let a skill stick on its easy facts alone', () => {
+    const { bands } = skillOf('plus20');
+    const memoryOf = (facts: readonly string[]): MathsMemory => ({ ...emptyMemory(), facts: Object.fromEntries(facts.map((fact) => [fact, { strength: 5, last: 0 }])) });
+    expect(skillProgress(memoryOf([...bands[0]!, ...bands[1]!]), 'plus20')).toMatchObject({ known: 6, needed: 9, sticks: false });
+    expect(skillProgress(memoryOf(bands.flatMap((band) => band.slice(0, 3))), 'plus20').sticks).toBe(true);
+  });
+
+  it('puts every fact in one band', () => {
+    for (const { id, facts, bands } of SKILLS) expect(bands.flat(), id).toEqual([...facts.keys()]);
   });
 
   it('opens everything in the end for a player who mostly knows it', () => {

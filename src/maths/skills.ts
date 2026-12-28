@@ -40,6 +40,8 @@ export interface Skill {
   after: readonly SkillId[];
   /** What can be remembered, from easy to hard, with how to make a problem of it. */
   facts: ReadonlyMap<string, Maker>;
+  /** The same facts in three equal parts: easy, middle and hard. Some of each must stick. */
+  bands: readonly (readonly string[])[];
 }
 
 const range = (from: number, to: number): number[] => Array.from({ length: to - from + 1 }, (_, i) => from + i);
@@ -95,26 +97,33 @@ function sorted(operation: 'plus' | 'minus', max: number, sorts: Record<string, 
 const eitherWay = (rng: Rng, operation: Operation, a: number, b: number): Equation =>
   rng.chance(0.5) ? equation(operation, a, b) : equation(operation, b, a);
 
+/** Crossing ten, as in 7 + 8, is the hard part, so those come last. */
+const plusFacts = range(1, 10)
+  .flatMap((a) => range(a, 10).map((b) => ({ a, b, over: a < 10 && b < 10 && a + b > 10 })))
+  .sort((x, y) => x.a + x.b - (y.a + y.b));
+const plusFact = ({ a, b }: { a: number; b: number }): [string, Maker] => [`${a}+${b}`, (rng) => eitherWay(rng, 'plus', a, b)];
+
 const plus20: [string, Maker][] = [
-  ...range(1, 10)
-    .flatMap((a) => range(a, 10).map((b) => [a, b] as const))
-    .sort(([a, b], [c, d]) => a + b - (c + d))
-    .map(([a, b]): [string, Maker] => [`${a}+${b}`, (rng) => eitherWay(rng, 'plus', a, b)]),
+  ...plusFacts.filter(({ over }) => !over).map(plusFact),
   ['plus20/teens', (rng) => {
     const a = rng.int(11, 19);
     return eitherWay(rng, 'plus', a, rng.int(1, 20 - a));
   }],
+  ...plusFacts.filter(({ over }) => over).map(plusFact),
 ];
 
+const minusFacts = range(1, 10)
+  .flatMap((b) => range(1, 10).map((c) => ({ a: b + c, b, over: b < 10 && c < 10 && b + c > 10 })))
+  .sort((x, y) => x.a - y.a);
+const minusFact = ({ a, b }: { a: number; b: number }): [string, Maker] => [`${a}-${b}`, () => equation('minus', a, b)];
+
 const minus20: [string, Maker][] = [
-  ...range(1, 10)
-    .flatMap((b) => range(1, 10).map((c) => [b + c, b] as const))
-    .sort(([a], [b]) => a - b)
-    .map(([a, b]): [string, Maker] => [`${a}-${b}`, () => equation('minus', a, b)]),
+  ...minusFacts.filter(({ over }) => !over).map(minusFact),
   ['minus20/teens', (rng) => {
     const a = rng.int(12, 20);
     return equation('minus', a, rng.int(1, a - 11));
   }],
+  ...minusFacts.filter(({ over }) => over).map(minusFact),
 ];
 
 const bond = (whole: number, part: number): Equation => equation('plus', part, whole - part, { missing: 'b' });
@@ -181,8 +190,15 @@ const TABLE_STEPS: readonly { tables: readonly Table[]; after: readonly SkillId[
 ];
 const TABLE_ORDER = TABLE_STEPS.flatMap((step) => step.tables);
 
+const BANDS = 3;
+
+function bandsOf(facts: readonly string[]): string[][] {
+  const start = (band: number): number => Math.ceil((band * facts.length) / BANDS);
+  return range(0, BANDS - 1).map((band) => facts.slice(start(band), start(band + 1))).filter((band) => band.length > 0);
+}
+
 const skill = (id: SkillId, topic: TopicId, name: string, max: number, after: readonly SkillId[], facts: [string, Maker][]): Skill => ({
-  id, topic, name, max, after, facts: new Map(facts),
+  id, topic, name, max, after, facts: new Map(facts), bands: bandsOf(facts.map(([fact]) => fact)),
 });
 
 const LIST: readonly Skill[] = [

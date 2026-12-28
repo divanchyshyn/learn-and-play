@@ -29,7 +29,8 @@ export interface Purchase {
 
 /**
  * The one place that holds progress. `storage` may be null, blocked or full:
- * everything then works until the page is closed.
+ * everything then works until the page is closed. So it does when the save comes
+ * from a newer version of the app, which is then left as it is.
  */
 export function createProgress(storage: SaveStorage | null) {
   const attempt = <T>(action: (storage: SaveStorage) => T): T | null => {
@@ -39,6 +40,9 @@ export function createProgress(storage: SaveStorage | null) {
       return null;
     }
   };
+
+  /** An old version, still open or kept for offline use, must not write over a newer save. */
+  let newer = false;
 
   const load = (): Progress => {
     const text = attempt((from) => from.getItem(SAVE_KEY));
@@ -50,12 +54,16 @@ export function createProgress(storage: SaveStorage | null) {
       return newProgress();
     }
     const reading = readProgress(text);
+    newer = !reading.ok && reading.reason === 'too-new';
+    if (newer) return newProgress();
     if (!reading.ok || !reading.whole) attempt((to) => to.setItem(DAMAGED_KEY, text));
     return reading.ok ? reading.progress : newProgress();
   };
 
   const store = createStore<Progress>()(load);
-  const save = (): void => void attempt((to) => to.setItem(SAVE_KEY, writeProgress(store.getState())));
+  const save = (): void => {
+    if (!newer) attempt((to) => to.setItem(SAVE_KEY, writeProgress(store.getState())));
+  };
   save();
   let following = false;
   store.subscribe(() => {
@@ -133,6 +141,7 @@ export function createProgress(storage: SaveStorage | null) {
     /** Takes over what another tab has saved, so that two open tabs do not undo each other. */
     follow(text: string | null): void {
       const reading = text === null ? null : readProgress(text);
+      if (reading?.ok === false && reading.reason === 'too-new') newer = true;
       if (!reading?.ok || !reading.whole) return;
       following = true;
       store.setState(reading.progress, true);

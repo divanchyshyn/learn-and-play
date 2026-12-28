@@ -1,7 +1,7 @@
 import { SKILLS, makeProblem, skillOf } from './skills';
 import type { Problem } from './problem';
 import type { Rng } from './random';
-import type { SkillId } from './skills';
+import type { Skill, SkillId } from './skills';
 
 /** How well one fact sticks. Counted in solved problems, never in minutes: speed does not matter. */
 export interface FactMemory {
@@ -33,9 +33,10 @@ const STRONGEST = 5;
 const STICKS = 3;
 /** Solved problems before a fact of each strength is due again. */
 const PAUSE = [2, 4, 8, 20, 50, 120] as const;
-/** So many facts must stick before a skill does, or this share of a skill with few facts. */
-const FACTS_NEEDED = 6;
+/** So many facts must stick in each band, easy, middle and hard, or this share of a small band. */
+const NEEDED_PER_BAND = 3;
 const SHARE_NEEDED = 0.6;
+const neededIn = (band: readonly string[]): number => Math.min(NEEDED_PER_BAND, Math.ceil(band.length * SHARE_NEEDED));
 /** With this many difficult facts, no new ones are added. */
 const ENOUGH_DIFFICULT = 6;
 
@@ -61,7 +62,10 @@ export function remember(memory: MathsMemory, { problem, firstTry }: Solved): Ma
 }
 
 export interface SkillProgress {
-  /** Facts that stick, and how many are needed for the skill to stick. */
+  /**
+   * Facts that count towards sticking, and how many are needed. More easy facts
+   * than needed do not make up for missing hard ones, so `known` stops at `needed`.
+   */
   known: number;
   needed: number;
   /** Met, but not sticking yet. */
@@ -70,11 +74,16 @@ export interface SkillProgress {
 }
 
 export function skillProgress(memory: MathsMemory, id: SkillId): SkillProgress {
-  const facts = [...skillOf(id).facts.keys()];
-  const needed = Math.min(FACTS_NEEDED, Math.ceil(facts.length * SHARE_NEEDED));
-  const strengths = facts.flatMap((fact) => memory.facts[fact]?.strength ?? []);
-  const known = strengths.filter((strength) => strength >= STICKS).length;
-  return { known, needed, difficult: strengths.filter((strength) => strength < 2).length, sticks: known >= needed };
+  const { bands } = skillOf(id);
+  const count = (facts: readonly string[], fits: (strength: number) => boolean): number =>
+    facts.filter((fact) => memory.facts[fact] && fits(memory.facts[fact].strength)).length;
+  let [known, needed, difficult] = [0, 0, 0];
+  for (const band of bands) {
+    known += Math.min(neededIn(band), count(band, (strength) => strength >= STICKS));
+    needed += neededIn(band);
+    difficult += count(band, (strength) => strength < 2);
+  }
+  return { known, needed, difficult, sticks: known === needed };
 }
 
 export function openSkills(memory: MathsMemory, switches: SkillSwitches = {}): SkillId[] {
@@ -103,6 +112,9 @@ export function chooseProblems({ memory, switches = {}, skills, count, rng }: Ch
 
   // Practice goes first to skills that do not stick yet, so that the next ones open.
   const learning = new Set(usable.filter((skill) => !skillProgress(memory, skill.id).sticks));
+  const isMet = (fact: string): boolean => memory.facts[fact] !== undefined || chosen.has(fact);
+  /** The easiest band where too few facts have been met. */
+  const lacking = (skill: Skill) => skill.bands.find((band) => band.filter(isMet).length < neededIn(band));
   const chosen = new Set<string>();
   const problems: Problem[] = [];
   while (problems.length < count) {
@@ -118,14 +130,17 @@ export function chooseProblems({ memory, switches = {}, skills, count, rng }: Ch
 
     const difficult = from.filter(({ known }) => known && known.strength < 2);
     const allDue = from.filter(({ known }) => known && known.strength >= 2 && isDue(known, memory.solved));
-    const learningDue = allDue.filter(({ skill }) => learning.has(skill));
+    const learningDue = allDue.filter(({ skill, known }) => learning.has(skill) && known!.strength < STICKS);
     const due = learningDue.length > 0 && rng.chance(0.7) ? learningDue : allDue;
     const easy = from.filter(({ known }) => known && known.strength >= 2 && !isDue(known, memory.solved));
     const unseen = from.filter(({ known }) => !known);
     const withNew = [...new Set(unseen.map(({ skill }) => skill))];
-    const learningNew = withNew.filter((skill) => learning.has(skill));
-    const skill = withNew.length > 0 ? rng.pick(learningNew.length > 0 ? learningNew : withNew) : null;
-    const fresh = unseen.filter((candidate) => candidate.skill === skill).slice(0, 4);
+    const lackingNew = withNew.filter((skill) => learning.has(skill) && lacking(skill));
+    const skill = withNew.length > 0 ? rng.pick(lackingNew.length > 0 ? lackingNew : withNew) : null;
+    const band = skill && lacking(skill);
+    const ofSkill = unseen.filter((candidate) => candidate.skill === skill);
+    const ofBand = ofSkill.filter(({ fact }) => band?.includes(fact));
+    const fresh = ofBand.length > 0 ? ofBand : ofSkill;
 
     const groups = [
       { weight: 40, items: difficult },

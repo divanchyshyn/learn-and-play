@@ -106,7 +106,9 @@ Division is written with a colon, `56 : 7`, as in Norwegian schools.
 the seed into your rules, never make a seed inside them.
 
 **Skills** are listed in `src/maths/skills.ts`, with what opens each of them. The
-start is plus and minus within 20. The memory counts solved problems, never time.
+start is plus and minus within 20. A skill sticks only when some of its easy, some
+of its middle and some of its hard facts stick, so list facts from easy to hard. The
+memory counts solved problems, never time.
 
 ## Paying
 
@@ -198,6 +200,8 @@ use:
 A new field with a default can be added to `Progress`, `newProgress` and `clean`
 in `saved.ts`. If old saves no longer fit, raise `VERSION` and add a migration.
 Progress that cannot be read is copied to `learnAndPlay:damaged`, never thrown away.
+A save from a newer version of the app is left untouched, and the old version then
+plays without saving.
 
 ## Tests a game needs
 

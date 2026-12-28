@@ -100,13 +100,31 @@ describe('saving', () => {
     for (const storage of [null, blocked, full]) expect(played(storage).store.getState().kroner).toBe(9);
   });
 
-  it.each([['not JSON', '{"kroner": 5'], ['another app', '{"a":1}'], ['a later version', JSON.stringify({ app: 'learn-and-play', version: VERSION + 1, progress: {} })]])(
+  it.each([['not JSON', '{"kroner": 5'], ['another app', '{"a":1}']])(
     'starts again but keeps a copy when the save is %s', (_, text) => {
       const storage = memoryStorage({ [SAVE_KEY]: text });
       expect(createProgress(storage).store.getState()).toEqual(newProgress());
       expect(storage.saved.get(DAMAGED_KEY)).toBe(text);
     },
   );
+
+  it('never writes over a save from a newer version', () => {
+    const newer = JSON.stringify({ app: 'learn-and-play', version: VERSION + 1, progress: { kroner: 900 } });
+    const storage = memoryStorage({ [SAVE_KEY]: newer });
+    expect(played(storage).store.getState().kroner).toBe(9);
+    expect([...storage.saved]).toEqual([[SAVE_KEY, newer]]);
+  });
+
+  it('stops writing when another tab has a newer version', () => {
+    const storage = memoryStorage();
+    const progress = played(storage);
+    const newer = JSON.stringify({ app: 'learn-and-play', version: VERSION + 1, progress: {} });
+    storage.setItem(SAVE_KEY, newer);
+    progress.follow(newer);
+    progress.solveTask([{ problem: sum, firstTry: true }]);
+    expect(storage.getItem(SAVE_KEY)).toBe(newer);
+    expect(progress.store.getState().kroner).toBe(9 + PAY.to20);
+  });
 
   it('keeps everything that is not damaged', () => {
     const whole = played().store.getState();
