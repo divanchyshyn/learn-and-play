@@ -1,5 +1,7 @@
 import { problemOf } from '../../maths';
 import type { Problem, Rng, SkillId } from '../../maths';
+import { isOpen } from '../open';
+import type { Choose } from '../open';
 
 const TABLES = ['table2', 'table10', 'table5', 'table3', 'table4', 'table6', 'table8', 'table9', 'table7'] as const satisfies readonly SkillId[];
 export const SKILLS_USED = ['plus20', 'minus20', 'plus100', 'minus100', ...TABLES] as const satisfies readonly SkillId[];
@@ -27,16 +29,11 @@ export interface Use {
   second: '+' | '−' | '×' | '';
 }
 
-/**
- * Finds out what is open. `choose` never gives a problem from a skill that is
- * closed while another one in the list is open, so an easy one is always asked for too.
- */
-export function openNumbers(choose: (count: number, skills: readonly SkillId[]) => readonly Problem[]): Pick<Board, 'size' | 'tables'> {
-  // More than all the facts of the easy one, so that others must come.
-  const big = choose(45, ['bonds20', 'plus100']).some(({ skill }) => skill === 'plus100');
-  if (!big) return { size: 20, tables: [] };
-  const seen = new Set(choose(40, ['plus100', ...TABLES]).map(({ skill }) => skill));
-  return { size: 100, tables: TABLES.filter((id) => seen.has(id)).map((id) => Number(id.slice('table'.length))) };
+/** The board for the numbers that are open. */
+export function openNumbers(choose: Choose): Pick<Board, 'size' | 'tables'> {
+  // Every move can go both ways.
+  if (!isOpen(choose, 'minus100')) return { size: 20, tables: [] };
+  return { size: 100, tables: TABLES.filter((id) => isOpen(choose, id)).map((id) => Number(id.slice('table'.length))) };
 }
 
 /** Column and row from the bottom left, from 0. */

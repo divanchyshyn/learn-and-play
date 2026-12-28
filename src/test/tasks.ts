@@ -46,7 +46,7 @@ export const TASKS: Readonly<Record<string, (choose: Choose, level: number, rng:
   }),
 
   // Clues are read together, and a door with three dials takes much longer.
-  vault: (choose, level, rng) => vault.vaultsFor(choose, level, rng).map(({ code, problems }) => ({ problems, seconds: code.length === 2 ? 30 : 50 })),
+  vault: (choose, level, rng) => vault.vaultsFor(choose, level, rng).map(({ code, clues, problems }) => ({ problems, seconds: clues.length === 1 ? 25 : code.length === 2 ? 30 : 50 })),
 
   // Two dice are weighed against the ladders, the crawler drives, and then it is the other one's turn.
   'snakes-and-ladders': (choose, _level, rng) => {

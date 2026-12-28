@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { chooseProblems, createRng, emptyMemory, problemOf } from '../../maths';
 import type { Rng } from '../../maths';
-import { landsAt, makeBoard, openNumbers, opponentUse, placeOf, problemsIn, roll, usesFrom, wayOf } from './rules';
+import { landsAt, makeBoard, openNumbers, opponentUse, placeOf, problemsIn, roll, SKILLS_USED, usesFrom, wayOf } from './rules';
 import type { Board, Dice, Use } from './rules';
 
 const OPEN = [
@@ -90,8 +90,9 @@ it('takes the way that stays on the board, and may leave a die out', () => {
 });
 
 it('finds what is open', () => {
-  const ask = (memory = emptyMemory(), switches = {}) => openNumbers((count, skills) => chooseProblems({ memory, switches, skills, count, rng: createRng('open') }));
+  const ask = (memory = emptyMemory(), switches = {}) => openNumbers((count, skills = SKILLS_USED) => chooseProblems({ memory, switches, skills, count, rng: createRng('open') }));
   expect(ask()).toEqual({ size: 20, tables: [] });
-  expect(ask(emptyMemory(), { plus100: true })).toEqual({ size: 100, tables: [] });
-  expect(ask(emptyMemory(), { plus100: true, table2: true, table7: true })).toEqual({ size: 100, tables: [2, 7] });
+  expect(ask(emptyMemory(), { plus100: true })).toEqual({ size: 20, tables: [] });
+  expect(ask(emptyMemory(), { plus100: true, minus100: true })).toEqual({ size: 100, tables: [] });
+  expect(ask(emptyMemory(), { plus100: true, minus100: true, table2: true, table7: true })).toEqual({ size: 100, tables: [2, 7] });
 });

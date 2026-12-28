@@ -12,7 +12,7 @@ const closed = (vault: Vault): number[] => vault.code.map(() => 0);
 
 /** Find the one code that all the clues are true for. */
 export default function Play({ level, chooseProblems, solveTask, finishLevel, newSeed }: GameProps) {
-  const deal = (at: number) => vaultsFor((count) => chooseProblems(count), at, createRng(newSeed()));
+  const deal = (at: number) => vaultsFor(chooseProblems, at, createRng(newSeed()));
   const [vaults, setVaults] = useState(() => deal(level));
   const [at, setAt] = useState(0);
   const vault = vaults[at]!;
@@ -78,7 +78,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     return () => document.removeEventListener('keydown', listen);
   }, []);
 
-  const says = met ? result(met, vault) : TASK;
+  const says = met ? result(met, vault, code) : TASK;
   return (
     <PlayArea
       scene={<Scene code={code} met={met} lamps={vault.clues.length} open={open} onTurn={(place) => turn(place, code[place]! + 1)} label={`En ståldør med kodelås. Hjulene viser ${code.join(', ')}.`} />}

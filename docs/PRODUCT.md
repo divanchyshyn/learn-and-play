@@ -11,11 +11,12 @@ tasks pays kroner, and the Workshop sells parts. A finished vehicle is launched 
 
 A solved problem pays 5, 10 or 15 kr, and a task pays for at most three of its
 problems, so that a minute pays about the same in every game. A new player has
-20 kr, so the first part can be bought at once. Prices follow the numbers the
-player has opened. In simulations of all the games the tugboat, with its 12 parts,
-takes about 40 solved problems for a new player and about 85 for one who already
-has the larger numbers. The other vehicles have about 14 parts and
-take between 50 and 120. No part took more than 8 tasks.
+20 kr, so the first part can be bought at once. Prices follow what
+the games can pay this player. In simulations of all the games the tugboat, with its
+12 parts, takes about 40 solved problems for a new player and about 70 for one who
+already has the larger numbers. The other vehicles have about 14 parts and mostly take
+between 60 and 125. No part took more than 8 tasks. When an adult turns on any topic
+for a new player, no vehicle takes more than 30 minutes and no part more than 4.
 
 ## Rules for every game
 
@@ -33,20 +34,23 @@ take between 50 and 120. No part took more than 8 tasks.
 
 | Activity | What you do | Maths, growing by level |
 | --- | --- | --- |
-| **Verkstedet** `workshop` | Buy parts and pay with notes and coins; the part is mounted in 3D. Tugboat first, then drone, seaplane, submarine, rocket | Exact amounts, then several parts (6 × 8 kr), then change and budgets to 1000 |
+| **Verkstedet** `workshop` | Buy parts and pay with notes and coins; the part is mounted in 3D. Tugboat first, then drone, seaplane, submarine, rocket | Exact amounts, then several parts (6 × 8 kr), a discount (91 − 40 kr), change and what is left, to 1000 |
 | **Katapulten** `catapult` | Each crank turn adds 4 m, the container wall is at 28 m. The shot lands exactly where the maths says | Tables and division, then tens and ones on two cranks, then estimating on a ruler with few marks |
 | **Brua** `bridge` | Fill the gap exactly with beams from stock, then a truck drives over | Splitting numbers to 20 and 100, then equal beams (7 × 8 m), then weight limits |
-| **Roveren** `rover` | Drive across a grid where tiles use or charge the battery. Reach the station with exactly the right charge | Plus and minus to 20 and 100, then doubling and halving tiles |
-| **Hvelvet** `vault` | Find a 3-digit code from symbol clues, such as the digits add up to 12. After a try, each clue lights up if it was met | Place value, odd and even, doubles, then tables, larger and smaller |
-| **Tallfiske** `fishing` | The harbour orders exactly 24 kg. Pick fish by weight on the sonar, put wrong ones back. One tap per catch | Sums to 20 and 100, then 5 boxes of 6 kg, then only multiples of 4 |
+| **Roveren** `rover` | Drive across a grid where tiles use or charge the battery. Reach the station with exactly the right charge | Plus and minus to 20, 100 and 1000, with doubling and halving tiles |
+| **Hvelvet** `vault` | Find a 3-digit code from symbol clues, such as the digits add up to 12. After a try, each clue lights up if it was met | Place value, odd and even, doubles, then tables, larger and smaller, and one number to 1000 on all three dials |
+| **Tallfiske** `fishing` | The harbour orders exactly 24 kg. Pick fish by weight on the sonar, put wrong ones back. One tap per catch | Sums to 20, 100 and 1000, then 5 boxes of 6 kg, then only multiples of 4 |
 | **Slanger og stiger** `snakes-and-ladders` | For two, or against the computer. Roll two dice, choose plus or minus, and tap the square you land on. Every row runs left to right, so +10 is straight up | Plus and minus on the hundred board, then times |
 
 ## Maths engine
 
 One module makes tasks for all games. It remembers per fact (such as 7 × 8) how
 well it sticks, and mixes new, difficult and easy ones. It starts with plus and
-minus within 20, then 100. Tables and numbers to 1000 open as the earlier ones
-stick, or when an adult turns them on. A solved problem pays the same whether or
+minus within 20, then doubling and 100. The first tables follow doubling, and numbers
+to 1000 the ten times table. For a player who gets 95 % right, to 100 opens after about
+40 solved problems, the first tables after 130, division after 250 and to 1000 after
+300. It opens as the earlier ones stick, or when an adult turns it on, never by
+guessing. What sticks comes back now and then. A solved problem pays the same whether or
 not there were mistakes on the way.
 
 ## For voksne

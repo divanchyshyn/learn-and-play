@@ -90,16 +90,23 @@ A **problem** is one equation, `a (operation) b = c`, with one number missing:
 
 There are two ways to get one:
 
-- **`chooseProblems`** (a prop) when any problem fits the game. It mixes
-  difficult, new and easy facts, only from skills that are open. If none of the
-  skills you ask for is open, it uses the first of them in the learning order, so
-  a game can always be played.
+- **`chooseProblems`** (a prop) when any problem fits the game. It chooses the
+  skill first, among those that are open: mostly what does not stick yet, and of
+  what sticks mostly the newest. Then it mixes difficult, new and easy facts in it.
+  If none of the skills you ask for is open, it uses the first of them in the
+  learning order, so a game can always be played.
 - **`problemOf('plus', 47, 8)`** when the game has chosen the numbers, such as one
   step on a grid. It finds the right skill and fact. A fourth argument says which
   number is missing: `'a'`, `'b'` or `'c'`. Plus and minus work from 0 to 1000,
   and times and division inside the tables. Doubles and halves work up to 100:
   `problemOf('double', 8, 2)` and `problemOf('halve', 16, 2)`. Anything else
   throws, so test your level generator over many seeds.
+
+A game that adds problems of its own around the chosen one, such as the other tiles
+of a yard, asks `isOpen(chooseProblems, 'minus100')` in `src/games/open.ts`, so that
+those are at the player's level too. `src/games/growth.test.ts` checks that every
+skill is practised somewhere, how soon each opens, and that one who knows everything
+gets at most 15 % to 20 in every game. Run it when you add a game or a skill.
 
 `makeProblem(skill, rng)` gives any problem for one skill. It is handy in tests.
 
@@ -121,7 +128,8 @@ the seed into your rules, never make a seed inside them.
 
 **Skills** are listed in `src/maths/skills.ts`, with what opens each of them. The
 start is plus and minus within 20. A skill sticks only when some of its easy, some
-of its middle and some of its hard facts stick, so list facts from easy to hard. The
+of its middle and some of its hard facts stick, so list facts from easy to hard. Hard
+facts count for the easier ones too, but not when as many of them are wrong. The
 memory counts solved problems, never time.
 
 ## Paying
@@ -289,10 +297,11 @@ metres below the surface. For another way, the model may have:
 
 Each vehicle gets the next place in `BERTHS`, by its order.
 
-There are no prices in a vehicle. The Workshop makes them from the maths that is
-open for the player (`src/workshop/rules.ts`), and `economy.test.ts` builds
-every vehicle in a row, to check that nobody gets stuck and that each takes about 60
-to 120 problems. `registry.test.ts` checks the model of every vehicle.
+There are no prices in a vehicle. The Workshop makes them from what the games can pay
+for the skills that are open (`src/workshop/rules.ts`), and `economy.test.ts` builds
+every vehicle in a row, to check that nobody gets stuck, that each takes about 60
+to 120 problems, and that no topic an adult turns on makes a vehicle take more than
+40 minutes or a part more than 5. `registry.test.ts` checks the model of every vehicle.
 
 ## Offline and new versions
 

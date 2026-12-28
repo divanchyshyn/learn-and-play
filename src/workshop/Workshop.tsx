@@ -8,7 +8,7 @@ import { Button, buttonClass, play, PlayArea, ReadAloud } from '../ui';
 import type { VehicleEntry } from '../vehicles/registry';
 import { vehicles as allVehicles } from '../vehicles/registry';
 import { Pay } from './Pay';
-import { makeBill, pricedFor, shelfOf } from './rules';
+import { makeBill, priceText, pricedFor, shelfOf } from './rules';
 import type { Bill } from './rules';
 import type { Step } from './WorkshopScene';
 import styles from './Workshop.module.css';
@@ -142,7 +142,7 @@ export default function Workshop({ vehicles = allVehicles }: { vehicles?: readon
                   play('click');
                 }}
               >
-                {part.name} <span className={styles.price}>{offer.price} kr</span>
+                {part.name} <span className={styles.price}>{priceText(offer)}</span>
               </button>
             </li>
           ))}

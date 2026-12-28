@@ -21,7 +21,7 @@ const ARROWS = [
 /** Plan a way across the yard, so that the battery is exactly right at the station. */
 export default function Play({ level, chooseProblems, solveTask, finishLevel, newSeed }: GameProps) {
   const calm = useReducedMotion() || !hasWebGL();
-  const deal = (at: number) => yardsFor((count) => chooseProblems(count), at, createRng(newSeed()));
+  const deal = (at: number) => yardsFor(chooseProblems, at, createRng(newSeed()));
   const [yards, setYards] = useState(() => deal(level));
   const [at, setAt] = useState(0);
   const yard = yards[at]!;

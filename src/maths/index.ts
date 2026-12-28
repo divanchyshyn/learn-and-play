@@ -3,7 +3,7 @@ export type { Rng } from './random';
 export { norwegianNumber } from './norwegian';
 export { calculate, isRight, miss, problemSpeech, problemText } from './problem';
 export type { Operation, Place, Problem } from './problem';
-export { isSkillId, makeProblem, problemOf, skillOf, SKILL_IDS, SKILLS, TOPICS } from './skills';
+export { isSkillId, makeProblem, moneyOf, problemOf, skillOf, SKILL_IDS, SKILLS, TOPICS } from './skills';
 export type { Skill, SkillId, TopicId } from './skills';
 export { chooseProblems, emptyMemory, openSkills, remember, skillProgress } from './memory';
 export type { FactMemory, MathsMemory, SkillProgress, SkillSwitches, Solved } from './memory';

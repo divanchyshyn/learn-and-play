@@ -54,7 +54,7 @@ test('shows the price, the counter, the money and the button together, with help
   const largest = '2 lines, 9 kinds of money';
   const seen: string[] = [];
   const enough = () => seen.length >= 5 && seen.includes(largest);
-  for (let seed = 1; seed <= 6 && !enough(); seed += 1) {
+  for (let seed = 8; seed <= 12 && !enough(); seed += 1) {
     await page.goto(`/workshop/?seed=${seed}`);
     const parts = page.locator('ul button');
     await expect(parts.first()).toBeVisible();
@@ -78,7 +78,7 @@ test('shows the price, the counter, the money and the button together, with help
       await page.getByRole('button', { name: 'Tilbake', exact: true }).click();
     }
   }
-  // The largest there is was among them.
+  // The largest there is was among them. Seed 8 has one.
   expect(seen).toContain(largest);
 });
 

@@ -1,5 +1,7 @@
-import { createRng, emptyMemory, openSkills, problemOf, skillOf } from '../maths';
+import { games } from '../games/registry';
+import { createRng, emptyMemory, moneyOf, openSkills, problemOf, skillOf, SKILLS } from '../maths';
 import type { Problem, SkillId } from '../maths';
+import { PAY } from '../progress/pay';
 import type { Progress, Vehicle } from '../progress/saved';
 import type { PartDefinition } from '../vehicles/contract';
 
@@ -18,9 +20,10 @@ export interface Offer {
   price: number;
   /**
    * `whole` is one price. `sum` is the part and the work of fitting it.
-   * `several` is so many of the same.
+   * `several` is so many of the same. `less` is a price that is cut, so that the
+   * numbers can be larger than what the player can earn.
    */
-  made: { kind: 'whole' } | { kind: 'sum'; part: number; fitting: number } | { kind: 'several'; count: number; each: number };
+  made: { kind: 'whole' } | { kind: 'sum'; part: number; fitting: number } | { kind: 'several'; count: number; each: number } | { kind: 'less'; full: number; off: number };
 }
 
 /** How it is paid this time. The player always lays `target` on the counter. */
@@ -50,15 +53,38 @@ export function mostFor(skills: readonly SkillId[]): Most {
   return Math.max(20, ...skills.map((id) => skillOf(id).max)) as Most;
 }
 
+/** The skills that are practised here, and in no game. */
+export const SKILLS_USED = ['money100', 'money1000'] as const satisfies readonly SkillId[];
+
+/** Kroner the games pay for a problem now, on average. An adult may open numbers that few games use. */
+export function earns(skills: readonly SkillId[]): number {
+  const each = games.map((game) => {
+    const open = SKILLS.filter(({ id }) => game.skills.includes(id) && skills.includes(id));
+    return open.length > 0 ? open.reduce((sum, { topic }) => sum + PAY[topic], 0) / open.length : PAY.to20;
+  });
+  return each.reduce((sum, pay) => sum + pay, 0) / each.length;
+}
+
 /** Prices to aim for. One to three short rounds of a game earn one. */
-const BANDS: Readonly<Record<Most, readonly [number, number]>> = { 20: [14, 20], 100: [20, 48], 1000: [110, 240] };
+function band(skills: readonly SkillId[]): readonly [low: number, high: number] {
+  if (mostFor(skills) === 20) return [LEAST, 20];
+  const pay = earns(skills);
+  return [Math.round(Math.max(LEAST, pay * 2.6)), Math.round(Math.max(26, pay * pay * 0.9))];
+}
+/** Every price but the very first is at least this. */
+const LEAST = 14;
 /** The very first part costs less than the player starts with. */
 const FIRST: readonly [number, number] = [8, 12];
 
 /** The problem, when the numbers fit and its skill is open. */
 function allowed(skills: readonly SkillId[], ...numbers: Parameters<typeof problemOf>): Problem | null {
   try {
+    const [operation, a, b, place] = numbers;
     const problem = problemOf(...numbers);
+    if (operation === 'plus' || operation === 'minus') {
+      const money = moneyOf(operation, a, b, place === 'b' ? 'b' : 'c');
+      if (skills.includes(money.skill)) return money;
+    }
     return skills.includes(problem.skill) ? problem : null;
   } catch {
     return null;
@@ -68,23 +94,30 @@ function allowed(skills: readonly SkillId[], ...numbers: Parameters<typeof probl
 const problemIn = (skills: readonly SkillId[], made: Offer['made']): Problem | null =>
   made.kind === 'sum' ? allowed(skills, 'plus', made.part, made.fitting)
   : made.kind === 'several' ? allowed(skills, 'times', made.count, made.each)
+  : made.kind === 'less' ? allowed(skills, 'minus', made.full, made.off)
   : null;
 
 /** The price of a part. The same seed and skills always give the same. */
 export function makeOffer(part: Pick<PartDefinition, 'id' | 'pieces'>, skills: readonly SkillId[], seed: string, first = false): Offer {
   const rng = createRng(`offer ${seed} ${part.id}`);
   if (first) return { part: part.id, price: rng.int(...FIRST), made: { kind: 'whole' } };
-  const most = mostFor(skills);
-  const [low, high] = BANDS[most];
+  const [low, high] = band(skills);
   const several = part.pieces.counts.flatMap((count) => [2, 3, 4, 5, 6, 7, 8, 9, 10].map((each) => ({ kind: 'several', count, each }) as const))
     .filter(({ count, each }) => count * each >= Math.min(low, 22) && count * each <= high && allowed(skills, 'times', count, each));
 
-  const kinds = rng.shuffle(several.length > 0 ? ['several', 'several', 'sum', 'whole'] : ['sum', 'whole']);
+  // As large as the money the player has learned to count.
+  const fulls = SKILLS_USED.filter((id) => skills.includes(id)).map((id) => skillOf(id).max);
+  const kinds = rng.shuffle([...(several.length > 0 ? ['several', 'several'] : []), ...(fulls.length > 0 ? ['less', 'less'] : []), 'sum', 'whole']);
   if (kinds[0] === 'several') {
     const made = rng.pick(several);
     return { part: part.id, price: made.count * made.each, made };
   }
   const price = rng.int(low, high);
+  if (kinds[0] === 'less') {
+    const most = rng.pick(fulls);
+    const full = rng.int(Math.max(price + 5, most / 4), Math.max(price + 10, most));
+    if (full <= most) return { part: part.id, price, made: { kind: 'less', full, off: full - price } };
+  }
   if (kinds[0] === 'sum') {
     for (let tries = 0; tries < 40; tries += 1) {
       const fitting = rng.int(2, Math.floor(price / 2));
@@ -103,7 +136,7 @@ export function makeBill(offer: Offer, purse: number, skills: readonly SkillId[]
   const inside = problemIn(skills, offer.made);
   const exact: Bill = { ...offer, way: 'exact', given: 0, target: price, problems: inside ? [inside] : [] };
   // Only the very first part is this cheap: there the player just lays the price.
-  if (price < BANDS[20][0]) return exact;
+  if (price < LEAST) return exact;
   // Two sums in one bill come only when the numbers are no longer new.
   if (inside && (most === 20 || rng.chance(0.5))) return exact;
 
@@ -145,9 +178,16 @@ export function shelfOf(vehicle: { slug: string; parts: readonly PartDefinition[
     .map((part) => ({ part, offer: makeOffer(part, skills, `${vehicle.slug} ${mounted.length}`, isFirstVehicle && mounted.length === 0) }));
 }
 
+/** What stands on the shelf. The player works out what it comes to. */
+export const priceText = ({ price, made }: Offer): string =>
+  made.kind === 'sum' ? `${made.part} + ${made.fitting} kr`
+  : made.kind === 'several' ? `${made.count} × ${made.each} kr`
+  : made.kind === 'less' ? `${made.full} − ${made.off} kr`
+  : `${price} kr`;
+
 /** For tests: every number and skill in a bill. */
 export function contents(bill: Bill): { numbers: number[]; skills: SkillId[] } {
   const { made } = bill;
-  const inside = made.kind === 'sum' ? [made.part, made.fitting] : made.kind === 'several' ? [made.count, made.each] : [];
+  const inside = made.kind === 'sum' ? [made.part, made.fitting] : made.kind === 'several' ? [made.count, made.each] : made.kind === 'less' ? [made.full, made.off] : [];
   return { numbers: [bill.price, bill.given, bill.target, ...inside], skills: bill.problems.map(({ skill }) => skill) };
 }

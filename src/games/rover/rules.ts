@@ -1,10 +1,12 @@
 import { createRng, problemOf } from '../../maths';
 import type { Problem, Rng, SkillId } from '../../maths';
+import { isOpen } from '../open';
+import type { Choose } from '../open';
 
 /** Yards in each level. */
 export const YARDS_PER_LEVEL = 3;
 
-export const SKILLS_USED = ['plus20', 'minus20', 'plus100', 'minus100', 'doubles', 'halves'] as const satisfies readonly SkillId[];
+export const SKILLS_USED = ['plus20', 'minus20', 'plus100', 'minus100', 'doubles', 'halves', 'plus1000', 'minus1000'] as const satisfies readonly SkillId[];
 
 /** What a tile does to the battery. */
 export type Effect = { by: number } | { times: 2 } | { halve: 2 };
@@ -104,16 +106,19 @@ const effectOf = ({ operation, b }: Problem): Effect =>
 function otherEffect(rng: Rng, full: number, problem: Problem): Effect {
   if (problem.operation === 'double' && rng.chance(0.15)) return { times: 2 };
   if (problem.operation === 'halve' && rng.chance(0.15)) return { halve: 2 };
-  const size = full === 20 ? rng.int(1, 8) : rng.chance(0.5) ? rng.int(1, 4) * 10 : rng.int(2, 15);
+  const size = full === 20 ? rng.int(1, 8)
+    : full === 100 ? (rng.chance(0.5) ? rng.int(1, 4) * 10 : rng.int(2, 15))
+    : rng.pick([rng.int(1, 4) * 100, rng.int(2, 25) * 10, rng.int(11, 99)]);
   return { by: rng.chance(0.5) ? size : -size };
 }
 
 /** The share of ways that may be right: more, and driving at random would do. */
 const MOST_RIGHT = 0.3;
 
-function tryYard(problem: Problem, level: number, rng: Rng): Yard | null {
+function tryYard(problem: Problem, level: number, rng: Rng, least: number): Yard | null {
   const [wide, high, walls] = sizeFor(level);
-  const full = Math.max(problem.a, problem.b, problem.c) > 20 ? 100 : 20;
+  const largest = Math.max(problem.a, problem.b, problem.c, least);
+  const full = largest > 100 ? 1000 : largest > 20 ? 100 : 20;
   const [start, station] = [(high - 1) * wide, wide - 1];
   const middle = Array.from({ length: wide * high }, (_, i) => i).filter((i) => i !== start && i !== station);
   const walled = new Set(rng.shuffle(middle).slice(0, walls));
@@ -141,22 +146,28 @@ function tryYard(problem: Problem, level: number, rng: Rng): Yard | null {
   return yard;
 }
 
-/** A yard around a problem. It can always be solved, and not by simply taking the shortest way. */
-export function yardFor(problem: Problem, level: number, rng: Rng): Yard | null {
+/**
+ * A yard around a problem. It can always be solved, and not by simply taking the
+ * shortest way. The battery holds at least `least`, whatever the problem is.
+ */
+export function yardFor(problem: Problem, level: number, rng: Rng, least = 20): Yard | null {
   if (problem.a < 1) return null;
   for (let tries = 0; tries < 300; tries += 1) {
-    const yard = tryYard(problem, level, rng);
+    const yard = tryYard(problem, level, rng, least);
     if (yard) return yard;
   }
   return null;
 }
 
 /** The yards of a level. `choose` gives problems that suit the player. */
-export function yardsFor(choose: (count: number) => readonly Problem[], level: number, rng: Rng, count = YARDS_PER_LEVEL): Yard[] {
+export function yardsFor(choose: Choose, level: number, rng: Rng, count = YARDS_PER_LEVEL): Yard[] {
   const yards: Yard[] = [];
+  // The yard is filled with both plus and minus, so larger numbers wait until both are open.
+  const least = isOpen(choose, 'minus100') ? 100 : 20;
   for (let tries = 0; tries < 10 && yards.length < count; tries += 1) {
     for (const problem of choose(count)) {
-      const yard = yards.length < count ? yardFor(problem, level, rng) : null;
+      if (least === 20 && Math.max(problem.a, problem.c) > 20) continue;
+      const yard = yards.length < count ? yardFor(problem, level, rng, least) : null;
       if (yard) yards.push(yard);
     }
   }
