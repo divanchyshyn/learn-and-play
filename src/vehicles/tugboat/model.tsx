@@ -5,9 +5,10 @@ import type { BufferGeometry, Vector3 } from 'three';
 import { beam, box, rod } from '../../three/shapes';
 import { finish, Solid } from '../../three/solid';
 import { Model } from '../../three/Model';
+import type { Point } from '../../three/shapes';
 import type { VehicleModel } from '../contract';
 import { BEAM, hullPaint, hullShell, shell, WATERLINE } from './hull';
-import { bollards, deckhouse, engine, fenders, fittedHull, funnel, LAMPS, lamps, mast, propulsion, radar, rudder, wheelhouse, winch } from './parts';
+import { BOLLARD_TOPS, bollards, deckhouse, engine, FENDER_TOPS, fenders, fittedHull, funnel, HOUSE, LAMP_TOPS, LAMPS, lamps, MAST, mast, propulsion, radar, rudder, wheelhouse, winch } from './parts';
 
 function Body() {
   const gl = useThree((state) => state.gl);
@@ -64,6 +65,9 @@ function cradle(): BufferGeometry {
   return solid.build();
 }
 
+/** The same height on both sides, at these places along the boat. */
+const corners = (xs: readonly number[], y: number, z: number): Point[] => xs.flatMap((x): Point[] => [[x, y, -z], [x, y, z]]);
+
 const fromAbove = { around: 58, above: 34 };
 const fromAft = { around: -32, above: 12 };
 
@@ -73,18 +77,18 @@ export default {
   waterline: WATERLINE,
   size: [18.4, 11, BEAM],
   parts: {
-    engine: { make: engine, view: { around: 60, above: 48, size: 7 } },
+    engine: { make: engine, hangs: corners([-0.1, 2.3], 2.8, 0.24), view: { around: 60, above: 48, size: 7 } },
     // Lowered behind the stern, and then in under it.
-    propeller: { make: propulsion, path: [[-4.6, 9, 0], [-4.6, 0, 0]], slides: true, view: { ...fromAft, size: 8 } },
-    rudder: { make: rudder, path: [[-3, 9, 0], [-3, 0, 0]], slides: true, view: { ...fromAft, size: 8 } },
-    bollards: { make: bollards, view: { ...fromAbove, size: 12 } },
-    winch: { make: winch, view: { around: -35, above: 32, size: 7 } },
-    deckhouse: { make: deckhouse, view: { ...fromAbove, above: 22, size: 11 } },
-    funnel: { make: funnel, view: { around: -25, above: 16, size: 9 } },
-    wheelhouse: { make: wheelhouse, view: { ...fromAbove, above: 14, size: 9 } },
-    fenders: { make: fenders, view: { around: 50, above: 10, size: 14 } },
-    mast: { make: mast, view: { ...fromAbove, above: 10, size: 7 } },
-    radar: { make: radar, view: { ...fromAbove, above: 10, size: 7 } },
-    lamps: { make: lamps, view: { ...fromAbove, above: 10, size: 7 }, lamps: LAMPS },
+    propeller: { make: propulsion, hangs: [[-7.5, 2.6, 0]], path: [[-4.6, 9, 0], [-4.6, 0, 0]], slides: true, view: { ...fromAft, size: 8 } },
+    rudder: { make: rudder, hangs: [[-8.25, 2.5, 0]], path: [[-3, 9, 0], [-3, 0, 0]], slides: true, view: { ...fromAft, size: 8 } },
+    bollards: { make: bollards, hangs: BOLLARD_TOPS, beam: true, view: { ...fromAbove, size: 12 } },
+    winch: { make: winch, hangs: [...corners([-3.35], 4.28, 0.66), ...corners([-5.1], 4.24, 0.7)], beam: true, view: { around: -35, above: 32, size: 7 } },
+    deckhouse: { make: deckhouse, hangs: corners([-1.2, 3], HOUSE.top + 0.1, 1.6), view: { ...fromAbove, above: 22, size: 11 } },
+    funnel: { make: funnel, hangs: corners([-0.48], HOUSE.top + 2.46, 0.35), view: { around: -25, above: 16, size: 9 } },
+    wheelhouse: { make: wheelhouse, hangs: corners([1, 3.4], MAST.foot, 1.1), view: { ...fromAbove, above: 14, size: 9 } },
+    fenders: { make: fenders, hangs: FENDER_TOPS, beam: true, view: { around: 50, above: 10, size: 14 } },
+    mast: { make: mast, hangs: [[MAST.x, MAST.top, 0]], view: { ...fromAbove, above: 10, size: 7 } },
+    radar: { make: radar, hangs: [[MAST.x, MAST.top + 0.32, 0], [MAST.x + 0.5, MAST.foot + 2, 0]], view: { ...fromAbove, above: 10, size: 7 } },
+    lamps: { make: lamps, hangs: LAMP_TOPS, beam: true, view: { ...fromAbove, above: 10, size: 7 }, lamps: LAMPS },
   },
 } satisfies VehicleModel as VehicleModel;

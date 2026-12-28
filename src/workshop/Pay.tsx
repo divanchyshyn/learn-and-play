@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Button, MathsHint, play, ReadAloud } from '../ui';
+import { Button, play, ReadAloud } from '../ui';
 import type { PartDefinition } from '../vehicles/contract';
+import { Help } from './Help';
 import { Money } from './Money';
 import { COUNTER, isCoin, moneyFor, offBy, totalOf } from './rules';
 import type { Bill, Money as Value } from './rules';
@@ -57,7 +58,7 @@ export function Pay({ part, bill, purse, skills, onPaid, onBack }: Props) {
   const limit = bill.way === 'change' ? bill.given : purse;
 
   return (
-    <>
+    <div className={`${styles.pay} ${hint ? styles.helped : ''}`}>
       <dl className={styles.bill}>
         {lines.map(([what, price]) => (
           <div key={what} style={{ display: 'contents' }}>
@@ -71,18 +72,14 @@ export function Pay({ part, bill, purse, skills, onPaid, onBack }: Props) {
         <ReadAloud text={read} />
       </p>
       <div className={styles.counter} role="group" aria-label="Disken">
+        {hint && <p className={styles.total}>På disken: {totalOf(laid)} kr</p>}
         {laid.map((value, i) => (
-          <button key={i} type="button" className={styles.laid} aria-label={`Ta tilbake ${value} kr`} onClick={() => change(laid.filter((_, k) => k !== i))}>
+          <button key={i} type="button" className={`${styles.laid} ${isCoin(value) ? '' : styles.note}`} aria-label={`Ta tilbake ${value} kr`} onClick={() => change(laid.filter((_, k) => k !== i))}>
             <Money value={value} />
           </button>
         ))}
       </div>
-      {hint && (
-        <>
-          <p>På disken: {totalOf(laid)} kr</p>
-          {bill.problems.map((problem) => <MathsHint key={problem.fact} problem={problem} />)}
-        </>
-      )}
+      {hint && <Help problems={bill.problems} />}
       <div className={styles.purse} role="group" aria-label="Penger">
         {moneyFor(bill, purse, skills).map((value) => (
           <button
@@ -111,6 +108,6 @@ export function Pay({ part, bill, purse, skills, onPaid, onBack }: Props) {
         )}
         <Button look="primary" disabled={laid.length === 0} onClick={pay}>Betal</Button>
       </div>
-    </>
+    </div>
   );
 }
