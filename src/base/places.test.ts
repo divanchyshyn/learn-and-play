@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { games } from '../games/registry';
 import { placesFor } from './places';
 
-const KNOWN = ['workshop', 'catapult', 'bridge', 'rover', 'vault', 'fishing', 'snakes-and-ladders', 'tower'];
+const KNOWN = ['workshop', 'catapult', 'bridge', 'rover', 'vault', 'fishing', 'snakes-and-ladders'];
 
 it('gives every activity its own place, also games it has never heard of', () => {
   const slugs = [...KNOWN, 'constructor', ...Array.from({ length: 10 }, (_, i) => `new-${i}`)];

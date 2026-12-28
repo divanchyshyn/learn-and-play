@@ -58,8 +58,8 @@ Do not name the component `Game.tsx`: Windows cannot tell it from `game.ts`.
 
 The base shows every game twice: as a link, and as a place in the harbour with a
 sign. A game with one of these folder names has a place prepared, which is shown
-as soon as the game exists: `catapult`, `bridge`, `rover`, `vault`, `fishing`,
-`snakes-and-ladders` and `tower`. Any other game gets a site office. So a new game
+as soon as the game exists: `catapult`, `bridge`, `rover`, `vault`, `fishing`
+and `snakes-and-ladders`. Any other game gets a site office. So a new game
 changes nothing outside its own folder. All places can be seen at `/dev/`, and
 they are made in `src/base/places.tsx`.
 
@@ -200,7 +200,6 @@ cover the game with its own keyboard.
   browser test checks it.
 - Name files with 3D code `…Scene.tsx`. Changing a camera or light in place is
   allowed only there and in `src/three`.
-- For physics, `@react-three/rapier` is installed. Import it in your scene.
 
 ### The harbour, to build a game in
 
