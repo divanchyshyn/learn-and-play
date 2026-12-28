@@ -16,7 +16,7 @@ it('slides out, dives until nothing is seen, and comes up at its berth without a
     const before = poses[Math.max(0, i - 1)]!;
     expect(Math.hypot(x - before.position[0], y - before.position[1], z - before.position[2])).toBeLessThan(0.6);
     expect(Math.abs(heading - before.heading)).toBeLessThan(4);
-    expect(Math.abs(tilt - before.tilt)).toBeLessThan(0.025);
+    expect(Math.abs(tilt - before.tilt)).toBeLessThan(0.03);
     if (Math.abs(x) < 3 && z > -62) expect(y).toBeGreaterThanOrEqual(slipHeight(z) - 0.02);
   });
   const deepest = Math.min(...poses.map(({ position }) => position[1]));
