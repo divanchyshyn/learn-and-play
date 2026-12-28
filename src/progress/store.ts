@@ -79,12 +79,12 @@ export function createProgress(storage: SaveStorage | null) {
 
     /**
      * Games call this when a task is solved, with every problem in it. It
-     * updates the memory and pays. Mistakes cost nothing.
+     * updates the memory and pays, for `paid` of them at most. Mistakes cost nothing.
      */
-    solveTask(solved: readonly Solved[]): Payment {
+    solveTask(solved: readonly Solved[], paid?: number): Payment {
       const before = get();
       const memory = solved.reduce(remember, before.memory);
-      const kroner = payFor(solved.map(({ problem }) => problem));
+      const kroner = payFor(solved.map(({ problem }) => problem), paid);
       store.setState({ memory, kroner: before.kroner + kroner });
       return { kroner, opened: memory.opened.filter((id) => !before.memory.opened.includes(id)) };
     },

@@ -32,6 +32,8 @@ export interface GameDefinition {
   skills: readonly [SkillId, ...SkillId[]];
   /** How many levels there are. */
   levels: number;
+  /** How many problems in one task are paid for, when the tasks are so small that it should be fewer than usual. */
+  paid?: number;
   /** Loaded only when the game is opened: `() => import('./Play')`. */
   load: () => Promise<{ default: ComponentType<GameProps> }>;
 }

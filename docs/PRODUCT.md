@@ -10,10 +10,12 @@ tasks pays kroner, and the Workshop sells parts. A finished vehicle is launched 
 
 ## Kroner
 
-A solved problem pays 5, 10 or 15 kr. A new player has 20 kr, so the first part
-can be bought at once. Prices follow the numbers the player has opened. The tugboat
-has 12 parts and takes about 35 solved problems for a new player, and about 90 for
-one who already has the larger numbers. In simulations no part took more than 16.
+A solved problem pays 5, 10 or 15 kr, and a task pays for at most three of its
+problems, so that a minute pays about the same in every game. A new player has
+20 kr, so the first part can be bought at once. Prices follow the numbers the
+player has opened. In simulations of all the games the tugboat, with its 12 parts,
+takes about 40 solved problems for a new player, and about 120 for one who already
+has the larger numbers. No part took more than 11 tasks.
 
 ## Rules for every game
 

@@ -8,19 +8,19 @@ import { useTitle } from './useTitle';
 
 /** Runs a game, and connects it to the player's progress. */
 export function GameHost({ game }: { game: Game }) {
-  const { slug, levels, skills, Component } = game;
+  const { slug, levels, skills, paid, Component } = game;
   useTitle(game.title);
   // A game may get fewer levels later, so a saved level can be too high.
   const level = Math.min(useProgress((p) => p.levels[slug] ?? 1), levels);
   const tools = useMemo<Omit<GameProps, 'level'>>(
     () => ({
       chooseProblems: (count, some = skills) => progress.chooseProblems(some, count, newSeed()),
-      solveTask: progress.solveTask,
+      solveTask: (solved) => progress.solveTask(solved, paid),
       finishLevel: () => progress.reachLevel(slug, Math.min(progress.levelOf(slug) + 1, levels)),
       newSeed,
       leave: () => navigate({ page: 'home' }),
     }),
-    [slug, levels, skills],
+    [slug, levels, skills, paid],
   );
   return (
     <>

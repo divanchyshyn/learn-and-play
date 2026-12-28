@@ -16,6 +16,14 @@ export const PAY: Readonly<Record<TopicId, number>> = {
 /** What a new player has: enough for the first part, so that the point of kroner is clear at once. */
 export const START_KRONER = 20;
 
-export function payFor(problems: readonly Problem[]): number {
-  return problems.reduce((sum, problem) => sum + PAY[skillOf(problem.skill).topic], 0);
+/**
+ * A task pays for so many of its problems. Some tasks have one and some have
+ * nine, but they do not take nine times as long. See `src/games/pay.test.ts`.
+ */
+export const PAID_PER_TASK = 3;
+
+/** Kroner for a solved task: the dearest problems in it, so that their order does not matter. */
+export function payFor(problems: readonly Problem[], paid = PAID_PER_TASK): number {
+  const kroner = problems.map((problem) => PAY[skillOf(problem.skill).topic]).sort((a, b) => b - a);
+  return kroner.slice(0, paid).reduce((sum, pay) => sum + pay, 0);
 }
