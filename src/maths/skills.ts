@@ -318,11 +318,18 @@ export function makeProblem(id: SkillId, rng: Rng, fact?: string): Problem {
  * The problem for numbers a game has chosen itself, such as one step on a
  * grid. It finds the skill and the fact, so that the memory learns from it.
  * Whole numbers only: plus and minus from 0 to 1000, times and division within
- * the tables from 1 to 10 (1 × 1 is in no table). Anything else throws.
+ * the tables from 1 to 10 (1 × 1 is in no table), doubling and halving with
+ * b = 2 and results or halves from 1 to 50. Anything else throws.
  */
-export function problemOf(operation: 'plus' | 'minus' | 'times' | 'divide', a: number, b: number, place: Place = 'c'): Problem {
+export function problemOf(operation: 'plus' | 'minus' | 'times' | 'divide' | 'double' | 'halve', a: number, b: number, place: Place = 'c'): Problem {
   const c = calculate(operation, a, b);
   const made = { operation, a, b, c, missing: place };
+  if (operation === 'double' || operation === 'halve') {
+    const half = operation === 'double' ? a : c;
+    if (b !== 2 || !Number.isInteger(half) || half < 1 || half > 50) throw new RangeError(`Outside the numbers used: ${operation} ${a}`);
+    const sort = half <= 10 ? `:${operation === 'double' ? half : 2 * half}` : half % 10 === 0 ? '/tens' : '/any';
+    return operation === 'double' ? toProblem('doubles', `double${sort}`, made) : toProblem('halves', `half${sort}`, made);
+  }
   const [id, fact] = factOf(operation, a, b, c, place);
   return toProblem(id, fact, made);
 }

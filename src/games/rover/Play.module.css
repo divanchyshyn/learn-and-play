@@ -1,0 +1,57 @@
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 26rem;
+  font-weight: 500;
+}
+
+.level,
+.count {
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+}
+
+.sum {
+  min-height: 1.3em;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.pad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(var(--touch), 1fr));
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 20rem;
+}
+
+.pad button {
+  min-height: 3.25rem;
+}
+
+.arrow {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.map {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.map span {
+  display: grid;
+  place-items: center;
+  min-width: 3.4rem;
+  min-height: 3rem;
+  border: 1px solid var(--edge);
+  background: var(--surface);
+  font-weight: 600;
+}
+
+.map span[data-planned='true'] {
+  border: 3px solid var(--action);
+}
