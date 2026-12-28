@@ -278,7 +278,7 @@ metres below the surface. For another way, the model may have:
 
 - `launch`: `seconds`, `pose(time, berth)` from the slip at 0 to its berth at 1, the
   `view` of the camera that follows it, and `sound`. Test the pose for jumps, as
-  `drone/flight.test.ts` does.
+  `drone/flight.test.ts` does. `src/vehicles/route.ts` helps with curves and speed.
 - `running`: parts that move on the way, such as rotors, and how they look then.
 - `dock`: what it stands on at its berth. A deck above the sea has a negative
   `waterline`.

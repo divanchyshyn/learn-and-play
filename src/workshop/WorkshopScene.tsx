@@ -125,10 +125,10 @@ function Launching({ model, parts, berth, onAfloat }: { model: VehicleModel; par
   useFrame((_, delta) => {
     if (time.current >= 1) return;
     time.current = cut ? 1 : Math.min(1, time.current + Math.min(delta, 0.1) / (model.launch?.seconds ?? LAUNCH_SECONDS));
-    const { position, heading, tilt } = model.launch?.pose(time.current, moored(berth, model.waterline)) ?? launchPose(time.current, berth, model.waterline);
+    const { position, heading, tilt, roll = 0 } = model.launch?.pose(time.current, moored(berth, model.waterline)) ?? launchPose(time.current, berth, model.waterline);
     const rocking = model.launch ? 0 : Math.max(0, time.current - 0.4) * (1 - time.current) * Math.sin(time.current * 60) * 0.12;
     place.current!.position.set(...position);
-    place.current!.rotation.set(-tilt + rocking, (heading * Math.PI) / 180, rocking * 0.6, 'YXZ');
+    place.current!.rotation.set(-tilt + rocking, (heading * Math.PI) / 180, roll + rocking * 0.6, 'YXZ');
     invalidate();
     if (time.current >= 1) onAfloat();
   });

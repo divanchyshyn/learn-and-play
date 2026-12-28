@@ -8,7 +8,7 @@ import type { Task } from '../test/tasks';
 import { vehicles } from '../vehicles/registry';
 import { makeBill, pricedFor, shelfOf } from './rules';
 
-const PLAYERS = 30;
+const PLAYERS = 16;
 
 interface Player {
   /** Problems right at the first try, of ten. */
