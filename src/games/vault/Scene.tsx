@@ -102,7 +102,8 @@ function World({ code, met, lamps, open, onTurn }: Omit<Props, 'label'>) {
       <FitCamera size={[0.6, 3.5, 5.7]} center={[0, TOP + 1.85, 0]} around={FACES + 7} above={4} margin={1.03} />
       <StillShadows version={`${code.join()} ${open} ${dials}`} moving={open} />
       <group position={[0, TOP, 0]} rotation-y={(FACES * Math.PI) / 180}>
-        <mesh geometry={concrete} castShadow receiveShadow><CastConcrete /></mesh>
+        {/* A cool grey: the low sun makes the usual one look like wood. */}
+        <mesh geometry={concrete} castShadow receiveShadow><CastConcrete colour="#77879a" /></mesh>
         <mesh position={[0, -0.5, 9]} receiveShadow>
           <boxGeometry args={[40, 1, 20]} />
           <CastConcrete />
