@@ -6,8 +6,8 @@ import reactHooks from 'eslint-plugin-react-hooks';
 // Flat config for ESLint 9. Run with `npm.cmd run lint`.
 export default [
   // Build output, dependencies and Wrangler's local scratch directory are never
-  // linted. `.wrangler/` is created by `npx wrangler dev` / `wrangler deploy`
-  // and holds generated bundling code that is not ours to fix.
+  // linted. `.wrangler/` is created by Wrangler and holds generated bundling
+  // code that is not ours to fix.
   { ignores: ['dist/', 'node_modules/', '.wrangler/'] },
 
   // Core recommended rules for every JS file, including the Node-side configs.
@@ -48,18 +48,6 @@ export default [
       // which those rules reject by design.
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
-    },
-  },
-
-  // The Worker front door runs on Cloudflare's runtime: it has the web platform
-  // (fetch, Request, Response, Headers) but no DOM and no Node. Its test file
-  // runs in the ordinary Vitest environment and is covered by this block too.
-  {
-    files: ['edge/**/*.js'],
-    languageOptions: {
-      ecmaVersion: 'latest',
-      sourceType: 'module',
-      globals: { ...globals.worker },
     },
   },
 
