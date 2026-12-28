@@ -25,7 +25,7 @@ export const BERTHS: readonly { x: number; z: number; heading: number }[] = [
   { x: 14.5, z: -38, heading: 90 },
   { x: -20.5, z: -25, heading: 25 },
   { x: -14, z: -58, heading: 75 },
-  { x: -38, z: -44, heading: -122 },
+  { x: -38, z: -44, heading: 58 },
   { x: -44, z: -60, heading: 30 },
 ];
 
