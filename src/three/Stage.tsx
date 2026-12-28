@@ -4,7 +4,9 @@ import type { ReactNode } from 'react';
 import type { WebGLRenderer } from 'three';
 import { Button } from '../ui/Button';
 import { FrameMeter, pixelRatio, SHARPNESS } from './frameRate';
-import { look } from './look';
+import { morning, toneMapping } from './look';
+import type { Look } from './look';
+import { LookContext } from './LookContext';
 import { GrainProvider } from './materials';
 import { Sky, Sun } from './Sky';
 import { hasWebGL } from './support';
@@ -20,6 +22,7 @@ interface Props {
   still?: boolean;
   /** Metres around the middle that have shadows. */
   shadowReach?: number;
+  look?: Look;
 }
 
 /** A lost picture often comes back by itself. */
@@ -40,7 +43,7 @@ function AdaptiveSharpness({ onSlow }: { onSlow: () => void }) {
  * that follows the frame rate. It fills its parent, which needs a size and
  * `position: relative` (`PlayArea` gives both). Leaving the page frees it.
  */
-export function Stage({ label, children, fallback, still = false, shadowReach }: Props) {
+export function Stage({ label, children, fallback, still = false, shadowReach, look = morning }: Props) {
   const [step, setStep] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const [lost, setLost] = useState(false);
@@ -81,16 +84,18 @@ export function Stage({ label, children, fallback, still = false, shadowReach }:
         shadows="percentage"
         dpr={pixelRatio(window.devicePixelRatio, SHARPNESS[step]!)}
         frameloop={still ? 'demand' : 'always'}
-        camera={{ fov: 35, near: 0.1, far: 500 }}
-        gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: look.toneMapping, toneMappingExposure: look.exposure }}
+        camera={{ fov: 35, near: 0.1, far: 1500 }}
+        gl={{ antialias: true, powerPreference: 'high-performance', toneMapping }}
         onCreated={watch}
       >
+        <LookContext value={look}>
         <GrainProvider>
           <Sky />
           <Sun reach={shadowReach} />
           <AdaptiveSharpness onSlow={() => setStep((now) => Math.min(now + 1, SHARPNESS.length - 1))} />
           <Suspense>{children}</Suspense>
         </GrainProvider>
+        </LookContext>
       </Canvas>
     </div>
   );

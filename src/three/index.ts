@@ -3,5 +3,6 @@ export { FitCamera } from './FitCamera';
 export type { View } from './framing';
 export { Concrete, Paint, Rubber, Steel } from './materials';
 export { Sign } from './Sign';
-export { look, paint } from './look';
+export { evening, morning, paint } from './look';
+export type { Look } from './look';
 export { hasWebGL } from './support';

@@ -1,0 +1,111 @@
+import { useFrame } from '@react-three/fiber';
+import { useEffect, useMemo } from 'react';
+import { Color, PlaneGeometry, Vector3 } from 'three';
+import type { ShaderMaterial } from 'three';
+import { Reflector } from 'three/addons/objects/Reflector.js';
+import { useReducedMotion } from '../ui/useReducedMotion';
+import { useLook } from './LookContext';
+import { rippleTexture } from './textures';
+
+const VERTEX = /* glsl */ `
+uniform mat4 textureMatrix;
+varying vec4 vMirror;
+varying vec3 vWorld;
+void main() {
+  vMirror = textureMatrix * vec4(position, 1.0);
+  vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const FRAGMENT = /* glsl */ `
+uniform sampler2D tDiffuse;
+uniform sampler2D uRipples;
+uniform vec3 uDeep;
+uniform vec3 uHaze;
+uniform float uHazeDensity;
+uniform vec3 uSunDirection;
+uniform vec3 uSunColour;
+uniform float uRipple;
+uniform float uTime;
+varying vec4 vMirror;
+varying vec3 vWorld;
+void main() {
+  vec3 toEye = cameraPosition - vWorld;
+  float far = length(toEye);
+  vec3 eye = toEye / far;
+  vec2 p = vWorld.xz;
+  vec2 slow = texture2D(uRipples, p * 0.021 + uTime * vec2(0.006, 0.004)).rg - 0.5;
+  vec2 middle = texture2D(uRipples, p * vec2(0.075, 0.095) + slow * 0.12 + uTime * vec2(-0.012, 0.016)).rg - 0.5;
+  vec2 small = texture2D(uRipples, p * vec2(0.31, 0.38) + uTime * vec2(0.03, -0.022)).rg - 0.5;
+  // Gusts: some patches of the harbour are smoother than others.
+  float gust = smoothstep(0.25, 0.7, texture2D(uRipples, p * 0.006 + uTime * 0.001).b * 1.25);
+  vec2 slope = (slow * 0.5 + middle * 0.55 + small * 0.4 * (0.35 + gust)) * uRipple;
+  vec3 n = normalize(vec3(slope.x * 0.32, 1.0, slope.y * 0.32));
+
+  // Waves smear a reflection mostly up and down, and less the further away it is.
+  vec2 mirror = vMirror.xy / vMirror.w;
+  float bend = 0.17 / (1.0 + far * 0.022);
+  mirror += vec2(slope.x * 0.35, abs(slope.y) * 0.75 + slope.y * 0.35) * bend;
+  vec3 reflected = texture2D(tDiffuse, clamp(mirror, 0.002, 0.998)).rgb;
+
+  float facing = max(dot(n, eye), 0.02);
+  float fresnel = 0.02 + 0.98 * pow(1.0 - facing, 5.0);
+  // From far away one sees the fronts of the waves, which reflect less than a mirror would.
+  fresnel = min(fresnel, 0.72);
+  vec3 body = uDeep * (0.75 + 1.4 * max(slope.y + slope.x, 0.0));
+  vec3 colour = mix(body, reflected, fresnel);
+
+  vec3 half_ = normalize(eye + uSunDirection);
+  float glint = pow(max(dot(normalize(vec3(slope.x * 0.6, 1.0, slope.y * 0.6)), half_), 0.0), 420.0);
+  colour += uSunColour * glint;
+
+  float haze = 1.0 - exp(-uHazeDensity * uHazeDensity * far * far);
+  colour = mix(colour, uHaze, haze);
+  gl_FragColor = vec4(colour, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
+
+/** The sea at y = 0, with the harbour mirrored in it. */
+export function Water({ size = 1600, sharpness = 512 }: { size?: number; sharpness?: number }) {
+  const look = useLook();
+  const still = useReducedMotion();
+  const water = useMemo(() => {
+    const made = new Reflector(new PlaneGeometry(size, size), {
+      textureWidth: sharpness,
+      textureHeight: sharpness,
+      clipBias: 0.001,
+      multisample: 0,
+      shader: {
+        name: 'Water',
+        vertexShader: VERTEX,
+        fragmentShader: FRAGMENT,
+        uniforms: {
+          color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, uRipples: { value: null },
+          uDeep: { value: null }, uHaze: { value: null }, uHazeDensity: { value: 0 }, uSunDirection: { value: null },
+          uSunColour: { value: null }, uRipple: { value: 1 }, uTime: { value: 20 },
+        },
+      },
+    });
+    const { uniforms } = made.material as ShaderMaterial;
+    uniforms.uRipples!.value = rippleTexture();
+    uniforms.uDeep!.value = new Color(look.water.deep);
+    uniforms.uHaze!.value = new Color(look.haze.colour);
+    uniforms.uHazeDensity!.value = look.haze.density;
+    uniforms.uSunDirection!.value = new Vector3(...look.sunDirection).normalize();
+    uniforms.uSunColour!.value = new Color(look.sun.colour).multiplyScalar(look.sun.disc * 0.12);
+    uniforms.uRipple!.value = look.water.ripple;
+    made.rotation.x = -Math.PI / 2;
+    return made;
+  }, [look, size, sharpness]);
+  useEffect(() => () => {
+    water.dispose();
+    water.geometry.dispose();
+  }, [water]);
+  useFrame((_, delta) => {
+    if (!still) (water.material as ShaderMaterial).uniforms.uTime!.value += Math.min(delta, 0.1);
+  });
+  return <primitive object={water} />;
+}

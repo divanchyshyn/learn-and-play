@@ -1,0 +1,17 @@
+.page {
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+  background: #56666c;
+}
+
+.choice {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
+  left: 0;
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+}
