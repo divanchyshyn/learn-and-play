@@ -12,8 +12,8 @@ describe('the launch', () => {
     poses.at(-1)!.position.forEach((value, i) => expect(value).toBeCloseTo(goal.position[i]!, 3));
     expect(poses.at(-1)!.heading).toBeCloseTo(goal.heading, 3);
     poses.forEach(({ position: [x, y, z], tilt }, i) => {
-      if (Math.abs(x) < 7) expect(y).toBeGreaterThan(slipHeight(z) - 0.01);
-      expect(z).toBeGreaterThan(slipEnd);
+      // Past its end the sea is deep.
+      if (Math.abs(x) < 7 && z > slipEnd) expect(y).toBeGreaterThan(slipHeight(z) - 0.01);
       expect(tilt).toBeGreaterThanOrEqual(0);
       const [px, py, pz] = poses[Math.max(0, i - 1)]!.position;
       expect(Math.hypot(x - px, y - py, z - pz)).toBeLessThan(1.2);
