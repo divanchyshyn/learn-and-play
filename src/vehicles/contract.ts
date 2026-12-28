@@ -1,6 +1,9 @@
 import type { BufferGeometry } from 'three';
 import type { ComponentType } from 'react';
+import type { View } from '../three/framing';
+import type { Pose } from '../three/harbour/places';
 import type { Point } from '../three/shapes';
+import type { Tone } from '../ui/sound';
 
 /** One thing the Workshop sells. The words are Norwegian. */
 export interface PartDefinition {
@@ -19,6 +22,17 @@ export interface PartDefinition {
 export interface VehicleDefinition {
   /** Norwegian: `Slepebåten`. */
   title: string;
+  /** Whole Norwegian sentences, but for the button. Each vehicle leaves in its own way. */
+  words: {
+    /** With no part mounted: `Bare skroget.` */
+    bare: string;
+    /** The button: `Sjøsett`. */
+    launch: string;
+    /** On its way: `Slepebåten går ut.` */
+    leaving: string;
+    /** From then on: `Slepebåten flyter.` */
+    launched: string;
+  };
   /** Lower is built first. */
   order: number;
   parts: readonly PartDefinition[];
@@ -44,6 +58,24 @@ export interface PartModel {
   lamps?: readonly { at: Point; colour: string }[];
 }
 
+/** How a vehicle leaves the slip, when it does not slide into the sea as a boat does. */
+export interface Launch {
+  seconds: number;
+  /** Where it is, from `onSlip` at 0 to its berth at 1. */
+  pose: (time: number, berth: Pose) => Pose;
+  /** Played from the start of it. */
+  sound?: readonly Tone[];
+  /** How the camera sees it while it follows it. */
+  view: Omit<View, 'center'>;
+}
+
+/** Parts that move while it is launched, such as rotors. They are drawn here instead of with the rest. */
+export interface Running {
+  parts: readonly string[];
+  /** `time` goes from 0 to 1. At 1 everything is where `make` put it. */
+  Look: ComponentType<{ time: () => number }>;
+}
+
 /**
  * The look of a vehicle: x forwards, y up, z to its right, in metres. It is
  * built on the slip with y = 0 on the cradle, and floats with `waterline` at
@@ -56,6 +88,10 @@ export interface VehicleModel {
   cradle: () => BufferGeometry;
   parts: Readonly<Record<string, PartModel>>;
   waterline: number;
+  /** What it stands on at its berth. The sea is `waterline` above y = 0, so a deck above the sea has a negative one. */
+  dock?: () => BufferGeometry;
+  launch?: Launch;
+  running?: Running;
   /** Length, height and width, for the camera. */
   size: readonly [number, number, number];
 }

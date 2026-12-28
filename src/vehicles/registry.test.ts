@@ -7,7 +7,7 @@ import { collectVehicles, vehicles } from './registry';
 import { riggingOf } from './rigging';
 
 const part = (id: string, needs?: string[]) => ({ id, name: id, done: id, needs, pieces: { name: id, counts: [2] } });
-const vehicle = (parts: ReturnType<typeof part>[]) => ({ './drone/vehicle.ts': { default: { title: 'Drone', order: 2, parts, load: () => Promise.reject(new Error('none')) } as VehicleDefinition } });
+const vehicle = (parts: ReturnType<typeof part>[]) => ({ './drone/vehicle.ts': { default: { title: 'Drone', words: { bare: '', launch: '', leaving: '', launched: '' }, order: 2, parts, load: () => Promise.reject(new Error('none')) } as VehicleDefinition } });
 
 it('refuses parts that could never be bought', () => {
   expect(collectVehicles(vehicle([part('frame'), part('rotor', ['frame'])]))[0]!.slug).toBe('drone');

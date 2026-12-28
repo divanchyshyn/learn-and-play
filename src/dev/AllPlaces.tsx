@@ -6,8 +6,7 @@ const activities = [
   ['fishing', 'Fisketuren'], ['snakes-and-ladders', 'Stigespillet'], ['tower', 'Tårnet'], ['something-new', 'Noe nytt'],
 ].map(([slug, title]) => ({ slug: slug!, title: title! }));
 
-/** The base as it will be with every game, and with the first vehicle in its berth. */
+/** The base as it will be with every game, and with every vehicle at its berth. */
 export default function AllPlaces() {
-  const vehicle = vehicles[0]!;
-  return <BaseScene activities={activities} onOpen={() => undefined} building={{ vehicle, parts: [] }} afloat={[{ vehicle, parts: vehicle.parts.map(({ id }) => id), berth: 0 }]} />;
+  return <BaseScene activities={activities} onOpen={() => undefined} building={{ vehicle: vehicles.at(-1)!, parts: [] }} afloat={vehicles.map((vehicle, berth) => ({ vehicle, parts: vehicle.parts.map(({ id }) => id), berth }))} />;
 }

@@ -258,7 +258,7 @@ slug is saved in the progress, so it cannot be changed later; the same goes for 
 
 | File | What it has |
 | --- | --- |
-| `vehicle.ts` | `defineVehicle({ title, order, parts, load })`: names, and what must be mounted before what. No 3D here: it is part of the first load |
+| `vehicle.ts` | `defineVehicle({ title, words, order, parts, load })`: names, what is said when it leaves, and what must be mounted before what. No 3D here: it is part of the first load |
 | `model.tsx` | The default export is a `VehicleModel`: the body, the cradle, and a model for each part |
 
 Vehicles are built one at a time, by `order`. x is forwards, y up and z to the
@@ -273,11 +273,22 @@ which `registry.test.ts` checks. A part may also have:
 - `view`: where the camera is while it is mounted.
 - `lamps`: lights that shine once it is mounted.
 
+A vehicle that says nothing more slides into the sea, and floats with `waterline`
+metres below the surface. For another way, the model may have:
+
+- `launch`: `seconds`, `pose(time, berth)` from the slip at 0 to its berth at 1, the
+  `view` of the camera that follows it, and `sound`. Test the pose for jumps, as
+  `drone/flight.test.ts` does.
+- `running`: parts that move on the way, such as rotors, and how they look then.
+- `dock`: what it stands on at its berth. A deck above the sea has a negative
+  `waterline`.
+
+Each vehicle gets the next place in `BERTHS`, by its order.
+
 There are no prices in a vehicle. The Workshop makes them from the maths that is
-open for the player (`src/workshop/rules.ts`), and `economy.test.ts` plays through
-the first vehicle to check that nobody gets stuck. `registry.test.ts` checks the
-model of every vehicle. In the picture it slides into the sea and floats with
-`waterline` metres below the surface.
+open for the player (`src/workshop/rules.ts`), and `economy.test.ts` builds
+every vehicle in a row, to check that nobody gets stuck and that each takes about 60
+to 120 problems. `registry.test.ts` checks the model of every vehicle.
 
 ## Progress: `src/progress`
 

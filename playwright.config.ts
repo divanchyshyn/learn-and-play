@@ -19,6 +19,9 @@ export default defineConfig({
     { name: 'desktop', testIgnore: '3d.spec.ts', use: { viewport: { width: 1280, height: 800 }, launchOptions: flat } },
     {
       name: '3d',
+      // Without a graphics chip the drawing takes every core. Beside other tests it could stand still for a minute.
+      dependencies: ['phone', 'tablet', 'desktop'],
+      workers: 1,
       testMatch: '3d.spec.ts',
       timeout: 90_000,
       use: { viewport: { width: 375, height: 667 }, launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } },

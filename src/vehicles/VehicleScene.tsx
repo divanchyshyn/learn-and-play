@@ -27,9 +27,10 @@ export function InPose({ position, heading, tilt, children }: Pose & { children:
   );
 }
 
-/** A vehicle with these parts mounted, in two or three draw calls however many there are. */
-export function VehicleBody({ model, parts }: { model: VehicleModel; parts: readonly string[] }) {
-  const names = parts.filter((part) => part in model.parts).join(' ');
+/** A vehicle with these parts mounted, in two or three draw calls however many there are. `time` is given while it is launched. */
+export function VehicleBody({ model, parts, time }: { model: VehicleModel; parts: readonly string[]; time?: () => number }) {
+  const running = time ? model.running : undefined;
+  const names = parts.filter((part) => part in model.parts && !running?.parts.includes(part)).join(' ');
   const make = useCallback(() => mergeGeometries(names.split(' ').map((part) => model.parts[part]!.make())), [model, names]);
   const lamps = useMemo(() => names.split(' ').flatMap((part): readonly Lamp[] => model.parts[part]?.lamps ?? []), [model, names]);
   return (
@@ -37,6 +38,7 @@ export function VehicleBody({ model, parts }: { model: VehicleModel; parts: read
       <model.Body />
       {names && <Model make={make} />}
       {lamps.length > 0 && <Glow lamps={lamps} size={1.3} />}
+      {running && time && <running.Look time={time} />}
     </>
   );
 }

@@ -23,7 +23,7 @@ export const SHED_AT: Point = [21, QUAY, -3];
 export const BERTHS: readonly { x: number; z: number; heading: number }[] = [
   // Behind the slip, where the crane does not cover it at the base.
   { x: 14.5, z: -38, heading: 90 },
-  { x: -22, z: -12, heading: 10 },
+  { x: -20.5, z: -25, heading: 25 },
   { x: 41, z: -26, heading: 90 },
   { x: -34, z: -4, heading: 25 },
   { x: -28, z: -52, heading: 60 },
