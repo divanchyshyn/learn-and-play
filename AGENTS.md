@@ -21,7 +21,10 @@ and pull requests.
 ## How we work
 
 - Use a short-lived branch. One pull request has one outcome.
-- The user merges and releases. Never merge a pull request or start a deploy.
+- A session that writes code opens a pull request and never merges its own work.
+- The coordinating session merges it after its own check, when all required
+  checks are green, and never by bypassing a rule.
+- The user starts and approves every release. Never start a deploy.
 - Merging is not releasing. A release is started by hand (see `README.md`).
 - Say what was checked and what was not.
 
