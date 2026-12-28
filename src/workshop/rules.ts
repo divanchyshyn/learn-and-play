@@ -51,7 +51,7 @@ export function mostFor(skills: readonly SkillId[]): Most {
 }
 
 /** Prices to aim for. One to three short rounds of a game earn one. */
-const BANDS: Readonly<Record<Most, readonly [number, number]>> = { 20: [14, 20], 100: [20, 52], 1000: [110, 240] };
+const BANDS: Readonly<Record<Most, readonly [number, number]>> = { 20: [14, 20], 100: [20, 48], 1000: [110, 240] };
 /** The very first part costs less than the player starts with. */
 const FIRST: readonly [number, number] = [8, 12];
 
