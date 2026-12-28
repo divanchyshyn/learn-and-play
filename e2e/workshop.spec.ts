@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { SKILL_IDS } from '../src/maths';
 import { expectGoodLayout, watch } from './checks';
 
 /** Lays coins and notes for an amount, largest first. */
@@ -34,6 +35,51 @@ test('buys the first part without 3D: too little, then right, and it is kept', a
   await expect(page.getByText('Montert: Motor.')).toBeVisible();
   await expect(motor).toHaveCount(0);
   expect(problems).toEqual([]);
+});
+
+test('shows the price, the counter, the money and the button together, with help for two large sums', async ({ page }) => {
+  test.slow();
+  await page.goto('/workshop/');
+  await expect(page.getByRole('button', { name: /^Motor/ })).toBeVisible();
+  await page.evaluate((skills) => {
+    const saved = JSON.parse(localStorage.getItem('learnAndPlay:progress')!) as { progress: object };
+    // Every number is open, and every note is in the purse.
+    const progress = { ...saved.progress, kroner: 2000, switches: Object.fromEntries(skills.map((id) => [id, true])), vehicles: { tugboat: { parts: ['engine'], launched: false } } };
+    localStorage.setItem('learnAndPlay:progress', JSON.stringify({ ...saved, progress }));
+  }, SKILL_IDS);
+
+  const bill = page.locator('dl');
+  const next = page.getByRole('button', { name: /^Bilde \d av 2/ });
+  const counter = page.getByRole('group', { name: 'Disken' });
+  const largest = '2 lines, 9 kinds of money';
+  const seen: string[] = [];
+  const enough = () => seen.length >= 5 && seen.includes(largest);
+  for (let seed = 1; seed <= 6 && !enough(); seed += 1) {
+    await page.goto(`/workshop/?seed=${seed}`);
+    const parts = page.locator('ul button');
+    await expect(parts.first()).toBeVisible();
+    for (let i = 0; i < (await parts.count()) && !enough(); i += 1) {
+      await parts.nth(i).click();
+      await page.getByRole('button', { name: 'Hjelp' }).click();
+      if ((await next.count()) > 0) {
+        const values = await page.getByRole('group', { name: 'Penger' }).getByRole('button').count();
+        seen.push(`${await bill.locator('dt').count()} lines, ${values} kinds of money`);
+        for (const piece of [100, 50, 20, 10, 5, 1, 1, 1]) {
+          const give = page.getByRole('button', { name: `Legg ${piece} kr`, exact: true });
+          if ((await give.count()) > 0 && (await give.isEnabled())) await give.click();
+        }
+        for (let picture = 0; picture < 2; picture += 1) {
+          const all = [bill, page.getByRole('main').getByRole('status'), counter, next, page.getByRole('button', { name: 'Betal' }), ...(await page.getByRole('group', { name: 'Penger' }).getByRole('button').all())];
+          for (const part of all) await expect(part).toBeInViewport({ ratio: 1 });
+          await next.click();
+        }
+        await expectGoodLayout(page);
+      }
+      await page.getByRole('button', { name: 'Tilbake', exact: true }).click();
+    }
+  }
+  // The largest there is was among them.
+  expect(seen).toContain(largest);
 });
 
 test('launches the tugboat with the keyboard alone', async ({ page }) => {

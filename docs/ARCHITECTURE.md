@@ -256,10 +256,13 @@ slug is saved in the progress, so it cannot be changed later; the same goes for 
 | `model.tsx` | The default export is a `VehicleModel`: the body, the cradle, and a model for each part |
 
 Vehicles are built one at a time, by `order`. x is forwards, y up and z to the
-right, and every part is modelled where it belongs on the vehicle. A part may have:
+right, and every part is modelled where it belongs on the vehicle. `hangs` says where
+its slings are fastened: one on top of every piece that does not touch the others,
+which `registry.test.ts` checks. A part may also have:
 
+- `beam`: for pieces far apart. They hang straight down from a lifting beam.
 - `path`: where it is lowered from, as steps measured from its place. The
-  default is from 9 m above. With `slides`, it leaves the hook at the last step and
+  default is straight down, from as high as the player can see. With `slides`, it leaves the hook at the last step and
   slides in by itself, as the propeller does.
 - `view`: where the camera is while it is mounted.
 - `lamps`: lights that shine once it is mounted.

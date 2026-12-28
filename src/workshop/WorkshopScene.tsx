@@ -1,19 +1,18 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
-import type { Group } from 'three';
+import { Box3, Euler, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
+import type { BufferAttribute, Group } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Crane, CRANE_AT, finish, FitCamera, Harbour, launchPose, Model, moored, onSlip, Shade, slipHeight, slipTilt, Solid, Stage, StillShadows } from '../three';
+import { Crane, CRANE_AT, FitCamera, Harbour, launchPose, Model, moored, onSlip, Shade, slipHeight, slipTilt, Stage, StillShadows } from '../three';
 import type { Point, Pose } from '../three';
-import { rod } from '../three/shapes';
+import { aimCrane } from '../three/harbour/Crane';
 import { useReducedMotion } from '../ui';
 import type { VehicleModel } from '../vehicles/contract';
 import type { VehicleEntry } from '../vehicles/registry';
+import { buildRigging, riggingOf } from '../vehicles/rigging';
 import { InPose, useVehicle, VehicleBody } from '../vehicles/VehicleScene';
 
-/** From the hook down to what hangs in it. */
-const SLING = 1.8;
 const LAUNCH_SECONDS = 15;
 
 const turned = new Quaternion().setFromEuler(new Euler(-onSlip.tilt, 0, 0, 'YXZ')).multiply(new Quaternion().setFromEuler(new Euler(0, -Math.PI / 2, 0)));
@@ -21,29 +20,35 @@ const slip = new Matrix4().compose(new Vector3(...onSlip.position), turned, new 
 const toWorld = (point: Vector3): Vector3 => point.clone().applyMatrix4(slip);
 const asPoint = ({ x, y, z }: Vector3): Point => [x, y, z];
 
+const boxOf = (model: VehicleModel, id: string): Box3 => {
+  const geometry = model.parts[id]!.make();
+  const box = new Box3().setFromBufferAttribute(geometry.getAttribute('position') as BufferAttribute);
+  geometry.dispose();
+  return box;
+};
+
+/** How high the hook is while the player pays, so that both the part and the vehicle are seen. */
+const HANG = 15.5;
+/** So much is above the eye of the hook: the block, and a little wire. */
+const BLOCK = 1.5;
+
 /** A part, with the slings that hold it, and where the hook has to go. */
-function rig(model: VehicleModel, id: string) {
-  const { make, path = [[0, 9, 0]], slides = false } = model.parts[id]!;
-  const geometry = make();
-  geometry.computeBoundingBox();
-  const { min, max } = geometry.boundingBox!;
-  const middle = min.clone().add(max).multiplyScalar(0.5);
-  const top = new Vector3(middle.x, max.y, middle.z);
-  const up = new Vector3(0, SLING, 0).applyQuaternion(turned.clone().invert());
-  const eye = top.clone().add(up);
-  const slings = () => {
-    const solid = new Solid();
-    for (const x of [min.x, max.x]) for (const z of [min.z, max.z]) {
-      solid.add(rod(asPoint(eye), [middle.x + (x - middle.x) * 0.7, max.y - 0.05, middle.z + (z - middle.z) * 0.7], 0.02, 5), finish.steel);
-    }
-    return solid.build();
-  };
+function rig(model: VehicleModel, id: string, mounted: readonly string[]) {
+  const part = model.parts[id]!;
+  const { make, slides = false } = part;
+  const rigging = riggingOf(part, part.beam ? mounted.map((other) => boxOf(model, other)) : []);
+  const eye = new Vector3(...rigging.eye);
+  const path = part.path ?? [[0, MathUtils.clamp(HANG - eye.y, 2.5, 9), 0] as Point];
   const legs = [...path, ...(slides ? [] : [[0, 0, 0] as Point])];
   return {
-    middle,
-    hung: () => mergeGeometries([make(), slings()]),
+    hung: () => mergeGeometries([make(), buildRigging(rigging)]),
     make,
-    stops: legs.map((offset) => asPoint(toWorld(eye.clone().add(new Vector3(...offset))))),
+    stops: legs.map((offset) => {
+      const { x, y, z } = toWorld(eye.clone().add(new Vector3(...offset)));
+      // No higher than the crane can lift.
+      const highest = CRANE_AT[1] + aimCrane(x - CRANE_AT[0], z - CRANE_AT[2]).tip - BLOCK;
+      return [x, Math.min(y, highest), z] as Point;
+    }),
     /** Where it lets go, for a part that slides the last bit by itself. */
     slideFrom: slides ? path.at(-1)! : null,
     /** The part measured from the hook, in the directions of the scene. */
@@ -68,8 +73,9 @@ function Slide({ from, onDone, children }: { from: Point; onDone: () => void; ch
   return <group ref={group} position={[...from]}>{children}</group>;
 }
 
-function Lifting({ model, part, mounting, onMounted }: { model: VehicleModel; part: string | null; mounting: boolean; onMounted: () => void }) {
-  const load = useMemo(() => (part ? rig(model, part) : null), [model, part]);
+function Lifting({ model, part, mounted, mounting, onMounted }: { model: VehicleModel; part: string | null; mounted: readonly string[]; mounting: boolean; onMounted: () => void }) {
+  const before = mounted.join(' ');
+  const load = useMemo(() => (part ? rig(model, part, before.split(' ').filter(Boolean)) : null), [model, part, before]);
   const [stop, setStop] = useState(0);
   const [released, setReleased] = useState(false);
   const goal: Point = load ? load.stops[released ? 0 : Math.min(stop, load.stops.length - 1)]! : [0, 16, -4];
@@ -89,7 +95,7 @@ function Lifting({ model, part, mounting, onMounted }: { model: VehicleModel; pa
 
   return (
     <>
-      <Crane at={CRANE_AT} hook={goal} speed={4.5} onArrive={arrive}>
+      <Crane at={CRANE_AT} hook={goal} speed={mounting ? 2.5 : 4.5} onArrive={arrive}>
         {load && !released && (
           <group position={[...load.below]} quaternion={turned}>
             <Model make={load.hung} />
@@ -144,11 +150,14 @@ interface Props {
   onAfloat: () => void;
 }
 
-function View({ model, latest: part, step, berth }: { model: VehicleModel; latest: string | null; step: Step; berth: number }) {
+function View({ model, chosen, mounted, latest: part, step, berth }: { model: VehicleModel; chosen: string | null; mounted: readonly string[]; latest: string | null; step: Step; berth: number }) {
   const upright = useThree((state) => state.size.width < state.size.height * 0.9);
   const view = part ? model.parts[part]!.view : undefined;
-  const middle = useMemo(() => (part ? asPoint(toWorld(rig(model, part).middle)) : null), [model, part]);
+  const middle = useMemo(() => (part ? asPoint(toWorld(boxOf(model, part).getCenter(new Vector3()))) : null), [model, part]);
   const [long, high, wide] = model.size;
+  const before = mounted.join(' ');
+  /** The picture goes up to the hook when something hangs in it. */
+  const top = useMemo(() => Math.max(high * 1.12 + 1.5, chosen ? rig(model, chosen, before.split(' ').filter(Boolean)).stops[0]![1] + 0.8 : 0), [model, chosen, before, high]);
   if ((step === 'mounting' || step === 'mounted') && view && middle) {
     const size = view.size ?? 9;
     return <FitCamera size={[size, size * 0.7, size]} center={middle} around={view.around - 90} above={view.above} margin={1} />;
@@ -160,8 +169,8 @@ function View({ model, latest: part, step, berth }: { model: VehicleModel; lates
   }
   if (step === 'afloat') return <FitCamera size={[long, high, wide]} center={[moored(berth, 0).position[0], high * 0.35, moored(berth, 0).position[2]]} around={-52} above={16} margin={1.1} orbit />;
   return upright
-    ? <FitCamera size={[9, high + 3, 10]} center={[0, high * 0.62, -3.6]} around={-37} above={9} margin={1} orbit />
-    : <FitCamera size={[long * 0.7, high + 3, long * 0.75]} center={[1, high * 0.58, -4]} around={-42} above={9} margin={1} orbit />;
+    ? <FitCamera size={[9, top, 10]} center={[0, top / 2, -3.6]} around={-37} above={9} margin={1} orbit />
+    : <FitCamera size={[long * 0.7, top, long * 0.75]} center={[1, top / 2, -4]} around={-42} above={9} margin={1} orbit />;
 }
 
 function Yard({ vehicle, mounted, part, latest, step, berth, onMounted, onAfloat }: Props) {
@@ -170,14 +179,14 @@ function Yard({ vehicle, mounted, part, latest, step, berth, onMounted, onAfloat
   const pose: Pose = step === 'afloat' ? moored(berth, model.waterline) : onSlip;
   return (
     <>
-      <View model={model} latest={latest} step={step} berth={berth} />
+      <View model={model} chosen={part} mounted={mounted} latest={latest} step={step} berth={berth} />
       <StillShadows version={`${mounted.length} ${part} ${step}`} moving={step === 'mounting' || step === 'launching'} />
       {step === 'launching'
         ? <Launching model={model} berth={berth} onAfloat={onAfloat}>{body}</Launching>
         : <InPose {...pose}>{body}</InPose>}
       <InPose {...onSlip}><Model make={model.cradle} /></InPose>
       {step !== 'launching' && step !== 'afloat' && <Shade position={[0, slipHeight(-4) + 0.03, -4]} tilt={slipTilt} size={[9, 21]} />}
-      <Lifting key={part} model={model} part={part} mounting={step === 'mounting'} onMounted={onMounted} />
+      <Lifting key={part} model={model} part={part} mounted={mounted} mounting={step === 'mounting'} onMounted={onMounted} />
     </>
   );
 }

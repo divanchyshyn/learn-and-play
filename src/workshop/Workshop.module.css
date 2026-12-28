@@ -47,6 +47,58 @@
   white-space: nowrap;
 }
 
+/* The price, the counter, the money and the button are seen together. */
+.pay {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.pay > * {
+  flex: none;
+}
+
+/* What is left of the screen, below the bar and the smallest scene there is. */
+.helped {
+  max-height: calc(100dvh - 17.5rem - 2px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+
+.helped .counter {
+  min-height: 3.5rem;
+  max-height: 8rem;
+}
+
+.total {
+  width: 100%;
+  font-size: var(--text-small);
+  line-height: 1.25rem;
+  text-align: center;
+}
+
+.help {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 5rem;
+}
+
+.fitted {
+  flex: 1;
+  position: relative;
+  align-self: stretch;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.fitted > div {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  transform-origin: 0 0;
+}
+
 .bill {
   display: grid;
   grid-template-columns: auto auto;
@@ -108,7 +160,7 @@
 }
 
 .note {
-  min-width: 5.5rem;
+  min-width: 3.875rem;
 }
 
 .give:disabled {
@@ -120,7 +172,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
 }
 
 .row {
@@ -149,6 +201,12 @@
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius);
   background: var(--surface);
+}
+
+@media (min-aspect-ratio: 1/1) {
+  .helped {
+    max-height: calc(100dvh - 5.5rem - 2px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
 }
 
 @media (max-height: 700px) and (max-aspect-ratio: 1/1) {

@@ -30,7 +30,11 @@ export interface VehicleDefinition {
 export interface PartModel {
   /** Made with `Solid`, already in its place on the vehicle. */
   make: () => BufferGeometry;
-  /** Offsets from its place, from where it hangs first. The last leg to the place itself is added. */
+  /** Where slings are fastened, on the part itself. Every piece that does not touch the others needs one. */
+  hangs: readonly Point[];
+  /** For pieces far apart: they hang in a lifting beam, straight down, instead of all from the hook. */
+  beam?: boolean;
+  /** Offsets from its place, from where it hangs first. The last leg to the place itself is added. Left out: straight down. */
   path?: readonly Point[];
   /** Let go of the part before the last leg, for parts that slide in under the hull. */
   slides?: boolean;
