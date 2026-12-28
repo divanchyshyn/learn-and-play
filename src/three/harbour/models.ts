@@ -145,6 +145,7 @@ export function container(colour: string): BufferGeometry {
     solid.add(end.rotateY(back ? -Math.PI / 2 : Math.PI / 2), sheet);
   }
   solid.add(bar(long - 0.1, 0.04, deep - 0.1).translate(0, high - 0.05, 0), sheet);
+  solid.add(bar(long - 0.1, 0.06, deep - 0.1).translate(0, 0.13, 0), finish.darkSteel);
   for (const y of [0.09, high - 0.08]) {
     for (const z of [-1, 1]) solid.add(bar(long, 0.16, 0.12).translate(0, y, z * (deep / 2 - 0.06)), sheet);
     for (const x of [-1, 1]) solid.add(bar(0.12, 0.16, deep).translate(x * (long / 2 - 0.06), y, 0), sheet);
