@@ -16,7 +16,7 @@ export default defineVehicle({
     { id: 'tower', name: 'Tårn', done: 'Tårnet er på plass.', pieces: { name: 'plater', counts: [6, 8, 10] } },
     { id: 'hatch', name: 'Luke', done: 'Luka er på plass.', needs: ['tower'], pieces: { name: 'låser', counts: [4, 6] } },
     { id: 'periscope', name: 'Periskop', done: 'Periskopet er på plass.', needs: ['tower'], pieces: { name: 'linser', counts: [3, 5, 7] } },
-    { id: 'air', name: 'Luftflasker', done: 'Luftflaskene er på plass.', needs: ['tanks'], pieces: { name: 'flasker', counts: [4] } },
+    { id: 'air', name: 'Trykkluft', done: 'Trykklufta er på plass.', needs: ['tanks'], pieces: { name: 'flasker', counts: [4] } },
     { id: 'arm', name: 'Gripearm', done: 'Gripearmen er på plass.', needs: ['dome'], pieces: { name: 'ledd', counts: [3, 4, 5] } },
     { id: 'lights', name: 'Lys', done: 'Lysene er på plass.', needs: ['dome'], pieces: { name: 'lamper', counts: [4] } },
   ],
