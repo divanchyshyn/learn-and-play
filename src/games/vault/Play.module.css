@@ -1,0 +1,87 @@
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 26rem;
+  font-weight: 500;
+}
+
+.level {
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+}
+
+.clues {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 20rem;
+}
+
+.clue {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.lamp {
+  flex: none;
+  width: 1.1rem;
+  aspect-ratio: 1;
+  border: 2px solid var(--ink-soft);
+  border-radius: 50%;
+  background: var(--sunken);
+}
+
+.lamp[data-lit='true'] {
+  border-color: var(--solved);
+  background: var(--solved);
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--solved);
+}
+
+.dials {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.dial {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  width: 4.5rem;
+}
+
+.dial button {
+  width: 100%;
+}
+
+.dial output {
+  font-size: var(--text-number);
+  font-weight: 600;
+  line-height: 1.05;
+}
+
+.dial small {
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+.shown {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.dial[data-next='true'] output {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.12em;
+}
