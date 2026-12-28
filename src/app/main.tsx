@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { games } from '../games/registry';
 import { App } from './App';
+import { keepOffline } from './offline';
 import '../ui/tokens.css';
 
 async function start(): Promise<void> {
@@ -15,3 +16,5 @@ async function start(): Promise<void> {
 }
 
 void start();
+// Later, so that fetching all of the app does not slow down the first page.
+if (import.meta.env.MODE === 'production') window.setTimeout(keepOffline, 3000);

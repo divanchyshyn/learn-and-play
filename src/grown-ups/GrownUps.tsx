@@ -160,6 +160,13 @@ export default function GrownUps() {
         </ul>
       </section>
       <Saving />
+      <section className={styles.section}>
+        <h2>På hjemskjermen og uten nett</h2>
+        <p>Når siden har vært åpnet én gang, virker den også uten nett. Nye utgaver kommer av seg selv, og alt som er gjort, blir værende.</p>
+        <p>iPhone og iPad: Trykk på Del i Safari, og velg «Legg til på Hjem-skjerm».</p>
+        <p>Android: Åpne menyen i Chrome, og velg «Legg til på startsiden» eller «Installer app».</p>
+        <p>På iPhone og iPad begynner appen på hjemskjermen på nytt. Lagre til fil i Safari først, og hent fila i appen.</p>
+      </section>
       <Link to={{ page: 'home' }} className={buttonClass()}>Til basen</Link>
     </div>
   );

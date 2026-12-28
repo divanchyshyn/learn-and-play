@@ -17,7 +17,7 @@ function oneFile(): Plugin {
         const page = bundle['index.html'];
         if (page?.type !== 'asset') return;
         const icon = readFileSync(`${root}public/icon.svg`, 'base64');
-        let html = String(page.source).replace('/icon.svg', `data:image/svg+xml;base64,${icon}`);
+        let html = String(page.source).replace('/icon.svg', `data:image/svg+xml;base64,${icon}`).replace(/ *<link rel="apple-touch-icon"[^>]*>\r?\n/, '');
         for (const [name, item] of Object.entries(bundle)) {
           if (item === page) continue;
           if (item.type === 'chunk') {

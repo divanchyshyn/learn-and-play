@@ -14,9 +14,17 @@ const inAddress = import.meta.env.MODE !== 'demo';
 let path = inAddress ? window.location.pathname : '/';
 let route = parsePath(path);
 const listeners = new Set<() => void>();
+let load: (() => void) | null = null;
+
+/** The next page is loaded from the start instead, because a new version is ready. */
+export function loadNextPage(how: () => void): void {
+  load = how;
+}
 
 function show(next: string): void {
   if (next === path) return;
+  // The address is the new one already.
+  if (load) return load();
   path = next;
   route = parsePath(next);
   listeners.forEach((listener) => listener());
