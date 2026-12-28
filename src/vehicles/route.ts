@@ -28,7 +28,7 @@ export const turnedOn = (degrees: number, near: number): number => near + ((((de
 /** The way ahead at a place on a curve: the heading in degrees, how steep it climbs, and how much it turns per metre, to the right above 0. */
 export function ahead(curve: Curve<Vector3>, share: number): { heading: number; climb: number; turning: number } {
   const way = curve.getTangentAt(share);
-  const [a, b] = [Math.max(0, share - 0.01), Math.min(1, share + 0.01)];
+  const [a, b] = [Math.max(0, share - 0.04), Math.min(1, share + 0.04)];
   const from = compass(curve.getTangentAt(a));
   const metres = (b - a) * curve.getLength();
   return { heading: compass(way), climb: Math.asin(way.y), turning: (from - turnedOn(compass(curve.getTangentAt(b)), from)) / metres };

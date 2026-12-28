@@ -3,9 +3,10 @@ import type { ThreeEvent } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { Group } from 'three';
-import { Crane, CRANE_AT, FitCamera, Harbour, Model, moored, onSlip, Shade, Sign, slipHeight, slipTilt, Stage, StillShadows } from '../three';
+import { Crane, CRANE_AT, FitCamera, Harbour, Model, moored, Shade, Sign, slipHeight, slipTilt, Stage, StillShadows } from '../three';
 import { useReducedMotion } from '../ui';
 import type { VehicleEntry } from '../vehicles/registry';
+import { builtAt } from '../vehicles/rigging';
 import { InPose, useVehicle, VehicleBody } from '../vehicles/VehicleScene';
 import { buildPlaces, placesFor, SIGN, SIGN_COLOURS, SIGN_TURN } from './places';
 
@@ -106,7 +107,7 @@ function Building({ vehicle, parts }: NonNullable<Props['building']>) {
   const model = useVehicle(vehicle);
   return (
     <>
-      <InPose {...onSlip}>
+      <InPose {...builtAt(model)}>
         <VehicleBody model={model} parts={parts} />
         <Model make={model.cradle} />
       </InPose>

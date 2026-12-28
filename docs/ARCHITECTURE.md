@@ -280,6 +280,8 @@ metres below the surface. For another way, the model may have:
   `view` of the camera that follows it, and `sound`. Test the pose for jumps, as
   `drone/flight.test.ts` does. `src/vehicles/route.ts` helps with curves and speed.
 - `running`: parts that move on the way, such as rotors, and how they look then.
+- `level`: it is built standing straight, and its cradle takes up the slope of the
+  slip, as the rocket does.
 - `dock`: what it stands on at its berth. A deck above the sea has a negative
   `waterline`.
 

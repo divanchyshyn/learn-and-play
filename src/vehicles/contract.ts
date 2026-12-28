@@ -61,7 +61,7 @@ export interface PartModel {
 /** How a vehicle leaves the slip, when it does not slide into the sea as a boat does. */
 export interface Launch {
   seconds: number;
-  /** Where it is, from `onSlip` at 0 to its berth at 1. */
+  /** Where it is, from `builtAt` at 0 to its berth at 1. */
   pose: (time: number, berth: Pose) => Pose;
   /** Played from the start of it. */
   sound?: readonly Tone[];
@@ -88,6 +88,8 @@ export interface VehicleModel {
   cradle: () => BufferGeometry;
   parts: Readonly<Record<string, PartModel>>;
   waterline: number;
+  /** Built standing straight, on a cradle that takes up the slope of the slip. */
+  level?: boolean;
   /** What it stands on at its berth. The sea is `waterline` above y = 0, so a deck above the sea has a negative one. */
   dock?: () => BufferGeometry;
   launch?: Launch;

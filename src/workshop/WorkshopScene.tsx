@@ -4,20 +4,22 @@ import type { ReactNode } from 'react';
 import { Box3, Euler, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import type { BufferAttribute, Group } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Crane, CRANE_AT, FitCamera, Harbour, launchPose, Model, moored, onSlip, Shade, slipHeight, slipTilt, Stage, StillShadows } from '../three';
+import { Crane, CRANE_AT, FitCamera, Harbour, launchPose, Model, moored, Shade, slipHeight, slipTilt, Stage, StillShadows } from '../three';
 import type { Point, Pose } from '../three';
 import { aimCrane } from '../three/harbour/Crane';
 import { tone, useReducedMotion } from '../ui';
 import type { VehicleModel } from '../vehicles/contract';
 import type { VehicleEntry } from '../vehicles/registry';
-import { buildRigging, riggingOf } from '../vehicles/rigging';
+import { builtAt, buildRigging, riggingOf } from '../vehicles/rigging';
 import { InPose, useVehicle, VehicleBody } from '../vehicles/VehicleScene';
 
 const LAUNCH_SECONDS = 15;
 
-const turned = new Quaternion().setFromEuler(new Euler(-onSlip.tilt, 0, 0, 'YXZ')).multiply(new Quaternion().setFromEuler(new Euler(0, -Math.PI / 2, 0)));
-const slip = new Matrix4().compose(new Vector3(...onSlip.position), turned, new Vector3(1, 1, 1));
-const toWorld = (point: Vector3): Vector3 => point.clone().applyMatrix4(slip);
+/** From the directions of the vehicle to those of the scene. */
+const turnedOn = (model: VehicleModel): Quaternion =>
+  new Quaternion().setFromEuler(new Euler(-builtAt(model).tilt, 0, 0, 'YXZ')).multiply(new Quaternion().setFromEuler(new Euler(0, -Math.PI / 2, 0)));
+const toWorld = (model: VehicleModel, point: Vector3): Vector3 =>
+  point.clone().applyMatrix4(new Matrix4().compose(new Vector3(...builtAt(model).position), turnedOn(model), new Vector3(1, 1, 1)));
 const asPoint = ({ x, y, z }: Vector3): Point => [x, y, z];
 
 const boxOf = (model: VehicleModel, id: string): Box3 => {
@@ -44,7 +46,7 @@ function rig(model: VehicleModel, id: string, mounted: readonly string[]) {
     hung: () => mergeGeometries([make(), buildRigging(rigging)]),
     make,
     stops: legs.map((offset) => {
-      const { x, y, z } = toWorld(eye.clone().add(new Vector3(...offset)));
+      const { x, y, z } = toWorld(model, eye.clone().add(new Vector3(...offset)));
       // No higher than the crane can lift.
       const highest = CRANE_AT[1] + aimCrane(x - CRANE_AT[0], z - CRANE_AT[2]).tip - BLOCK;
       return [x, Math.min(y, highest), z] as Point;
@@ -52,7 +54,8 @@ function rig(model: VehicleModel, id: string, mounted: readonly string[]) {
     /** Where it lets go, for a part that slides the last bit by itself. */
     slideFrom: slides ? path.at(-1)! : null,
     /** The part measured from the hook, in the directions of the scene. */
-    below: asPoint(eye.clone().negate().applyQuaternion(turned)),
+    turned: turnedOn(model),
+    below: asPoint(eye.clone().negate().applyQuaternion(turnedOn(model))),
   };
 }
 
@@ -97,13 +100,13 @@ function Lifting({ model, part, mounted, mounting, away, onMounted }: { model: V
     <>
       <Crane at={CRANE_AT} hook={goal} speed={mounting ? 2.5 : 4.5} onArrive={arrive}>
         {load && !released && (
-          <group position={[...load.below]} quaternion={turned}>
+          <group position={[...load.below]} quaternion={load.turned}>
             <Model make={load.hung} />
           </group>
         )}
       </Crane>
       {load && released && (
-        <InPose {...onSlip}>
+        <InPose {...builtAt(model)}>
           <Slide from={load.slideFrom!} onDone={onMounted}><Model make={load.make} /></Slide>
         </InPose>
       )}
@@ -116,7 +119,7 @@ function Launching({ model, parts, berth, onAfloat }: { model: VehicleModel; par
   const place = useRef<Group>(null);
   const time = useRef(0);
   const now = useCallback(() => time.current, []);
-  const where = useCallback(() => (place.current ? asPoint(place.current.position) : onSlip.position), []);
+  const where = useCallback(() => (place.current ? asPoint(place.current.position) : builtAt(model).position), [model]);
   const cut = useReducedMotion();
   useEffect(() => {
     if (!cut) model.launch?.sound?.forEach(tone);
@@ -134,8 +137,8 @@ function Launching({ model, parts, berth, onAfloat }: { model: VehicleModel; par
   });
   return (
     <>
-      {model.launch && <FitCamera center={onSlip.position} {...model.launch.view} follow={where} />}
-      <group ref={place} position={[...onSlip.position]} rotation={[-onSlip.tilt, 0, 0, 'YXZ']}>
+      {model.launch && <FitCamera center={builtAt(model).position} {...model.launch.view} follow={where} />}
+      <group ref={place} position={[...builtAt(model).position]} rotation={[-builtAt(model).tilt, 0, 0, 'YXZ']}>
         <group rotation={[0, -Math.PI / 2, 0]}><VehicleBody model={model} parts={parts} time={now} /></group>
       </group>
     </>
@@ -161,7 +164,7 @@ interface Props {
 function View({ model, chosen, mounted, latest: part, step, berth }: { model: VehicleModel; chosen: string | null; mounted: readonly string[]; latest: string | null; step: Step; berth: number }) {
   const upright = useThree((state) => state.size.width < state.size.height * 0.9);
   const view = part ? model.parts[part]!.view : undefined;
-  const middle = useMemo(() => (part ? asPoint(toWorld(boxOf(model, part).getCenter(new Vector3()))) : null), [model, part]);
+  const middle = useMemo(() => (part ? asPoint(toWorld(model, boxOf(model, part).getCenter(new Vector3()))) : null), [model, part]);
   const [long, high, wide] = model.size;
   const before = mounted.join(' ');
   /** The picture goes up to the hook when something hangs in it. */
@@ -176,7 +179,7 @@ function View({ model, chosen, mounted, latest: part, step, berth }: { model: Ve
       ? <FitCamera size={[12, 8, 46]} center={[3, 7, -28]} around={-20} above={17} margin={0.95} />
       : <FitCamera size={[24, 8, 50]} center={[4, 4, -26]} around={-46} above={20} margin={0.85} />;
   }
-  if (step === 'afloat') return <FitCamera size={[long, high, wide]} center={[moored(berth, 0).position[0], high * 0.35, moored(berth, 0).position[2]]} around={-52} above={16} margin={1.1} orbit />;
+  if (step === 'afloat') return <FitCamera size={[long, high, wide]} center={[moored(berth, 0).position[0], Math.max(high * 0.35, high / 2 - model.waterline), moored(berth, 0).position[2]]} around={-52} above={16} margin={1.1} orbit />;
   return upright
     ? <FitCamera size={[9, top, 10]} center={[0, top / 2, -3.6]} around={-37} above={9} margin={1} orbit />
     : <FitCamera size={[long * 0.7, top, long * 0.75]} center={[1, top / 2, -4]} around={-42} above={9} margin={1} orbit />;
@@ -184,7 +187,7 @@ function View({ model, chosen, mounted, latest: part, step, berth }: { model: Ve
 
 function Yard({ vehicle, mounted, part, latest, step, berth, onMounted, onAfloat }: Props) {
   const model = useVehicle(vehicle);
-  const pose: Pose = step === 'afloat' ? moored(berth, model.waterline) : onSlip;
+  const pose: Pose = step === 'afloat' ? moored(berth, model.waterline) : builtAt(model);
   return (
     <>
       <View model={model} chosen={part} mounted={mounted} latest={latest} step={step} berth={berth} />
@@ -193,7 +196,7 @@ function Yard({ vehicle, mounted, part, latest, step, berth, onMounted, onAfloat
         ? <Launching model={model} parts={mounted} berth={berth} onAfloat={onAfloat} />
         : <InPose {...pose}><VehicleBody model={model} parts={mounted} /></InPose>}
       {model.dock && (step === 'launching' || step === 'afloat') && <InPose {...moored(berth, model.waterline)}><Model make={model.dock} /></InPose>}
-      <InPose {...onSlip}><Model make={model.cradle} /></InPose>
+      <InPose {...builtAt(model)}><Model make={model.cradle} /></InPose>
       {step !== 'launching' && step !== 'afloat' && <Shade position={[0, slipHeight(-4) + 0.03, -4]} tilt={slipTilt} size={[9, 21]} />}
       <Lifting key={part} model={model} part={part} mounted={mounted} mounting={step === 'mounting'} away={step === 'launching' || step === 'afloat'} onMounted={onMounted} />
     </>
