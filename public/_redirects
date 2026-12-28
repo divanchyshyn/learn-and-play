@@ -1,0 +1,11 @@
+# Addresses of the old games. A pattern with /* does not match the address without a slash.
+/games/shop /workshop/ 301
+/games/shop/* /workshop/ 301
+/games/sound-labyrinth /games/rover/ 301
+/games/sound-labyrinth/* /games/rover/ 301
+/games/word-fishing /games/fishing/ 301
+/games/word-fishing/* /games/fishing/ 301
+/games/card-battle / 301
+/games/card-battle/* / 301
+/games/number-line-hop / 301
+/games/number-line-hop/* / 301

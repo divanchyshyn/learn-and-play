@@ -1,0 +1,27 @@
+import { useStore } from 'zustand';
+import { createProgress, SAVE_KEY } from './store';
+import type { Progress } from './saved';
+
+/** Reading `localStorage` can itself throw when the browser blocks it. */
+function browserStorage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+export const progress = createProgress(browserStorage());
+
+window.addEventListener('storage', (event) => {
+  if (event.key === SAVE_KEY) progress.follow(event.newValue);
+});
+
+/** Part of the progress, kept up to date: `useProgress((p) => p.kroner)`. */
+export function useProgress<T>(select: (progress: Progress) => T): T {
+  return useStore(progress.store, select);
+}
+
+export { PAY } from './pay';
+export type { Progress, Vehicle } from './saved';
+export type { Payment, ProgressStore, Purchase } from './store';

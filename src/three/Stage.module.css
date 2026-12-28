@@ -1,0 +1,26 @@
+.stage,
+.fallback {
+  position: absolute;
+  inset: 0;
+}
+
+.stage canvas {
+  display: block;
+  touch-action: none;
+}
+
+.fallback {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: linear-gradient(#b9c8cd, #dfe6e6 62%, #56696f 62%, #3d535b);
+  text-align: center;
+}
+
+.fallback p {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--surface);
+}

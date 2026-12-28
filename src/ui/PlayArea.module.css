@@ -1,0 +1,35 @@
+.area {
+  display: grid;
+  grid-template-rows: minmax(12rem, 1fr) auto;
+  height: 100%;
+}
+
+.scene {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+
+.controls {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-3);
+  min-height: 0;
+  padding: var(--space-3);
+  overflow-y: auto;
+  border-top: 1px solid var(--edge);
+}
+
+/* Beside each other as soon as the screen is wider than it is high. */
+@media (min-aspect-ratio: 1/1) {
+  .area {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(17rem, 24rem);
+  }
+
+  .controls {
+    border-top: 0;
+    border-left: 1px solid var(--edge);
+  }
+}

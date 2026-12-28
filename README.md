@@ -3,16 +3,23 @@
 Small browser games for children, at <https://play2learn.divanchyshyn.com/>.
 The site is static: no server, no database, no accounts.
 
-The games are being rebuilt around maths. See [`docs/PRODUCT.md`](./docs/PRODUCT.md).
+The site is being rebuilt around maths. The foundation is in place: the app, the
+maths engine, saved progress and the shared parts. The base and the Workshop are
+placeholders, and there are no games yet. See
+[`docs/PRODUCT.md`](./docs/PRODUCT.md) for the plan and
+[`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) for how to build a game.
 
-## Games
+## Addresses
 
-| Game | Address | What you do |
-| --- | --- | --- |
-| Butikken | `/games/shop/` | Buy goods and work out the sum or the change |
-| Slanger og stiger | `/games/snakes-and-ladders/` | Read Norwegian words on a snakes and ladders board |
-| Lyd-labyrinten | `/games/sound-labyrinth/` | Walk a maze and spell words to open doors |
-| Ordfiske | `/games/word-fishing/` | Catch words and sort them into crates |
+| Address | What is there |
+| --- | --- |
+| `/` | Basen, the way in to everything |
+| `/workshop/` | Verkstedet |
+| `/games/<slug>/` | A game, one per folder in `src/games/` |
+| `/grown-ups/` | For voksne |
+| `/dev/` | Every shared part. Only in development |
+
+Addresses of the old games lead to what replaces them (`public/_redirects`).
 
 ## Run it
 
@@ -27,10 +34,15 @@ Open the address Vite prints.
 
 ```sh
 npm run lint
+npm run typecheck
 npm run test
 npm run build
-npm run preview   # serve the built site
+npx playwright install chromium   # once per computer
+npm run test:e2e
 ```
+
+`npm run build:demo` puts the whole app into `dist-demo/index.html`. That one
+file loads nothing, so it can be tried on a phone.
 
 ## Release
 
@@ -38,5 +50,5 @@ Merging to `main` publishes nothing. To release:
 
 1. In GitHub, open **Actions**, choose **Deploy Cloudflare Workers** and press
    **Run workflow** on `main`.
-2. When lint, tests and build have passed, approve the deploy to
+2. When lint, types, tests and build have passed, approve the deploy to
    `cloudflare-production`.
