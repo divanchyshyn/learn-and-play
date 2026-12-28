@@ -1,0 +1,68 @@
+/* Norwegian coins and notes, drawn from their real sizes and colours. */
+.coin,
+.note {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.coin {
+  width: var(--wide);
+  height: var(--wide);
+  border: 2px solid var(--rim);
+  border-radius: 50%;
+  color: #23282a;
+  background:
+    radial-gradient(circle at 34% 26%, rgb(255 255 255 / 75%), transparent 42%),
+    radial-gradient(circle, transparent 60%, var(--rim) 62%, var(--metal) 68%),
+    var(--metal);
+  box-shadow: 0 2px 3px rgb(0 0 0 / 45%), inset 0 -2px 3px rgb(0 0 0 / 25%);
+  font-size: 1.0625rem;
+}
+
+.silver {
+  --metal: #c3c8ca;
+  --rim: #7f888c;
+}
+
+.gold {
+  --metal: #d3b25e;
+  --rim: #8a6a22;
+}
+
+/* One and five kroner have a hole. The number stands beside it, as on the real ones. */
+.holed::after {
+  position: absolute;
+  top: 58%;
+  width: 24%;
+  height: 24%;
+  border: 1.5px solid var(--rim);
+  border-radius: 50%;
+  background: var(--through, #39464b);
+  content: '';
+}
+
+.holed span {
+  transform: translateY(-62%);
+  font-size: 0.875rem;
+}
+
+.note {
+  width: 4.75rem;
+  height: 2.625rem;
+  overflow: hidden;
+  border: 1px solid rgb(0 0 0 / 40%);
+  border-radius: 2px;
+  color: #fff;
+  background:
+    repeating-radial-gradient(circle at 110% 130%, transparent 0 5px, rgb(255 255 255 / 16%) 5px 6px),
+    linear-gradient(100deg, rgb(255 255 255 / 34%) 0 24%, transparent 24%),
+    var(--tint);
+  box-shadow: 0 2px 3px rgb(0 0 0 / 40%);
+  font-size: 1.125rem;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 60%);
+}

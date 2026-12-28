@@ -1,0 +1,61 @@
+import type { BufferGeometry } from 'three';
+import type { ComponentType } from 'react';
+import type { Point } from '../three/shapes';
+
+/** One thing the Workshop sells. The words are Norwegian. */
+export interface PartDefinition {
+  /** Saved in the progress, so it never changes. English, such as `wheelhouse`. */
+  id: string;
+  /** As on the price tag: `Styrehus`. */
+  name: string;
+  /** Said when it is in place: `Styrehuset er på plass.` */
+  done: string;
+  /** Parts that must be mounted first. */
+  needs?: readonly string[];
+  /** What it is sold as when the price is so many of the same: 8 windows, 5 kr each. Counts from 2 to 10. */
+  pieces: { name: string; counts: readonly number[] };
+}
+
+export interface VehicleDefinition {
+  /** Norwegian: `Slepebåten`. */
+  title: string;
+  /** Lower is built first. */
+  order: number;
+  parts: readonly PartDefinition[];
+  /** The 3D model, loaded with the scene: `() => import('./model')`. */
+  load: () => Promise<{ default: VehicleModel }>;
+}
+
+/** How a part looks and how the crane brings it. All places are in the directions of the vehicle. */
+export interface PartModel {
+  /** Made with `Solid`, already in its place on the vehicle. */
+  make: () => BufferGeometry;
+  /** Offsets from its place, from where it hangs first. The last leg to the place itself is added. */
+  path?: readonly Point[];
+  /** Let go of the part before the last leg, for parts that slide in under the hull. */
+  slides?: boolean;
+  /** Where to look from while it is mounted: degrees around the vehicle (0 is from its right side, 90 from the front) and above it, and how many metres to show. */
+  view?: { around: number; above: number; size?: number };
+  /** Lamps that shine when it is mounted. */
+  lamps?: readonly { at: Point; colour: string }[];
+}
+
+/**
+ * The look of a vehicle: x forwards, y up, z to its right, in metres. It is
+ * built on the slip with y = 0 on the cradle, and floats with `waterline` at
+ * the surface of the sea.
+ */
+export interface VehicleModel {
+  /** What is there before any part is bought. */
+  Body: ComponentType;
+  /** Stays on the slip and does not follow it out. */
+  cradle: () => BufferGeometry;
+  parts: Readonly<Record<string, PartModel>>;
+  waterline: number;
+  /** Length, height and width, for the camera. */
+  size: readonly [number, number, number];
+}
+
+export function defineVehicle(vehicle: VehicleDefinition): VehicleDefinition {
+  return vehicle;
+}

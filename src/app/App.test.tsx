@@ -33,7 +33,7 @@ it('opens a game, pays, moves up to the last level and goes back', async () => {
   await user.click(await screen.findByRole('button', { name: 'Solve' }));
   expect(document.title).toBe('Brua – Lek og lær');
   expect(screen.getByText('Level 2')).toBeVisible();
-  expect(screen.getByRole('banner')).toHaveTextContent('10 kr');
+  expect(screen.getByRole('banner')).toHaveTextContent('30 kr');
   await user.click(screen.getByRole('button', { name: 'Solve' }));
   expect(screen.getByText('Level 2')).toBeVisible();
   expect(progress.levelOf('bridge')).toBe(2);
@@ -45,7 +45,7 @@ it('opens a game, pays, moves up to the last level and goes back', async () => {
 it('follows the back button of the browser', async () => {
   render(<App games={games} />);
   act(() => navigate({ page: 'workshop' }));
-  expect(screen.getByRole('heading', { name: 'Verkstedet' })).toBeVisible();
+  expect(await screen.findByRole('heading', { name: 'Verkstedet' })).toBeVisible();
   act(() => window.history.back());
   await waitFor(() => expect(screen.getByRole('heading', { name: 'Basen' })).toBeVisible());
 });

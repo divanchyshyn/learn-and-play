@@ -1,0 +1,181 @@
+import { useFrame, useThree } from '@react-three/fiber';
+import type { ThreeEvent } from '@react-three/fiber';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import type { Group } from 'three';
+import { Crane, CRANE_AT, FitCamera, Harbour, Model, moored, onSlip, Shade, Sign, slipHeight, slipTilt, Stage, StillShadows } from '../three';
+import { useReducedMotion } from '../ui';
+import type { VehicleEntry } from '../vehicles/registry';
+import { InPose, useVehicle, VehicleBody } from '../vehicles/VehicleScene';
+import { buildPlaces, placesFor, SIGN, SIGN_COLOURS, SIGN_TURN } from './places';
+
+export interface BaseActivity {
+  slug: string;
+  title: string;
+}
+
+interface Props {
+  activities: readonly BaseActivity[];
+  /** The one its link points at right now. */
+  pointed?: string | null;
+  onOpen: (slug: string) => void;
+  /** The vehicle on the slip, if one is left to build. */
+  building: { vehicle: VehicleEntry; parts: readonly string[] } | null;
+  afloat: readonly { vehicle: VehicleEntry; parts: readonly string[]; berth: number }[];
+}
+
+/** Lets a finger or the mouse pull the picture sideways. A phone does not show the whole harbour at once. */
+function usePull(limit: number): number {
+  const canvas = useThree((state) => state.gl.domElement);
+  const width = useThree((state) => state.size.width);
+  const [shift, setShift] = useState(0);
+  const now = useRef(0);
+  useEffect(() => {
+    let from: { x: number; shift: number } | null = null;
+    const down = (event: PointerEvent) => {
+      from = { x: event.clientX, shift: now.current };
+    };
+    const move = (event: PointerEvent) => {
+      if (!from) return;
+      const pulled = from.shift - ((event.clientX - from.x) / width) * 34;
+      now.current = Math.max(-limit, Math.min(limit, pulled));
+      setShift(Math.round(now.current * 4) / 4);
+    };
+    const up = () => {
+      from = null;
+    };
+    canvas.style.touchAction = 'none';
+    canvas.addEventListener('pointerdown', down);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+    return () => {
+      canvas.removeEventListener('pointerdown', down);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+    };
+  }, [canvas, width, limit]);
+  return shift;
+}
+
+const AROUND = -32;
+const right = [Math.cos((AROUND * Math.PI) / 180), -Math.sin((AROUND * Math.PI) / 180)] as const;
+
+function View() {
+  const upright = useThree((state) => state.size.width < state.size.height * 1.1);
+  const shift = usePull(upright ? 20 : 12);
+  const [x, z] = upright ? [-1, -3] : [1, -4];
+  return (
+    <FitCamera
+      size={upright ? [21, 10, 24] : [42, 8, 34]}
+      center={[x + right[0] * shift, upright ? 10.5 : 8.6, z + right[1] * shift]}
+      around={AROUND}
+      above={upright ? 10.5 : 10}
+      margin={1}
+    />
+  );
+}
+
+/** Rocks a little, as something that floats does. */
+function Floating({ children }: { children: ReactNode }) {
+  const group = useRef<Group>(null);
+  const calm = useReducedMotion();
+  useFrame(({ clock }) => {
+    if (calm) return;
+    const t = clock.elapsedTime;
+    group.current!.rotation.set(Math.sin(t * 0.9) * 0.012, 0, Math.sin(t * 0.63) * 0.006);
+    group.current!.position.y = Math.sin(t * 0.75) * 0.05;
+  });
+  return <group ref={group}>{children}</group>;
+}
+
+function Afloat({ vehicle, parts, berth }: Props['afloat'][number]) {
+  const model = useVehicle(vehicle);
+  return (
+    <InPose {...moored(berth, model.waterline)}>
+      <Floating><VehicleBody model={model} parts={parts} /></Floating>
+    </InPose>
+  );
+}
+
+function Building({ vehicle, parts }: NonNullable<Props['building']>) {
+  const model = useVehicle(vehicle);
+  return (
+    <>
+      <InPose {...onSlip}>
+        <VehicleBody model={model} parts={parts} />
+        <Model make={model.cradle} />
+      </InPose>
+      <Shade position={[0, slipHeight(-4) + 0.03, -4]} tilt={slipTilt} size={[9, 21]} />
+    </>
+  );
+}
+
+function Places({ activities, pointed, onOpen }: Pick<Props, 'activities' | 'pointed' | 'onOpen'>) {
+  const [hovered, setHovered] = useState<string | null>(null);
+  const slugs = activities.map(({ slug }) => slug).join(' ');
+  const places = useMemo(() => placesFor(slugs.split(' ')), [slugs]);
+  const make = useCallback(() => buildPlaces(places), [places]);
+  useEffect(() => {
+    document.body.style.cursor = hovered ? 'pointer' : '';
+    return () => {
+      document.body.style.cursor = '';
+    };
+  }, [hovered]);
+
+  return (
+    <>
+      <Model make={make} />
+      {places.map(({ slug, at, sign, press }, i) => {
+        const lit = slug === hovered || slug === pointed;
+        const events = {
+          onClick: (event: ThreeEvent<MouseEvent>) => {
+            event.stopPropagation();
+            // A pull that ends here is not a press.
+            if (event.delta < 8) onOpen(slug);
+          },
+          onPointerOver: (event: ThreeEvent<PointerEvent>) => {
+            event.stopPropagation();
+            setHovered(slug);
+          },
+          onPointerOut: () => setHovered((now) => (now === slug ? null : now)),
+        };
+        return (
+          <group key={slug} position={[...at]}>
+            <mesh position={[...press.middle]} {...events}>
+              <boxGeometry args={[...press.size]} />
+              <meshBasicMaterial colorWrite={false} depthWrite={false} />
+            </mesh>
+            <Sign
+              text={activities[i]!.title}
+              height={SIGN.height}
+              {...SIGN_COLOURS}
+              background={lit ? '#a8641c' : SIGN_COLOURS.background}
+              position={[sign[0], sign[1] + SIGN.middle, sign[2]]}
+              rotation={[0, (SIGN_TURN * Math.PI) / 180, 0]}
+              {...events}
+            />
+          </group>
+        );
+      })}
+    </>
+  );
+}
+
+/** The harbour, where every activity is a place that can be pressed. The page has the same places as links. */
+export default function BaseScene({ activities, pointed, onOpen, building, afloat }: Props) {
+  const calm = useReducedMotion();
+  const label = ['Havna.', building && `${building.vehicle.title} bygges på slippen.`, ...afloat.map(({ vehicle }) => `${vehicle.title} flyter.`)].filter(Boolean).join(' ');
+  return (
+    <Stage label={label} shadowReach={34} still={calm}>
+      <View />
+      <StillShadows version={`${activities.length} ${afloat.length}`} />
+      <Harbour />
+      <Crane at={CRANE_AT} hook={[3, 15, -9]} />
+      {building && <Building {...building} />}
+      {afloat.map((entry) => <Afloat key={entry.vehicle.slug} {...entry} />)}
+      <Places activities={activities} pointed={pointed} onOpen={onOpen} />
+    </Stage>
+  );
+}

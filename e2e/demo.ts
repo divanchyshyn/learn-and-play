@@ -4,9 +4,11 @@ import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { watch } from './checks';
 
+/** The one-file demo on disk. */
+export const demo = pathToFileURL(resolve(import.meta.dirname, '../dist-demo/index.html')).href;
+
 /** Opens the one-file demo from disk, where any request at all would fail, and starts the example game. */
 export async function openExample(page: Page): Promise<string[]> {
-  const demo = pathToFileURL(resolve(import.meta.dirname, '../dist-demo/index.html')).href;
   const problems = watch(page, demo);
   await page.goto(demo);
   await page.getByRole('link', { name: 'Røret' }).click();

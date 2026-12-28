@@ -1,0 +1,36 @@
+.base {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(12rem, 1fr) auto;
+  height: 100%;
+}
+
+/* Without 3D the links are what the page is about. */
+.flat {
+  grid-template-rows: 35% auto 1fr;
+}
+
+.flat .places {
+  max-height: none;
+}
+
+/* The evening sky and the sea, until the harbour has loaded. */
+.scene {
+  position: relative;
+  min-height: 0;
+  background: linear-gradient(#54709a, #f0bd8f 42%, #37505f 42%, #0d2a3a);
+}
+
+.places {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  max-height: 45dvh;
+  margin: 0;
+  padding: var(--space-3);
+  overflow-y: auto;
+  border-top: 1px solid var(--edge);
+  list-style: none;
+}

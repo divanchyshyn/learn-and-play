@@ -1,0 +1,158 @@
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  font-weight: 500;
+}
+
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.part {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 3.25rem;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--edge);
+  border-bottom-width: 3px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.part:hover {
+  background: #fff;
+}
+
+.part[data-short='true'] {
+  border-style: dashed;
+  background: transparent;
+}
+
+.price {
+  color: var(--brass);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bill {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0 var(--space-4);
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.bill dt {
+  color: var(--ink-soft);
+}
+
+.bill dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+/* The counter: worn, dark linoleum with a steel edge. */
+.counter {
+  --through: #2f3b40;
+
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 7rem;
+  max-height: 11rem;
+  overflow-y: auto;
+  padding: var(--space-1);
+  border: 2px solid #87949a;
+  border-radius: var(--radius);
+  background: #2f3b40;
+  color: #dfe6e8;
+}
+
+.laid,
+.give {
+  display: grid;
+  place-items: center;
+  min-width: var(--touch);
+  min-height: var(--touch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.give {
+  --through: var(--sunken);
+
+  min-width: 3.25rem;
+  min-height: 3.25rem;
+  background: var(--sunken);
+}
+
+.note {
+  min-width: 5.5rem;
+}
+
+.give:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.purse {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.missed {
+  color: var(--missed);
+}
+
+.flat {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-2);
+  height: 100%;
+  padding: var(--space-3);
+  background: linear-gradient(#54709a, #f0bd8f 60%, #1b3a4a 60%, #0d2a3a);
+  text-align: center;
+}
+
+.flat > * {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+@media (max-height: 700px) and (max-aspect-ratio: 1/1) {
+  .counter {
+    min-height: 4rem;
+  }
+}

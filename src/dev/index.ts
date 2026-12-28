@@ -3,5 +3,6 @@ import { collectGames } from '../games/registry';
 import example from './example/game';
 
 export { DevPage } from './DevPage';
+export { EarnKroner } from './EarnKroner';
 
 export const games = collectGames({ './example/game.ts': { default: example } });

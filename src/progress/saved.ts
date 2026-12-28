@@ -1,11 +1,14 @@
 import { emptyMemory, isSkillId } from '../maths';
-import type { FactMemory, MathsMemory, SkillSwitches } from '../maths';
+import type { FactMemory, MathsMemory, SkillId, SkillSwitches } from '../maths';
+import { START_KRONER } from './pay';
 
 export interface Vehicle {
   /** Parts that are bought and mounted, in the order they were bought. */
   parts: readonly string[];
   /** Finished and out in the harbour. */
   launched: boolean;
+  /** Skills that were open at the last purchase. The next prices are made from them. */
+  pricedFor?: readonly SkillId[];
 }
 
 /** Everything that is kept between visits. */
@@ -32,7 +35,7 @@ type Json = Record<string, unknown>;
 const MIGRATIONS: Readonly<Record<number, (old: Json) => Json>> = {};
 
 export function newProgress(): Progress {
-  return { kroner: 0, vehicles: {}, memory: emptyMemory(), levels: {}, switches: {}, sound: true };
+  return { kroner: START_KRONER, vehicles: {}, memory: emptyMemory(), levels: {}, switches: {}, sound: true };
 }
 
 export type Reading =
@@ -103,7 +106,13 @@ function clean(data: Json): { progress: Progress; whole: boolean } {
   const progress: Progress = {
     kroner: field(data.kroner, isCount, 0),
     vehicles: record(data.vehicles, (_, entry): Vehicle | null =>
-      isObject(entry) && isList(entry.parts) && entry.parts.every(isName) ? { parts: [...new Set(entry.parts)], launched: entry.launched === true } : null,
+      isObject(entry) && isList(entry.parts) && entry.parts.every(isName)
+        ? {
+            parts: [...new Set(entry.parts)],
+            launched: entry.launched === true,
+            ...(isList(entry.pricedFor) && { pricedFor: entry.pricedFor.filter((id): id is SkillId => typeof id === 'string' && isSkillId(id)) }),
+          }
+        : null,
     ),
     memory: {
       solved: Math.max(latest, field(memory.solved, isCount, 0)),

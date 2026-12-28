@@ -5,7 +5,7 @@ import type { WebGLRenderer } from 'three';
 import { Button } from '../ui/Button';
 import { FrameMeter, pixelRatio, SHARPNESS } from './frameRate';
 import { look } from './look';
-import { GrainProvider } from './materials';
+import { Quality } from './quality';
 import { Sky, Sun } from './Sky';
 import { hasWebGL } from './support';
 import styles from './Stage.module.css';
@@ -81,16 +81,16 @@ export function Stage({ label, children, fallback, still = false, shadowReach }:
         shadows="percentage"
         dpr={pixelRatio(window.devicePixelRatio, SHARPNESS[step]!)}
         frameloop={still ? 'demand' : 'always'}
-        camera={{ fov: 35, near: 0.1, far: 500 }}
+        camera={{ fov: 35, near: 0.1, far: 1500 }}
         gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: look.toneMapping, toneMappingExposure: look.exposure }}
         onCreated={watch}
       >
-        <GrainProvider>
+        <Quality value={step}>
           <Sky />
           <Sun reach={shadowReach} />
           <AdaptiveSharpness onSlow={() => setStep((now) => Math.min(now + 1, SHARPNESS.length - 1))} />
           <Suspense>{children}</Suspense>
-        </GrainProvider>
+        </Quality>
       </Canvas>
     </div>
   );

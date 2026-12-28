@@ -25,6 +25,8 @@ export interface Purchase {
   vehicle: string;
   part: string;
   price: number;
+  /** The sums in the bill. The memory learns from them, but they are not paid: the part is the reward. */
+  solved?: readonly Solved[];
 }
 
 /**
@@ -102,18 +104,19 @@ export function createProgress(storage: SaveStorage | null) {
     },
 
     /** Pays for a part and mounts it. False, and nothing happens, when there are too few kroner or it is there already. */
-    buyPart({ vehicle, part, price }: Purchase): boolean {
-      const { kroner, vehicles } = get();
+    buyPart({ vehicle, part, price, solved = [] }: Purchase): boolean {
+      const { kroner, vehicles, memory: before } = get();
       const { parts, launched } = vehicles[vehicle] ?? { parts: [], launched: false };
       if (!Number.isSafeInteger(price) || price < 0 || price > kroner || parts.includes(part)) return false;
-      store.setState({ kroner: kroner - price, vehicles: { ...vehicles, [vehicle]: { parts: [...parts, part], launched } } });
+      const memory = solved.reduce(remember, before);
+      store.setState({ kroner: kroner - price, memory, vehicles: { ...vehicles, [vehicle]: { parts: [...parts, part], launched, pricedFor: memory.opened } } });
       return true;
     },
 
     launchVehicle(vehicle: string): void {
       const { vehicles } = get();
-      const { parts } = vehicles[vehicle] ?? { parts: [] };
-      store.setState({ vehicles: { ...vehicles, [vehicle]: { parts, launched: true } } });
+      const built = vehicles[vehicle] ?? { parts: [] };
+      store.setState({ vehicles: { ...vehicles, [vehicle]: { ...built, launched: true } } });
     },
 
     /** An adult's choice: on, off, or null to let the unlock order decide. */

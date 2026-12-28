@@ -13,6 +13,9 @@ export const PAY: Readonly<Record<TopicId, number>> = {
   estimating: 10,
 };
 
+/** What a new player has: enough for the first part, so that the point of kroner is clear at once. */
+export const START_KRONER = 20;
+
 export function payFor(problems: readonly Problem[]): number {
   return problems.reduce((sum, problem) => sum + PAY[skillOf(problem.skill).topic], 0);
 }
