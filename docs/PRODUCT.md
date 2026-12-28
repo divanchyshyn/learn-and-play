@@ -1,8 +1,7 @@
 # Product
 
-This describes the target. The rebuild is under way, so most of it does not
-exist yet. [`README.md`](../README.md) says what exists now, and
-[`ARCHITECTURE.md`](./ARCHITECTURE.md) how it is built.
+What the app is, and the rules it follows. [`ARCHITECTURE.md`](./ARCHITECTURE.md)
+says how it is built.
 
 **Basen** (`/`) is a harbour in 3D, in low evening sun, with the vehicle you are
 building on the slip. Around it are the games, each with its own place. Solving
@@ -34,12 +33,12 @@ take between 50 and 120. No part took more than 8 tasks.
 
 | Activity | What you do | Maths, growing by level |
 | --- | --- | --- |
-| **Verkstedet** `workshop` (was Butikken) | Buy parts and pay with notes and coins; the part is mounted in 3D. Tugboat first, then drone, seaplane, submarine, rocket | Exact amounts, then several parts (6 × 8 kr), then change and budgets to 1000 |
-| **Katapulten** `catapult` (new) | Each crank turn adds 4 m, the container wall is at 28 m. The shot lands exactly where the maths says | Tables and division, then tens and ones on two cranks, then estimating on a ruler with few marks |
-| **Brua** `bridge` (new) | Fill the gap exactly with beams from stock, then a truck drives over | Splitting numbers to 20 and 100, then equal beams (7 × 8 m), then weight limits |
-| **Roveren** `rover` (was Lyd-labyrinten) | Drive across a grid where tiles use or charge the battery. Reach the station with exactly the right charge | Plus and minus to 20 and 100, then doubling and halving tiles |
-| **Hvelvet** `vault` (new) | Find a 3-digit code from symbol clues, such as the digits add up to 12. After a try, each clue lights up if it was met | Place value, odd and even, doubles, then tables, larger and smaller |
-| **Tallfiske** `fishing` (was Ordfiske) | The harbour orders exactly 24 kg. Pick fish by weight on the sonar, put wrong ones back. One tap per catch | Sums to 20 and 100, then 5 boxes of 6 kg, then only multiples of 4 |
+| **Verkstedet** `workshop` | Buy parts and pay with notes and coins; the part is mounted in 3D. Tugboat first, then drone, seaplane, submarine, rocket | Exact amounts, then several parts (6 × 8 kr), then change and budgets to 1000 |
+| **Katapulten** `catapult` | Each crank turn adds 4 m, the container wall is at 28 m. The shot lands exactly where the maths says | Tables and division, then tens and ones on two cranks, then estimating on a ruler with few marks |
+| **Brua** `bridge` | Fill the gap exactly with beams from stock, then a truck drives over | Splitting numbers to 20 and 100, then equal beams (7 × 8 m), then weight limits |
+| **Roveren** `rover` | Drive across a grid where tiles use or charge the battery. Reach the station with exactly the right charge | Plus and minus to 20 and 100, then doubling and halving tiles |
+| **Hvelvet** `vault` | Find a 3-digit code from symbol clues, such as the digits add up to 12. After a try, each clue lights up if it was met | Place value, odd and even, doubles, then tables, larger and smaller |
+| **Tallfiske** `fishing` | The harbour orders exactly 24 kg. Pick fish by weight on the sonar, put wrong ones back. One tap per catch | Sums to 20 and 100, then 5 boxes of 6 kg, then only multiples of 4 |
 | **Slanger og stiger** `snakes-and-ladders` | For two, or against the computer. Roll two dice, choose plus or minus, and tap the square you land on. Every row runs left to right, so +10 is straight up | Plus and minus on the hundred board, then times |
 
 ## Maths engine
@@ -52,5 +51,17 @@ not there were mistakes on the way.
 
 ## For voksne
 
-A small page for adults: switch topics on and off, see what sticks, and save
-progress to a file for another device.
+A small page for adults: let a topic open by itself, or switch it on or off, see
+what sticks and what is difficult, and save progress to a file for another device.
+
+## On the home screen, and offline
+
+The app can be put on the home screen. After one visit it works without a
+connection. A new version comes by itself, never in the middle of a game, and
+progress is kept.
+
+## Tried and dropped
+
+**Tårnet**, a tower of struts bought within a budget, with real physics. A
+prototype was stable, but the building took most of the time, and a tower with the
+right sum could still fall because of its shape. That breaks rules 1, 3 and 5.

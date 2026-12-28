@@ -9,6 +9,7 @@ is opened. Nothing is sent anywhere: progress is saved in the browser.
 | `src/base/` | Basen: the harbour with a place for every game |
 | `src/workshop/` | Verkstedet: prices, paying, mounting and the launch |
 | `src/vehicles/` | One folder per vehicle, and the contract in `contract.ts` |
+| `src/grown-ups/` | For voksne: topics, what sticks, saving to a file |
 | `src/games/` | One folder per game, and the contract in `contract.ts` |
 | `src/maths/` | Skills, problems, the memory of what sticks, hints. Pure functions |
 | `src/progress/` | The saved progress: kroner, vehicles, memory, levels |
@@ -247,7 +248,9 @@ things that stand still together with `mergeGeometries` and `placed`, and keep
 apart only what moves. For many equal things that move, use an instanced mesh.
 
 A phone should manage 30 frames a second: stay below about 60 draw calls and
-200,000 triangles, and create nothing inside `useFrame`.
+200,000 triangles, and create nothing inside `useFrame`. On a phone screen the
+heaviest pages have 53 calls (Katapulten) and 160,000 triangles (the base with all
+the vehicles). On a wide screen that base has 68 calls.
 
 ## A new vehicle
 
@@ -291,6 +294,20 @@ open for the player (`src/workshop/rules.ts`), and `economy.test.ts` builds
 every vehicle in a row, to check that nobody gets stuck and that each takes about 60
 to 120 problems. `registry.test.ts` checks the model of every vehicle.
 
+## Offline and new versions
+
+`vite-plugin-pwa` makes the manifest and `sw.js`, which keeps a copy of every file.
+Its settings are in `vite.config.ts`. `src/app/offline.ts` starts it, only on the
+built site, and looks for a new version every hour. A new version waits until the
+player goes to another page, which is then loaded from the start. So a page never
+mixes files from two versions.
+
+- The addresses in `public/_redirects` are read by `vite.config.ts` too, so that the
+  kept copy lets them through to the server.
+- `e2e/offline.spec.ts` turns the server off, and releases a new version while a
+  game is open.
+- The PNG icons are pictures of `public/icon.svg`. Change them together.
+
 ## Progress: `src/progress`
 
 Games use only the props above. The base, the Workshop and the page for adults
@@ -301,6 +318,7 @@ use:
 | `useProgress((p) => p.kroner)` | Reads, and follows changes. See `Progress` in `saved.ts` |
 | `progress.buyPart({ vehicle, part, price, solved })` | Pays and mounts, and the memory learns from what was `solved` while paying. False when there is too little, or it is mounted already |
 | `progress.launchVehicle(vehicle)` | Marks a vehicle as finished |
+| `readProgress(text)` | Looks into a file without using it |
 | `progress.switchSkills(skills, on)` | True, false, or null to let the unlock order decide |
 | `progress.exportFile()`, `progress.importFile(text)` | For another device. A bad file changes nothing |
 
@@ -321,6 +339,9 @@ plays without saving.
   `expectGoodLayout` from `e2e/checks.ts`: no errors, no requests to other sites,
   nothing outside the screen, nothing too small to press. These tests run without
   3D, because drawing it without a graphics chip is slow.
+
+`e2e/whole-app.spec.ts` plays as a new player through the whole app: every page,
+earning, building, and finding it all again.
 
 Files that end in `.test.ts` run without a browser, and `.test.tsx` with a
 pretended one.

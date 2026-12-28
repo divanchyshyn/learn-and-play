@@ -6,7 +6,7 @@ import { useProgress } from '../progress';
 import { buttonClass, Icon, Purse, SoundSwitch } from '../ui';
 import { ErrorBoundary } from './ErrorBoundary';
 import { GameHost } from './GameHost';
-import { NoGamePage, NotFoundPage } from './pages';
+import { NotFoundPage } from './pages';
 import type { Route } from './route';
 import { Link, useRoute } from './router';
 import styles from './App.module.css';
@@ -32,7 +32,7 @@ function Page({ route, games, DevPage }: Props & { route: Route }) {
       return <GrownUps />;
     case 'game': {
       const game = games.find(({ slug }) => slug === route.slug);
-      return game ? <GameHost game={game} /> : <NoGamePage />;
+      return game ? <GameHost game={game} /> : <NotFoundPage />;
     }
     case 'dev':
       return DevPage ? <DevPage /> : <NotFoundPage />;

@@ -9,7 +9,7 @@ tests in the same change.
 ## The project
 
 Browser games for children that practise maths, in one engineering world.
-`docs/PRODUCT.md` describes the target, and `docs/ARCHITECTURE.md` how the code
+`docs/PRODUCT.md` describes them, and `docs/ARCHITECTURE.md` how the code
 is built. Read the second one before you build or change a game.
 
 ## Hard rule: nothing about any child
