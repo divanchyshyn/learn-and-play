@@ -52,12 +52,12 @@ export function dive(time: number, berth: Pose): Pose {
   const { heading, turning } = ahead(way, share);
   const depth = depthAt(share);
   const step = 0.004;
-  // The bow points the way it goes, and a little more, so that it is seen.
+  // The bow points the way it goes.
   const slope = (depthAt(Math.max(0, share - step)) - depthAt(Math.min(1, share + step))) / (2 * step * way.getLength());
   return {
     position: [x, -WATERLINE - depth, at],
     heading: lerp(turnedOn(heading, 180), turnedOn(berth.heading, turnedOn(heading, 180)), smoothstep(share, 0.96, 1)),
-    tilt: Math.atan(slope) * 1.2,
+    tilt: Math.atan(slope) * 0.95,
     roll: MathUtils.clamp(turning * 0.12, -0.12, 0.12) * smoothstep(depth, 0, 2),
   };
 }
