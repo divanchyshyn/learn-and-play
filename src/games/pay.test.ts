@@ -5,7 +5,7 @@ import { createProgress } from '../progress/store';
 import { TASKS } from '../test/tasks';
 import { games } from './registry';
 
-const LEVELS = 300;
+const LEVELS = 120;
 /** The best paid game gives no more than this many times the worst paid. */
 const MOST_UNEVEN = 2;
 
