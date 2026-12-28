@@ -41,7 +41,6 @@ take between 50 and 120. No part took more than 8 tasks.
 | **Hvelvet** `vault` (new) | Find a 3-digit code from symbol clues, such as the digits add up to 12. After a try, each clue lights up if it was met | Place value, odd and even, doubles, then tables, larger and smaller |
 | **Tallfiske** `fishing` (was Ordfiske) | The harbour orders exactly 24 kg. Pick fish by weight on the sonar, put wrong ones back. One tap per catch | Sums to 20 and 100, then 5 boxes of 6 kg, then only multiples of 4 |
 | **Slanger og stiger** `snakes-and-ladders` | For two, or against the computer. Roll two dice, choose plus or minus, and tap the square you land on. Every row runs left to right, so +10 is straight up | Plus and minus on the hundred board, then times |
-| **Tårnet** `tower` (new, goo style) | Order struts within a budget, build to a target height with real physics, sell what is left | Quantity × price, what remains. It has the least maths, so it comes last |
 
 ## Maths engine
 
