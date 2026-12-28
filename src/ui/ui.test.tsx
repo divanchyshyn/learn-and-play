@@ -1,0 +1,86 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { Dialog, Keypad, MathsHint, NumberLine, PlaceBlocks, Purse } from '.';
+import { problemOf } from '../maths';
+import { marksBetween } from './NumberLine';
+import { pickNorwegianVoice } from './speech';
+
+function TestKeypad({ onSubmit, disabled }: { onSubmit: (value: number) => void; disabled?: boolean }) {
+  const [value, setValue] = useState<number | null>(null);
+  return <Keypad value={value} onChange={setValue} onSubmit={onSubmit} maxDigits={3} disabled={disabled} />;
+}
+
+describe('Keypad', () => {
+  it('takes presses on the screen, with no field that opens the keyboard of a phone', async () => {
+    const submit = vi.fn();
+    const { container } = render(<TestKeypad onSubmit={submit} />);
+    for (const name of ['0', '4', '2', 'Slett', '8', 'Klar']) await userEvent.click(screen.getByRole('button', { name }));
+    expect(submit).toHaveBeenCalledExactlyOnceWith(48);
+    expect(container.querySelector('input, textarea, [contenteditable]')).toBeNull();
+  });
+
+  it('takes a physical keyboard, also after a press on the screen', async () => {
+    const submit = vi.fn();
+    render(<TestKeypad onSubmit={submit} />);
+    await userEvent.keyboard('{Enter}');
+    await userEvent.click(screen.getByRole('button', { name: '1' }));
+    await userEvent.keyboard('23456{Backspace}{Enter}');
+    expect(submit).toHaveBeenCalledExactlyOnceWith(12);
+  });
+
+  it('does nothing when it is turned off', async () => {
+    const submit = vi.fn();
+    render(<TestKeypad onSubmit={submit} disabled />);
+    await userEvent.keyboard('5{Enter}');
+    expect(submit).not.toHaveBeenCalled();
+    expect(screen.getByRole('status', { name: 'Svar' })).not.toHaveTextContent('5');
+  });
+});
+
+describe('NumberLine', () => {
+  it('moves with the arrow keys, and stops at the ends', () => {
+    const change = vi.fn();
+    render(<NumberLine min={0} max={100} value={95} snap={5} onChange={change} />);
+    const line = screen.getByRole('slider');
+    fireEvent.keyDown(line, { key: 'ArrowLeft' });
+    fireEvent.keyDown(line, { key: 'PageUp' });
+    expect(change.mock.calls).toEqual([[90], [100]]);
+  });
+
+  it('puts marks on round numbers', () => {
+    expect(marksBetween(7, 31, 10)).toEqual([10, 20, 30]);
+  });
+});
+
+it('describes blocks and rows in words', () => {
+  render(<><PlaceBlocks value={204} /><MathsHint problem={problemOf('times', 3, 5)} /></>);
+  expect(screen.getByRole('img', { name: '2 hundrere, 4 enere' })).toBeVisible();
+  expect(screen.getByRole('img', { name: '3 rader med 5 i hver' })).toBeVisible();
+});
+
+it('shows what was earned, but not what was spent', () => {
+  const { rerender } = render(<Purse amount={20} />);
+  expect(screen.queryByText(/^\+/)).toBeNull();
+  rerender(<Purse amount={35} />);
+  expect(screen.getByText('+15')).toBeVisible();
+  rerender(<Purse amount={5} />);
+  expect(screen.queryByText(/^\+/)).toBeNull();
+});
+
+it('closes a dialog with the cross and a press outside', async () => {
+  const close = vi.fn();
+  render(<Dialog title="Kart" onClose={close}><p>Inne</p></Dialog>);
+  await userEvent.click(screen.getByText('Inne'));
+  expect(close).not.toHaveBeenCalled();
+  await userEvent.click(screen.getByRole('button', { name: 'Lukk' }));
+  await userEvent.click(screen.getByRole('dialog', { name: 'Kart' }));
+  expect(close).toHaveBeenCalledTimes(2);
+});
+
+it('prefers bokmål, and a voice on the device', () => {
+  const voices = [['en-GB', true], ['nn-NO', true], ['nb-NO', false], ['nb-NO', true]].map(([lang, localService]) => ({ lang, localService }) as SpeechSynthesisVoice);
+  expect(pickNorwegianVoice(voices)).toBe(voices[3]);
+  expect(pickNorwegianVoice(voices.slice(0, 1))).toBeNull();
+});

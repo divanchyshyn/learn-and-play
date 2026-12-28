@@ -1,0 +1,60 @@
+.kroner {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--brass);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.coin {
+  flex: none;
+}
+
+.earned {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius);
+  color: var(--on-action);
+  background: var(--solved);
+  animation: earned 2.4s both;
+  pointer-events: none;
+}
+
+@keyframes earned {
+  0% {
+    opacity: 0;
+    transform: translateY(0.6rem);
+  }
+
+  12%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .earned {
+    animation-name: earned-still;
+  }
+
+  @keyframes earned-still {
+    0%,
+    80% {
+      opacity: 1;
+    }
+
+    100% {
+      opacity: 0;
+    }
+  }
+}

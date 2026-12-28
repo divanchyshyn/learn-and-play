@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Lint, tests and build always run, so a human never has to approve a broken
+  # Lint, types, tests and build always run, so a human never has to approve a broken
   # change. The build is uploaded as an artifact so the deploy publishes exactly
   # the bytes that were verified, not a second, separate build.
   verify:
@@ -28,6 +28,8 @@ jobs:
       - run: npm ci
       - name: Lint
         run: npm run lint
+      - name: Check types
+        run: npm run typecheck
       - name: Run tests
         run: npm run test
       - name: Build

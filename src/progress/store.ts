@@ -1,0 +1,144 @@
+import { createStore } from 'zustand/vanilla';
+import { chooseProblems, createRng, isSkillId, remember } from '../maths';
+import type { Problem, SkillId, Solved } from '../maths';
+import { payFor } from './pay';
+import { newProgress, readProgress, writeProgress } from './saved';
+import type { Progress, Reading } from './saved';
+
+export type SaveStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>;
+
+export const SAVE_KEY = 'learnAndPlay:progress';
+/** A save that could not be read whole is kept here, so that nothing is lost for good. */
+export const DAMAGED_KEY = 'learnAndPlay:damaged';
+
+/** Saved keys of the old games, removed the first time the new app starts. */
+const OLD_KEYS = /^(shop|soundLabyrinth|lydLabyrint|wordFishing|ordfiske|cardBattle|numberLineHop|tierhopp):|^kortkrig-/;
+
+export interface Payment {
+  /** Kroner earned. */
+  kroner: number;
+  /** Skills that opened because of this. */
+  opened: readonly SkillId[];
+}
+
+export interface Purchase {
+  vehicle: string;
+  part: string;
+  price: number;
+}
+
+/**
+ * The one place that holds progress. `storage` may be null, blocked or full:
+ * everything then works until the page is closed.
+ */
+export function createProgress(storage: SaveStorage | null) {
+  const attempt = <T>(action: (storage: SaveStorage) => T): T | null => {
+    try {
+      return storage && action(storage);
+    } catch {
+      return null;
+    }
+  };
+
+  const load = (): Progress => {
+    const text = attempt((from) => from.getItem(SAVE_KEY));
+    if (text === null) {
+      attempt((from) => {
+        const keys = Array.from({ length: from.length }, (_, i) => from.key(i));
+        keys.forEach((key) => key !== null && OLD_KEYS.test(key) && from.removeItem(key));
+      });
+      return newProgress();
+    }
+    const reading = readProgress(text);
+    if (!reading.ok || !reading.whole) attempt((to) => to.setItem(DAMAGED_KEY, text));
+    return reading.ok ? reading.progress : newProgress();
+  };
+
+  const store = createStore<Progress>()(load);
+  const save = (): void => void attempt((to) => to.setItem(SAVE_KEY, writeProgress(store.getState())));
+  save();
+  let following = false;
+  store.subscribe(() => {
+    if (!following) save();
+  });
+
+  const get = store.getState;
+
+  return {
+    store,
+
+    /**
+     * Games call this when a task is solved, with every problem in it. It
+     * updates the memory and pays. Mistakes cost nothing.
+     */
+    solveTask(solved: readonly Solved[]): Payment {
+      const before = get();
+      const memory = solved.reduce(remember, before.memory);
+      const kroner = payFor(solved.map(({ problem }) => problem));
+      store.setState({ memory, kroner: before.kroner + kroner });
+      return { kroner, opened: memory.opened.filter((id) => !before.memory.opened.includes(id)) };
+    },
+
+    /** Problems that suit the player now, for these skills. */
+    chooseProblems(skills: readonly SkillId[], count: number, seed: number | string): Problem[] {
+      const { memory, switches } = get();
+      return chooseProblems({ memory, switches, skills, count, rng: createRng(seed) });
+    },
+
+    levelOf: (game: string): number => get().levels[game] ?? 1,
+
+    /** Remembers the highest level reached. It never goes down. */
+    reachLevel(game: string, level: number): void {
+      const { levels } = get();
+      if (level > (levels[game] ?? 1)) store.setState({ levels: { ...levels, [game]: level } });
+    },
+
+    /** Pays for a part and mounts it. False, and nothing happens, when there are too few kroner or it is there already. */
+    buyPart({ vehicle, part, price }: Purchase): boolean {
+      const { kroner, vehicles } = get();
+      const { parts, launched } = vehicles[vehicle] ?? { parts: [], launched: false };
+      if (!Number.isSafeInteger(price) || price < 0 || price > kroner || parts.includes(part)) return false;
+      store.setState({ kroner: kroner - price, vehicles: { ...vehicles, [vehicle]: { parts: [...parts, part], launched } } });
+      return true;
+    },
+
+    launchVehicle(vehicle: string): void {
+      const { vehicles } = get();
+      const { parts } = vehicles[vehicle] ?? { parts: [] };
+      store.setState({ vehicles: { ...vehicles, [vehicle]: { parts, launched: true } } });
+    },
+
+    /** An adult's choice: on, off, or null to let the unlock order decide. */
+    switchSkills(skills: readonly SkillId[], on: boolean | null): void {
+      const rest = Object.entries(get().switches).filter(([id]) => isSkillId(id) && !skills.includes(id));
+      store.setState({ switches: Object.fromEntries([...rest, ...(on === null ? [] : skills.map((id) => [id, on]))]) });
+    },
+
+    setSound(sound: boolean): void {
+      store.setState({ sound });
+    },
+
+    /** The text of a file for another device. */
+    exportFile: (): string => writeProgress(get()),
+
+    /** Replaces all progress with a file, or changes nothing when the file is not whole. */
+    importFile(text: string): { ok: true } | { ok: false; reason: Extract<Reading, { ok: false }>['reason'] } {
+      const reading = readProgress(text);
+      if (!reading.ok) return { ok: false, reason: reading.reason };
+      if (!reading.whole) return { ok: false, reason: 'damaged' };
+      store.setState(reading.progress, true);
+      return { ok: true };
+    },
+
+    /** Takes over what another tab has saved, so that two open tabs do not undo each other. */
+    follow(text: string | null): void {
+      const reading = text === null ? null : readProgress(text);
+      if (!reading?.ok || !reading.whole) return;
+      following = true;
+      store.setState(reading.progress, true);
+      following = false;
+    },
+  };
+}
+
+export type ProgressStore = ReturnType<typeof createProgress>;

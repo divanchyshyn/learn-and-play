@@ -1,0 +1,31 @@
+import { useMemo } from 'react';
+import type { GameProps } from '../games/contract';
+import type { Game } from '../games/registry';
+import { progress, useProgress } from '../progress';
+import { navigate } from './router';
+import { newSeed } from './seed';
+import { useTitle } from './useTitle';
+
+/** Runs a game, and connects it to the player's progress. */
+export function GameHost({ game }: { game: Game }) {
+  const { slug, levels, skills, Component } = game;
+  useTitle(game.title);
+  // A game may get fewer levels later, so a saved level can be too high.
+  const level = Math.min(useProgress((p) => p.levels[slug] ?? 1), levels);
+  const tools = useMemo<Omit<GameProps, 'level'>>(
+    () => ({
+      chooseProblems: (count, some = skills) => progress.chooseProblems(some, count, newSeed()),
+      solveTask: progress.solveTask,
+      finishLevel: () => progress.reachLevel(slug, Math.min(progress.levelOf(slug) + 1, levels)),
+      newSeed,
+      leave: () => navigate({ page: 'home' }),
+    }),
+    [slug, levels, skills],
+  );
+  return (
+    <>
+      <h1 className="visually-hidden">{game.title}</h1>
+      <Component level={level} {...tools} />
+    </>
+  );
+}

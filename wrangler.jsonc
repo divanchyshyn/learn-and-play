@@ -1,8 +1,7 @@
-// Cloudflare Workers configuration. The games are pure static assets, so there
-// is no Worker script here: Cloudflare serves `dist/` itself. The default
-// `html_handling` ("auto-trailing-slash") keeps the published URLs working the
-// way they always have – `/games/<slug>` redirects to `/games/<slug>/`, which
-// serves that folder's `index.html`.
+// Cloudflare Workers configuration. The site is pure static assets, so there is
+// no Worker script here: Cloudflare serves `dist/` itself. Addresses such as
+// `/games/bridge/` have no file of their own, so they get `index.html` and the
+// app shows the right page. `public/_redirects` sends old addresses on.
 //
 // The first deploy from `.github/workflows/deploy.yml` creates the
 // Worker under this name, so it must match the Worker in the Cloudflare
@@ -16,6 +15,7 @@
   "name": "learn-and-play",
   "compatibility_date": "2026-09-20",
   "assets": {
-    "directory": "./dist"
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
   }
 }

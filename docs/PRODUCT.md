@@ -1,7 +1,8 @@
 # Product
 
 This describes the target. The rebuild is under way, so most of it does not
-exist yet. [`README.md`](../README.md) lists the games that exist now.
+exist yet. [`README.md`](../README.md) says what exists now, and
+[`ARCHITECTURE.md`](./ARCHITECTURE.md) how it is built.
 
 **Basen** (`/`) is a harbour workshop in 3D with the vehicle you are building.
 Around it are the games. Solving tasks pays kroner, and the Workshop sells
@@ -37,7 +38,8 @@ parts. A finished vehicle is launched and stays in the harbour.
 One module makes tasks for all games. It remembers per fact (such as 7 × 8) how
 well it sticks, and mixes new, difficult and easy ones. It starts with plus and
 minus within 20, then 100. Tables and numbers to 1000 open as the earlier ones
-stick, or when an adult turns them on.
+stick, or when an adult turns them on. A solved problem pays the same whether or
+not there were mistakes on the way.
 
 ## For voksne
 

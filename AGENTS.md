@@ -8,9 +8,9 @@ tests in the same change.
 
 ## The project
 
-A small set of browser games for children. It is being rebuilt as a
-maths-first game set in one engineering world; `docs/PRODUCT.md` describes the
-target. Until a game is replaced, leave it working.
+Browser games for children that practise maths, in one engineering world.
+`docs/PRODUCT.md` describes the target, and `docs/ARCHITECTURE.md` how the code
+is built. Read the second one before you build or change a game.
 
 ## Hard rule: nothing about any child
 
@@ -40,10 +40,10 @@ and pull requests.
   The Worker name `learn-and-play` must not change: the custom domain is
   attached to it.
 - A new dependency needs a decision from the user.
+- Models, textures, light and sounds are made in code. Do not use the parts of
+  `@react-three/drei` that download files; the linter knows them.
 
 ## Rules for every game
-
-The current games are older than these rules. New and rebuilt games follow them.
 
 1. The maths is the move, never a quiz that blocks the game.
 2. Guessing does not pay. Answers are placed, built or typed, never picked from
@@ -57,12 +57,17 @@ The current games are older than these rules. New and rebuilt games follow them.
 
 ## Code
 
-- React and Vite, one HTML page per game in `games/<slug>/`. The build finds
-  them automatically.
-- Game code and its tests live in `src/games/<slug>/`. Shared helpers live in
-  `src/shared/`; reuse them.
-- Test game rules as pure logic, plus one rendered happy path. Keep tests
-  deterministic.
+- One React app in strict TypeScript, built with Vite.
+- A game is a folder `src/games/<slug>/` with a `game.ts`. It is found
+  automatically. A game changes only its own folder and its own
+  `e2e/<slug>.spec.ts`.
+- `src/maths/` makes problems, `src/progress/` keeps and pays, `src/ui/` has the
+  controls and `src/three/` the 3D scene. Reuse them. Change them only when the
+  task says so, because every game depends on them.
+- Rules are pure functions in `rules.ts`, without React and without
+  `Math.random`: use `createRng` with a seed.
+- Test the rules, over 1,000 seeds where numbers are made, plus one rendered
+  happy path.
 - CI must keep the job names `Run game tests` (`ci.yml`) and `Analyze
   JavaScript` (`codeql.yml`): the rules on `main` require them.
 - Releases use the GitHub environment `cloudflare-production`, which has a
@@ -74,11 +79,17 @@ The current games are older than these rules. New and rebuilt games follow them.
 npm ci
 npm run dev
 npm run lint
+npm run typecheck
 npm run test
 npm run build
-npm run preview
+npm run test:e2e     # builds, then tests in a browser
+npm run build:demo   # the whole app in one file, dist-demo/index.html
 ```
+
+Once per computer: `npx playwright install chromium`. In development, `/dev/`
+shows every shared part, and `/games/example/` is a small complete game.
 
 In PowerShell, use `npm.cmd` if the execution policy blocks `npm`.
 
-A change is finished when lint, tests and build pass.
+A change is finished when lint, types, tests, build and browser tests pass, and
+you have looked at it at 375 × 812, 1024 × 768 and 1280 × 800.
