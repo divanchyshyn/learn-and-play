@@ -3,7 +3,7 @@ import { vehicles } from '../vehicles/registry';
 
 const activities = [
   ['workshop', 'Verkstedet'], ['catapult', 'Katapulten'], ['bridge', 'Brua'], ['rover', 'Roveren'], ['vault', 'Hvelvet'],
-  ['fishing', 'Fisketuren'], ['snakes-and-ladders', 'Stigespillet'], ['tower', 'Tårnet'], ['something-new', 'Noe nytt'],
+  ['fishing', 'Fisketuren'], ['snakes-and-ladders', 'Stigespillet'], ['something-new', 'Noe nytt'],
 ].map(([slug, title]) => ({ slug: slug!, title: title! }));
 
 /** The base as it will be with every game, and with every vehicle at its berth. */

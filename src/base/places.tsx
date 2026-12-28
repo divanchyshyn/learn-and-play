@@ -146,24 +146,6 @@ function snakesAndLadders(): BufferGeometry {
   return solid.build();
 }
 
-/** A tower of steel frames and floors, half built. */
-function tower(): BufferGeometry {
-  const solid = new Solid();
-  const grey = finish.painted('#8c9296', 0.5);
-  for (let floor = 0; floor < 5; floor += 1) {
-    const half = 1.9 - floor * 0.18;
-    const y = floor * 2;
-    solid.add(box(half * 2 + 0.4, 0.2, half * 2 + 0.4, 0.03).translate(0, y + 0.1, 0), grey);
-    if (floor === 4) break;
-    for (const x of [-half, half]) for (const z of [-half, half]) solid.add(beam([x, y + 0.2, z], [x, y + 2, z], 0.2), red);
-    for (const s of [-half, half]) {
-      solid.add(beam([-half, y + 0.25, s], [half, y + 1.95, s], 0.08), red).add(beam([half, y + 0.25, s], [-half, y + 1.95, s], 0.08), red);
-      solid.add(beam([s, y + 0.25, -half], [s, y + 1.95, half], 0.08), red).add(beam([s, y + 0.25, half], [s, y + 1.95, -half], 0.08), red);
-    }
-  }
-  return solid.build();
-}
-
 /** A site office in a container, for a game without a place of its own yet. */
 function office(): BufferGeometry {
   const solid = new Solid();
@@ -181,7 +163,6 @@ const PLACES: Record<string, Place> = {
   vault: { at: [15, QUAY, 5.5], make: () => vault().rotateY(-0.5), sign: [-3.8, 0, 2], press: { size: [5.4, 4.6, 5.4], middle: [0, 2.2, 0] } },
   fishing: { at: [-12.4, 0, -6], make: () => fishing().scale(1.35, 1.35, 1.35), sign: [4.6, QUAY, 2.4], press: { size: [4, 5, 9], middle: [0, 2, 0] } },
   'snakes-and-ladders': { at: [10.5, QUAY, 17], make: snakesAndLadders, sign: [0, 0, 4.8], press: { size: [7.4, 1.4, 7.4], middle: [0, 0.6, 0] } },
-  tower: { at: [27, QUAY, -14], make: tower, sign: [-7.6, 0, 3.4], press: { size: [5, 9, 5], middle: [0, 4.4, 0] } },
 };
 
 /** Where the site offices stand, in the order they are taken. */

@@ -1,0 +1,159 @@
+.page {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-3) var(--space-5);
+}
+
+.section {
+  display: grid;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.section > p {
+  max-width: 40rem;
+}
+
+.topics,
+.skills {
+  display: grid;
+}
+
+.topics {
+  border-top: 1px solid var(--edge);
+}
+
+.topic {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--edge);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.title {
+  padding: 0;
+  font-weight: 600;
+}
+
+.status,
+.difficult {
+  color: var(--ink-soft);
+}
+
+.choices {
+  display: flex;
+}
+
+.choice {
+  position: relative;
+  margin-left: -1px;
+  cursor: pointer;
+}
+
+.choice input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choice span {
+  display: grid;
+  place-items: center;
+  min-width: var(--touch);
+  min-height: var(--touch);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--edge);
+  background: var(--surface);
+  font-weight: 500;
+}
+
+.choice:first-child span {
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+
+.choice:last-child span {
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.choice input:checked + span {
+  color: var(--on-action);
+  background: var(--action);
+}
+
+.choice input:focus-visible + span {
+  position: relative;
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.bar {
+  overflow: hidden;
+  display: block;
+  height: 0.5rem;
+  border-radius: var(--radius);
+  background: var(--sunken);
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  background: var(--solved);
+}
+
+.details summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+  color: var(--action);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.skills {
+  gap: var(--space-3);
+  padding-bottom: var(--space-2);
+}
+
+.skills li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.skills .bar,
+.difficult {
+  flex-basis: 100%;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+@media (max-width: 40rem) {
+  .head .status {
+    flex-basis: 100%;
+  }
+}

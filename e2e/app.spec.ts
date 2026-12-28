@@ -24,7 +24,7 @@ test('walks through the site, and nothing comes from another site', async ({ pag
   await expect(page.getByRole('heading', { name: 'For voksne' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Slå på lyd' })).toBeVisible();
 
-  await page.goto('/games/not-built-yet/');
+  await page.goto('/games/no-such-game/');
   await page.getByRole('main').getByRole('link', { name: 'Til basen' }).click();
   await expect(page.getByRole('heading', { name: 'Basen' })).toBeVisible();
   expect(problems).toEqual([]);
