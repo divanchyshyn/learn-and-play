@@ -7,5 +7,7 @@ export default defineGame({
   order: 60,
   skills: SKILLS_USED,
   levels: 20,
+  // One turn is a small task.
+  paid: 1,
   load: () => import('./Play'),
 });

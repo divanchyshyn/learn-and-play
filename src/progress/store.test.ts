@@ -48,6 +48,14 @@ describe('pay', () => {
     expect(progress.store.getState().memory.solved).toBe(2);
   });
 
+  it('pays for three problems in a task, the dearest, and remembers them all', () => {
+    const progress = createProgress(null);
+    const solved = [sum, sum, sum, sum, product].map((problem) => ({ problem, firstTry: true }));
+    expect(progress.solveTask(solved).kroner).toBe(PAY.tables + 2 * PAY.to20);
+    expect(progress.store.getState().memory.solved).toBe(5);
+    expect(progress.solveTask(solved, 1).kroner).toBe(PAY.tables);
+  });
+
   it('pays something for every skill', () => {
     for (const { id } of SKILLS) expect(payFor([makeProblem(id, createRng(1))])).toBeGreaterThan(0);
   });

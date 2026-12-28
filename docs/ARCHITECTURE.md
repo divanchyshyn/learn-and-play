@@ -96,9 +96,9 @@ There are two ways to get one:
 - **`problemOf('plus', 47, 8)`** when the game has chosen the numbers, such as one
   step on a grid. It finds the right skill and fact. A fourth argument says which
   number is missing: `'a'`, `'b'` or `'c'`. Plus and minus work from 0 to 1000,
-  `problemOf('double', 8, 2)` and `problemOf('halve', 16, 2)` up to 100,
-  times and division inside the tables. Anything else throws, so test your level
-  generator over many seeds.
+  and times and division inside the tables. Doubles and halves work up to 100:
+  `problemOf('double', 8, 2)` and `problemOf('halve', 16, 2)`. Anything else
+  throws, so test your level generator over many seeds.
 
 `makeProblem(skill, rng)` gives any problem for one skill. It is handy in tests.
 
@@ -133,7 +133,12 @@ solveTask([{ problem, firstTry }]);
   over five tiles is five problems.
 - `firstTry` is false if there was a mistake or a hint on that problem. It only
   decides what is practised next. The pay is the same.
-- The pay per problem is in `src/progress/pay.ts`. A game has no prices of its own.
+- The pay is in `src/progress/pay.ts`. A game has no prices of its own. The memory
+  learns from every problem, but a task pays for at most three, the dearest.
+  A game with very small tasks says `paid: 1` in `game.ts`.
+- A minute should pay about the same in every game. Add a new game to
+  `src/test/tasks.ts`, with how it is solved and about how many seconds a task
+  takes a person. `src/games/pay.test.ts` then compares it with the others.
 - Never take anything away, and never count time.
 - It returns `{ kroner, opened }`. The frame already shows the kroner; play
   `coins` if you like.
