@@ -96,6 +96,7 @@ There are two ways to get one:
 - **`problemOf('plus', 47, 8)`** when the game has chosen the numbers, such as one
   step on a grid. It finds the right skill and fact. A fourth argument says which
   number is missing: `'a'`, `'b'` or `'c'`. Plus and minus work from 0 to 1000,
+  `problemOf('double', 8, 2)` and `problemOf('halve', 16, 2)` up to 100,
   times and division inside the tables. Anything else throws, so test your level
   generator over many seeds.
 

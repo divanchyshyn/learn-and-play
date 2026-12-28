@@ -140,3 +140,12 @@ describe('hints', () => {
     }
   });
 });
+
+it('knows the facts of doubling and halving', () => {
+  expect(problemOf('double', 8, 2)).toMatchObject({ skill: 'doubles', fact: 'double:8', answer: 16 });
+  expect(problemOf('double', 30, 2).fact).toBe('double/tens');
+  expect(problemOf('halve', 18, 2)).toMatchObject({ skill: 'halves', fact: 'half:18', answer: 9 });
+  expect(problemOf('halve', 46, 2).fact).toBe('half/any');
+  expect(() => problemOf('halve', 7, 2)).toThrow(RangeError);
+  for (const { skill, fact } of [problemOf('double', 20, 2), problemOf('halve', 2, 2), problemOf('halve', 100, 2)]) expect(skillOf(skill).facts.has(fact)).toBe(true);
+});
