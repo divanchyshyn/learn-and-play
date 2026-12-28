@@ -39,10 +39,10 @@ export interface Bill extends Offer {
 /**
  * The skills prices are made from. They are kept from one purchase to the next,
  * so that a price never moves while the player saves for it. An adult's choice
- * counts at once.
+ * counts at once. A new vehicle goes on from the one that was built `before` it.
  */
-export function pricedFor({ switches }: Pick<Progress, 'switches'>, vehicle?: Vehicle): SkillId[] {
-  return openSkills({ ...emptyMemory(), opened: vehicle?.pricedFor ?? emptyMemory().opened }, switches);
+export function pricedFor({ switches }: Pick<Progress, 'switches'>, vehicle?: Vehicle, before?: Vehicle): SkillId[] {
+  return openSkills({ ...emptyMemory(), opened: vehicle?.pricedFor ?? before?.pricedFor ?? emptyMemory().opened }, switches);
 }
 
 /** The largest number the player may meet. */
@@ -51,7 +51,7 @@ export function mostFor(skills: readonly SkillId[]): Most {
 }
 
 /** Prices to aim for. One to three short rounds of a game earn one. */
-const BANDS: Readonly<Record<Most, readonly [number, number]>> = { 20: [14, 20], 100: [26, 80], 1000: [110, 240] };
+const BANDS: Readonly<Record<Most, readonly [number, number]>> = { 20: [14, 20], 100: [20, 48], 1000: [110, 240] };
 /** The very first part costs less than the player starts with. */
 const FIRST: readonly [number, number] = [8, 12];
 
@@ -77,7 +77,7 @@ export function makeOffer(part: Pick<PartDefinition, 'id' | 'pieces'>, skills: r
   const most = mostFor(skills);
   const [low, high] = BANDS[most];
   const several = part.pieces.counts.flatMap((count) => [2, 3, 4, 5, 6, 7, 8, 9, 10].map((each) => ({ kind: 'several', count, each }) as const))
-    .filter(({ count, each }) => count * each >= Math.min(low, 26) && allowed(skills, 'times', count, each));
+    .filter(({ count, each }) => count * each >= Math.min(low, 22) && count * each <= high && allowed(skills, 'times', count, each));
 
   const kinds = rng.shuffle(several.length > 0 ? ['several', 'several', 'sum', 'whole'] : ['sum', 'whole']);
   if (kinds[0] === 'several') {

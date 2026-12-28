@@ -14,8 +14,9 @@ A solved problem pays 5, 10 or 15 kr, and a task pays for at most three of its
 problems, so that a minute pays about the same in every game. A new player has
 20 kr, so the first part can be bought at once. Prices follow the numbers the
 player has opened. In simulations of all the games the tugboat, with its 12 parts,
-takes about 40 solved problems for a new player, and about 120 for one who already
-has the larger numbers. No part took more than 11 tasks.
+takes about 40 solved problems for a new player and about 85 for one who already
+has the larger numbers. The other vehicles have about 14 parts and
+take between 50 and 120. No part took more than 8 tasks.
 
 ## Rules for every game
 

@@ -48,15 +48,36 @@ it('says what is missing for a part that costs too much', async () => {
   expect(screen.getByRole('link', { name: 'Tjen kroner' })).toBeVisible();
 });
 
-it('launches a finished vehicle, and it stays afloat', async () => {
+it('launches a finished vehicle, and goes on with the next one', async () => {
   const user = userEvent.setup();
-  const { parts } = vehicles[0]!;
-  progress.store.setState({ vehicles: { tugboat: { parts: parts.map(({ id }) => id), launched: false } } });
+  const tugboat = vehicles[0]!;
+  progress.store.setState({ kroner: 100, vehicles: { tugboat: { parts: tugboat.parts.map(({ id }) => id), launched: false } } });
   const { unmount } = render(<Workshop />);
   await user.click(button('Sjøsett'));
   expect(screen.getByText('Slepebåten flyter.')).toBeVisible();
   expect(progress.store.getState().vehicles.tugboat?.launched).toBe(true);
+  await user.click(button('Bygg dronen'));
+  expect(screen.getByRole('heading', { name: 'Dronen' })).toBeVisible();
+  unmount();
+
+  // A save where only the tugboat was ever built comes back to the drone.
+  render(<Workshop />);
+  expect(screen.getByRole('heading', { name: 'Dronen' })).toBeVisible();
+  expect(screen.getByText('Bare skroget.')).toBeVisible();
+  await user.click(button(/^Meier \d+ kr$/));
+  expect(button('Betal')).toBeVisible();
+});
+
+it('leaves the last vehicle where it is when everything is built', async () => {
+  const user = userEvent.setup();
+  const all = Object.fromEntries(vehicles.map(({ slug, parts }) => [slug, { parts: parts.map(({ id }) => id), launched: true }]));
+  const last = vehicles.at(-1)!;
+  progress.store.setState({ vehicles: { ...all, [last.slug]: { ...all[last.slug]!, launched: false } } });
+  const { unmount } = render(<Workshop />);
+  await user.click(button(last.words.launch));
+  expect(screen.getByText(last.words.launched)).toBeVisible();
   unmount();
   render(<Workshop />);
-  expect(screen.getByText('Slepebåten flyter.')).toBeVisible();
+  expect(screen.getByText(last.words.launched)).toBeVisible();
+  expect(screen.queryByRole('button', { name: /^Bygg/ })).toBeNull();
 });

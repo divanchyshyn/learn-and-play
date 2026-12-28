@@ -40,7 +40,8 @@ export default function Workshop({ vehicles = allVehicles }: { vehicles?: readon
   const at = shown === null ? next : vehicles.findIndex(({ slug }) => slug === shown);
   const vehicle = vehicles[at] ?? vehicles.at(-1)!;
   const built = state.vehicles[vehicle.slug];
-  const skills = useMemo(() => pricedFor({ switches: state.switches }, built), [state.switches, built]);
+  const before = state.vehicles[vehicles[vehicles.indexOf(vehicle) - 1]?.slug ?? ''];
+  const skills = useMemo(() => pricedFor({ switches: state.switches }, built, before), [state.switches, built, before]);
   const shelf = useMemo(() => shelfOf(vehicle, built, skills, vehicle === vehicles[0]), [vehicle, built, skills, vehicles]);
   const finished = at === -1;
   const place = Math.max(0, vehicles.indexOf(vehicle));
@@ -85,7 +86,7 @@ export default function Workshop({ vehicles = allVehicles }: { vehicles?: readon
       const more = vehicles[next];
       return (
         <>
-          <Line text={`${vehicle.title} flyter.`} />
+          <Line text={vehicle.words.launched} />
           <Link to={{ page: 'home' }} className={buttonClass('primary')}>Til basen</Link>
           {more && (
             <Button
@@ -94,13 +95,13 @@ export default function Workshop({ vehicles = allVehicles }: { vehicles?: readon
                 goOn();
               }}
             >
-              Bygg {more.title}
+              Bygg {more.title.toLowerCase()}
             </Button>
           )}
         </>
       );
     }
-    if (step === 'launching') return <Line text={`${vehicle.title} går ut.`} />;
+    if (step === 'launching') return <Line text={vehicle.words.leaving} />;
     if (bought) {
       const part = partOf(bought)!;
       if (step === 'mounting') return <Line text={`${part.name} heises på plass.`} />;
@@ -115,7 +116,7 @@ export default function Workshop({ vehicles = allVehicles }: { vehicles?: readon
       return (
         <>
           <Line text={`${vehicle.title} er ferdig.`} />
-          <Button look="primary" onClick={launch}>Sjøsett</Button>
+          <Button look="primary" onClick={launch}>{vehicle.words.launch}</Button>
         </>
       );
     }
@@ -167,7 +168,7 @@ export default function Workshop({ vehicles = allVehicles }: { vehicles?: readon
   ) : (
     <div className={styles.flat}>
       <h2>{vehicle.title}</h2>
-      <p>{names.length > 0 ? `Montert: ${names.join(', ')}.` : 'Bare skroget.'}</p>
+      <p>{names.length > 0 ? `Montert: ${names.join(', ')}.` : vehicle.words.bare}</p>
     </div>
   );
 

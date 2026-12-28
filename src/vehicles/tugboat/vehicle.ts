@@ -2,6 +2,7 @@ import { defineVehicle } from '../contract';
 
 export default defineVehicle({
   title: 'Slepebåten',
+  words: { bare: 'Bare skroget.', launch: 'Sjøsett', leaving: 'Slepebåten går ut.', launched: 'Slepebåten flyter.' },
   order: 10,
   parts: [
     { id: 'engine', name: 'Motor', done: 'Motoren er på plass.', pieces: { name: 'sylindere', counts: [6, 8] } },

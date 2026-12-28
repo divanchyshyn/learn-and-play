@@ -3,7 +3,9 @@ import type { BufferGeometry } from 'three';
 import { beam, rod } from '../three/shapes';
 import type { Point } from '../three/shapes';
 import { finish, Solid } from '../three/solid';
-import type { PartModel } from './contract';
+import { onSlip } from '../three/harbour/places';
+import type { Pose } from '../three/harbour/places';
+import type { PartModel, VehicleModel } from './contract';
 
 /** From the hook down to a part, or to its lifting beam. */
 const SLING = 1.8;
@@ -62,3 +64,6 @@ export function buildRigging({ slings, beams }: Rigging): BufferGeometry {
   for (const [from, to] of beams) solid.add(beam(from, to, 0.16, 0.2), finish.painted('#cf8d14', 0.5));
   return solid.build();
 }
+
+/** Where a vehicle stands while it is built. */
+export const builtAt = ({ level = false }: Pick<VehicleModel, 'level'>): Pose => (level ? { ...onSlip, tilt: 0 } : onSlip);
