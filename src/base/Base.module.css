@@ -5,6 +5,15 @@
   height: 100%;
 }
 
+/* Without 3D the links are what the page is about. */
+.flat {
+  grid-template-rows: 35% auto 1fr;
+}
+
+.flat .places {
+  max-height: none;
+}
+
 /* The evening sky and the sea, until the harbour has loaded. */
 .scene {
   position: relative;

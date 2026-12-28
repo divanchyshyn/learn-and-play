@@ -153,7 +153,11 @@ function View({ model, latest: part, step, berth }: { model: VehicleModel; lates
     const size = view.size ?? 9;
     return <FitCamera size={[size, size * 0.7, size]} center={middle} around={view.around - 90} above={view.above} margin={1} />;
   }
-  if (step === 'launching') return <FitCamera size={[24, 8, 50]} center={[4, 1, -26]} around={-48} above={24} margin={0.85} />;
+  if (step === 'launching') {
+    return upright
+      ? <FitCamera size={[12, 8, 46]} center={[3, 7, -28]} around={-20} above={17} margin={0.95} />
+      : <FitCamera size={[24, 8, 50]} center={[4, 4, -26]} around={-46} above={20} margin={0.85} />;
+  }
   if (step === 'afloat') return <FitCamera size={[long, high, wide]} center={[moored(berth, 0).position[0], high * 0.35, moored(berth, 0).position[2]]} around={-52} above={16} margin={1.1} orbit />;
   return upright
     ? <FitCamera size={[9, high + 3, 10]} center={[0, high * 0.62, -3.6]} around={-37} above={9} margin={1} orbit />

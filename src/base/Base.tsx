@@ -17,6 +17,7 @@ const open = (slug: string) => navigate(slug === WORKSHOP ? { page: 'workshop' }
 export function Base({ games }: { games: readonly Game[] }) {
   useTitle();
   const built = useProgress((p) => p.vehicles);
+  const is3D = hasWebGL();
   const [pointed, setPointed] = useState<string | null>(null);
   const activities = [{ slug: WORKSHOP, title: 'Verkstedet' }, ...games.map(({ slug, title }) => ({ slug, title }))];
 
@@ -27,10 +28,10 @@ export function Base({ games }: { games: readonly Game[] }) {
   });
 
   return (
-    <div className={styles.base}>
+    <div className={`${styles.base} ${is3D ? '' : styles.flat}`}>
       <h1 className="visually-hidden">Basen</h1>
       <div className={styles.scene}>
-        {hasWebGL() && (
+        {is3D && (
           <Suspense>
             <BaseScene
               activities={activities}
