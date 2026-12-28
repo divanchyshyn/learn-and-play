@@ -1,15 +1,14 @@
 import type { BufferGeometry } from 'three';
 import { paint } from '../look';
 import { bar, beam, box, cable, corrugated, lattice, pipe, rod, turned } from '../shapes';
-import type { Point } from '../shapes';
 import { finish, Solid } from '../solid';
 
 const yellow = finish.painted(paint.safetyYellow, 0.45);
 const grey = finish.painted('#7d868a', 0.5);
 const white = finish.painted(paint.white, 0.45);
 
-/** A slewing harbour crane on a portal, 21 m high. It turns around x = z = 0, and the jib points along +x. */
-export const CRANE = { tip: [16.5, 20.5, 0] as Point, pivot: [1.6, 9.4, 0] as Point };
+/** Measures of the harbour crane: the hinge of the jib, the top of the tower, and the length of the jib. */
+export const CRANE = { hinge: [1.6, 9.4], top: [-0.5, 14.4], jib: 18.6 } as const;
 
 export function cranePortal(): BufferGeometry {
   const solid = new Solid();
@@ -30,9 +29,8 @@ export function cranePortal(): BufferGeometry {
   return solid.build();
 }
 
-/** Everything that turns: machine house, cab, tower, jib and stays. */
-export function craneTop(): BufferGeometry {
-  const { tip, pivot } = CRANE;
+/** The machine house, cab and tower, which turn on the portal. */
+export function craneHouse(): BufferGeometry {
   const solid = new Solid();
   solid.add(box(5.4, 0.35, 3, 0.05).translate(-0.7, 7.7, 0), finish.darkSteel);
   solid.add(box(3.2, 2.3, 2.8, 0.08).translate(-1.7, 9, 0), yellow);
@@ -44,25 +42,36 @@ export function craneTop(): BufferGeometry {
   solid.add(box(1.44, 1, 1.24, 0.04).translate(1.6, 9.1, 1.55), finish.glass);
   solid.add(box(1.7, 0.1, 1.5, 0.03).translate(1.6, 9.65, 1.55), white);
   for (const [x, z] of [[0.87, 0.92], [2.33, 0.92], [0.87, 2.18], [2.33, 2.18]] as const) solid.add(bar(0.08, 1.05, 0.08).translate(x, 9.1, z), white);
-  // Tower and stays.
+  const [topX, topY] = CRANE.top;
   for (const z of [-0.8, 0.8]) {
-    solid.add(beam([0.9, 7.8, z], [-0.5, 14.4, z * 0.4], 0.24), yellow);
-    solid.add(beam([-3, 10.2, z], [-0.5, 14.4, z * 0.4], 0.18), yellow);
-    solid.add(rod([-0.5, 14.4, z * 0.4], [tip[0] - 0.8, tip[1] + 0.1, z * 0.3], 0.035, 5), finish.darkSteel);
+    solid.add(beam([0.9, 7.8, z], [topX, topY, z * 0.4], 0.24), yellow);
+    solid.add(beam([-3, 10.2, z], [topX, topY, z * 0.4], 0.18), yellow);
   }
-  solid.add(turned([[-0.4, 0], [-0.4, 0.42], [-0.3, 0.36], [0.3, 0.36], [0.4, 0.42], [0.4, 0]], 18).rotateX(Math.PI / 2).translate(-0.5, 14.5, 0), finish.darkSteel);
-  solid.add(lattice(pivot, tip, 1.5, 1.3, 13, 0.13, 0.42), yellow);
-  solid.add(turned([[-0.09, 0], [-0.09, 0.4], [0, 0.33], [0.09, 0.4], [0.09, 0]], 18).rotateX(Math.PI / 2).translate(...tip), finish.darkSteel);
+  solid.add(turned([[-0.4, 0], [-0.4, 0.42], [-0.3, 0.36], [0.3, 0.36], [0.4, 0.42], [0.4, 0]], 18).rotateX(Math.PI / 2).translate(topX, topY + 0.1, 0), finish.darkSteel);
   return solid.build();
 }
 
-/** Two wires, the block and the hook. The hook's eye is at the origin. */
-export function hook(wire: number): BufferGeometry {
+/** The jib, lying along +x from its hinge at the origin. */
+export function craneJib(): BufferGeometry {
+  return new Solid()
+    .add(lattice([0, 0, 0], [CRANE.jib, 0, 0], 1.5, 1.3, 13, 0.13, 0.42), yellow)
+    .add(turned([[-0.09, 0], [-0.09, 0.4], [0, 0.33], [0.09, 0.4], [0.09, 0]], 18).rotateX(Math.PI / 2).translate(CRANE.jib, 0, 0), finish.darkSteel)
+    .build();
+}
+
+/** Two wires of 1 m, along x or y. They are stretched to where they end. */
+export function wires(along: 'x' | 'y', apart: number, radius: number): BufferGeometry {
   const solid = new Solid();
-  for (const x of [-0.16, 0.16]) solid.add(rod([x, 1.1, 0], [x, wire, 0], 0.022, 5), finish.darkSteel);
-  solid.add(box(0.6, 0.75, 0.32, 0.08).translate(0, 0.85, 0), yellow);
-  solid.add(cable([[0, 0.5, 0], [0, 0.3, 0], [0.16, 0.12, 0], [0.12, -0.08, 0], [-0.06, -0.12, 0], [-0.16, 0.02, 0]], 0.055, 24, 8), finish.steel);
+  for (const side of [-apart / 2, apart / 2]) solid.add(along === 'x' ? rod([0, 0, side], [1, 0, side], radius, 5) : rod([side, 0, 0], [side, 1, 0], radius, 5), finish.darkSteel);
   return solid.build();
+}
+
+/** The block and the hook. The hook's eye is at the origin. */
+export function hook(): BufferGeometry {
+  return new Solid()
+    .add(box(0.6, 0.75, 0.32, 0.08).translate(0, 0.85, 0), yellow)
+    .add(cable([[0, 0.5, 0], [0, 0.3, 0], [0.16, 0.12, 0], [0.12, -0.08, 0], [-0.06, -0.12, 0], [-0.16, 0.02, 0]], 0.055, 24, 8), finish.steel)
+    .build();
 }
 
 /** A steel shed with corrugated walls, 14 × 11 m. The door faces -x. */

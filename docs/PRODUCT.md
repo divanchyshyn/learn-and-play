@@ -4,9 +4,16 @@ This describes the target. The rebuild is under way, so most of it does not
 exist yet. [`README.md`](../README.md) says what exists now, and
 [`ARCHITECTURE.md`](./ARCHITECTURE.md) how it is built.
 
-**Basen** (`/`) is a harbour workshop in 3D with the vehicle you are building.
-Around it are the games. Solving tasks pays kroner, and the Workshop sells
-parts. A finished vehicle is launched and stays in the harbour.
+**Basen** (`/`) is a harbour in 3D, in low evening sun, with the vehicle you are
+building on the slip. Around it are the games, each with its own place. Solving
+tasks pays kroner, and the Workshop sells parts. A finished vehicle is launched and stays in the harbour.
+
+## Kroner
+
+A solved problem pays 5, 10 or 15 kr. A new player has 20 kr, so the first part
+can be bought at once. Prices follow the numbers the player has opened. The tugboat
+has 12 parts and takes about 35 solved problems for a new player, and about 90 for
+one who already has the larger numbers. In simulations no part took more than 16.
 
 ## Rules for every game
 

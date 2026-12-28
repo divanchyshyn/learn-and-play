@@ -29,3 +29,8 @@
   position: relative;
   height: min(28rem, 70vh);
 }
+
+.harbour {
+  position: relative;
+  height: min(40rem, 80vh);
+}

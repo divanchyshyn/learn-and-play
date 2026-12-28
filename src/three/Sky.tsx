@@ -1,8 +1,7 @@
 import { useThree } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import { BackSide, Color, FogExp2, Mesh, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
-import type { Look } from './look';
-import { useLook } from './LookContext';
+import { look } from './look';
 import { noiseTexture } from './textures';
 
 const VERTEX = /* glsl */ `
@@ -54,7 +53,8 @@ void main() {
 }
 `;
 
-function createSky({ sky, sun, sunDirection }: Look, disc: number): Mesh<SphereGeometry, ShaderMaterial> {
+function createSky(disc: number): Mesh<SphereGeometry, ShaderMaterial> {
+  const { sky, sun, sunDirection } = look;
   const material = new ShaderMaterial({
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
@@ -89,14 +89,13 @@ export function Sky() {
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
   const invalidate = useThree((state) => state.invalidate);
-  const look = useLook();
-  const sky = useMemo(() => createSky(look, look.sun.disc), [look]);
+  const sky = useMemo(() => createSky(look.sun.disc), []);
   useEffect(() => () => free(sky), [sky]);
 
   useEffect(() => {
     const generator = new PMREMGenerator(gl);
     const surroundings = new Scene();
-    const copy = createSky(look, 0);
+    const copy = createSky(0);
     surroundings.add(copy);
     const light = generator.fromScene(surroundings, 0.01);
     generator.dispose();
@@ -104,21 +103,20 @@ export function Sky() {
     scene.environment = light.texture;
     scene.environmentIntensity = look.skyLight;
     scene.fog = new FogExp2(look.haze.colour, look.haze.density);
-    gl.toneMappingExposure = look.exposure;
     invalidate();
     return () => {
       scene.environment = null;
       scene.fog = null;
       light.dispose();
     };
-  }, [gl, scene, invalidate, look]);
+  }, [gl, scene, invalidate]);
 
   return <primitive object={sky} />;
 }
 
 /** The sun, with shadows over an area of this many metres around the middle. */
 export function Sun({ reach = 12 }: { reach?: number }) {
-  const { sunDirection: [x, y, z], sun } = useLook();
+  const { sunDirection: [x, y, z], sun } = look;
   const away = (reach * 2.5) / Math.hypot(x, y, z);
   return (
     <directionalLight
@@ -127,7 +125,7 @@ export function Sun({ reach = 12 }: { reach?: number }) {
       intensity={sun.strength}
       castShadow
       shadow-mapSize={[2048, 2048]}
-      shadow-radius={sun.blur}
+      shadow-radius={2}
       shadow-bias={-0.0005}
       shadow-normalBias={0.05}
     >

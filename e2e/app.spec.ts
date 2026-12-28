@@ -11,6 +11,7 @@ test('walks through the site, and nothing comes from another site', async ({ pag
   await page.getByRole('link', { name: 'Verkstedet' }).click();
   await expect(page).toHaveURL('/workshop/');
   await expect(page).toHaveTitle('Verkstedet – Lek og lær');
+  await expect(page.getByRole('button', { name: /^Motor/ })).toBeVisible();
   await expect(page.getByRole('main')).toBeFocused();
   await expectGoodLayout(page);
 
@@ -29,9 +30,10 @@ test('walks through the site, and nothing comes from another site', async ({ pag
   expect(problems).toEqual([]);
 });
 
-test('leaves the development page out of the site', async ({ page }) => {
+test('leaves the development page and its kroner out of the site', async ({ page }) => {
   await page.goto('/dev/');
   await expect(page.getByRole('heading', { name: 'Her er det tomt' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^\+50/ })).toHaveCount(0);
 });
 
 test('loads at most 200 KB before anything 3D', async ({ page }) => {

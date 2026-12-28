@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createRng, makeProblem, problemOf, SKILLS } from '../maths';
-import { PAY, payFor } from './pay';
+import { PAY, payFor, START_KRONER } from './pay';
 import { newProgress, readProgress, VERSION, writeProgress } from './saved';
 import { createProgress, DAMAGED_KEY, SAVE_KEY } from './store';
 import type { SaveStorage } from './store';
@@ -44,7 +44,7 @@ describe('pay', () => {
     const progress = createProgress(null);
     const payment = progress.solveTask([{ problem: sum, firstTry: true }, { problem: product, firstTry: true }]);
     expect(payment.kroner).toBe(PAY.to20 + PAY.tables);
-    expect(progress.store.getState().kroner).toBe(payment.kroner);
+    expect(progress.store.getState().kroner).toBe(START_KRONER + payment.kroner);
     expect(progress.store.getState().memory.solved).toBe(2);
   });
 
@@ -74,11 +74,15 @@ describe('levels and vehicles', () => {
   it('sells a part once, and only when there is enough', () => {
     const progress = createProgress(null);
     progress.solveTask([{ problem: sum, firstTry: true }]);
-    expect(progress.buyPart({ vehicle: 'tugboat', part: 'hull', price: PAY.to20 + 1 })).toBe(false);
+    expect(progress.buyPart({ vehicle: 'tugboat', part: 'hull', price: START_KRONER + PAY.to20 + 1 })).toBe(false);
     expect(progress.buyPart({ vehicle: 'tugboat', part: 'hull', price: 2 })).toBe(true);
     expect(progress.buyPart({ vehicle: 'tugboat', part: 'hull', price: 0 })).toBe(false);
+    // Prices for the next part are made from what is open now, and the sums are remembered.
+    expect(progress.store.getState().vehicles.tugboat!.pricedFor).toEqual(progress.store.getState().memory.opened);
+    progress.buyPart({ vehicle: 'tugboat', part: 'mast', price: 0, solved: [{ problem: product, firstTry: true }] });
+    expect(progress.store.getState().memory.solved).toBe(2);
     progress.launchVehicle('tugboat');
-    expect(progress.store.getState()).toMatchObject({ kroner: PAY.to20 - 2, vehicles: { tugboat: { parts: ['hull'], launched: true } } });
+    expect(progress.store.getState()).toMatchObject({ kroner: START_KRONER + PAY.to20 - 2, vehicles: { tugboat: { parts: ['hull', 'mast'], launched: true } } });
   });
 });
 
@@ -97,7 +101,7 @@ describe('saving', () => {
       },
     });
     const full = { ...memoryStorage(), setItem: () => { throw new DOMException('full', 'QuotaExceededError'); } };
-    for (const storage of [null, blocked, full]) expect(played(storage).store.getState().kroner).toBe(9);
+    for (const storage of [null, blocked, full]) expect(played(storage).store.getState().kroner).toBe(START_KRONER + 9);
   });
 
   it.each([['not JSON', '{"kroner": 5'], ['another app', '{"a":1}']])(
@@ -111,7 +115,7 @@ describe('saving', () => {
   it('never writes over a save from a newer version', () => {
     const newer = JSON.stringify({ app: 'learn-and-play', version: VERSION + 1, progress: { kroner: 900 } });
     const storage = memoryStorage({ [SAVE_KEY]: newer });
-    expect(played(storage).store.getState().kroner).toBe(9);
+    expect(played(storage).store.getState().kroner).toBe(START_KRONER + 9);
     expect([...storage.saved]).toEqual([[SAVE_KEY, newer]]);
   });
 
@@ -123,7 +127,7 @@ describe('saving', () => {
     progress.follow(newer);
     progress.solveTask([{ problem: sum, firstTry: true }]);
     expect(storage.getItem(SAVE_KEY)).toBe(newer);
-    expect(progress.store.getState().kroner).toBe(9 + PAY.to20);
+    expect(progress.store.getState().kroner).toBe(START_KRONER + 9 + PAY.to20);
   });
 
   it('keeps everything that is not damaged', () => {
@@ -163,10 +167,10 @@ describe('saving', () => {
     there.solveTask([{ problem: sum, firstTry: true }]);
     here.follow(storage.getItem(SAVE_KEY));
     here.solveTask([{ problem: sum, firstTry: true }]);
-    expect(here.store.getState().kroner).toBe(2 * PAY.to20);
+    expect(here.store.getState().kroner).toBe(START_KRONER + 2 * PAY.to20);
     here.follow('broken');
     here.follow(null);
-    expect(here.store.getState().kroner).toBe(2 * PAY.to20);
+    expect(here.store.getState().kroner).toBe(START_KRONER + 2 * PAY.to20);
   });
 });
 

@@ -112,15 +112,28 @@ export function bulwarkInside(): BufferGeometry {
   return mergeGeometries([...sides, stern]);
 }
 
-export function deck(): BufferGeometry {
-  return skin((u, v, out) => {
+/** The deck, without the plates over an opening. */
+export function deck(opening: { x0: number; x1: number; half: number }): BufferGeometry {
+  const plates = skin((u, v, out) => {
     shell(along(u), 1, out, 0.02);
     const c = 1 - v * 2;
     const half = out.z;
     const bulge = 0.9 * (half / (BEAM / 2)) ** 4 * (1 - along(u)) ** 6;
     // Slightly higher in the middle, so that water runs off.
     out.set(out.x - bulge * (1 - Math.abs(c) ** 4), out.y + 0.1 * (1 - c * c), c * half);
-  }, 60, 8);
+  }, 60, 16);
+  const at = plates.getAttribute('position');
+  const index = [...plates.index!.array];
+  const kept: number[] = [];
+  for (let i = 0; i < index.length; i += 6) {
+    // Two triangles are one plate.
+    const corners = index.slice(i, i + 6);
+    const x = corners.reduce((sum, k) => sum + at.getX(k), 0) / 6;
+    const z = corners.reduce((sum, k) => sum + at.getZ(k), 0) / 6;
+    if (x < opening.x0 || x > opening.x1 || Math.abs(z) > opening.half) kept.push(...corners);
+  }
+  plates.setIndex(kept);
+  return plates;
 }
 
 /** Follows the shell at one height, all the way round from stern to stern. */
@@ -138,8 +151,7 @@ export const strip = (h: number, away: number, radius: number, from = 0): Buffer
 const PIXELS = 2048;
 
 /** Paint, weld seams, draught marks, name and wear, drawn once. */
-export function hullPaint(name: string, port: string): { colour: CanvasTexture; relief: CanvasTexture } {
-  const { next } = createRng('hull');
+export function hullPaint(name: string, port: string): { colour: CanvasTexture; relief: CanvasTexture; draw: () => void } {
   const sheet = (width: number): CanvasRenderingContext2D => {
     const canvas = document.createElement('canvas');
     canvas.width = width;
@@ -150,127 +162,131 @@ export function hullPaint(name: string, port: string): { colour: CanvasTexture; 
   };
   const colour = sheet(PIXELS);
   const relief = sheet(PIXELS / 2);
-  relief.fillStyle = '#808080';
-  relief.fillRect(0, 0, SHEET.metres, SHEET.high * SHEET.rows);
+  const drawAll = (): void => {
+    const { next } = createRng('hull');
+    relief.fillStyle = '#808080';
+    relief.fillRect(0, 0, SHEET.metres, SHEET.high * SHEET.rows);
 
-  // In metres. y is measured down from the top of a row.
-  const down = (y: number): number => SHEET.high - 0.1 - y;
-  for (let row = 0; row < SHEET.rows; row += 1) {
-    for (const context of [colour, relief]) {
-      context.save();
-      context.beginPath();
-      context.rect(0, row * SHEET.high, SHEET.metres, SHEET.high);
-      context.clip();
-      context.translate(0, row * SHEET.high);
-    }
-    colour.fillStyle = paint.hullBlue;
-    colour.fillRect(0, 0, SHEET.metres, SHEET.high);
-    colour.fillStyle = '#7e2a1c';
-    colour.fillRect(0, down(WATERLINE), SHEET.metres, SHEET.high);
-    colour.fillStyle = '#dcdcd2';
-    colour.fillRect(0, down(WATERLINE + 0.16), SHEET.metres, 0.16);
-
-    // Large, faint differences: old and new coats.
-    for (let i = 0; i < 70; i += 1) {
-      const [x, y, r] = [next() * 19, next() * 5.4, 0.4 + next() * 1.6];
-      const patch = colour.createRadialGradient(x, y, 0, x, y, r);
-      const light = next() < 0.5;
-      patch.addColorStop(0, light ? 'rgba(190,200,205,0.07)' : 'rgba(0,0,0,0.12)');
-      patch.addColorStop(1, 'rgba(0,0,0,0)');
-      colour.fillStyle = patch;
-      colour.fillRect(x - r, y - r, r * 2, r * 2);
-    }
-
-    // Plates and their welds: the plate between the frames sinks in a little.
-    const seams = [0.75, 1.5, 2.55, 3.3];
-    for (let x = 0; x < 19; x += 0.6) {
-      const dish = relief.createLinearGradient(x, 0, x + 0.6, 0);
-      dish.addColorStop(0, 'rgba(255,255,255,0.13)');
-      dish.addColorStop(0.5, 'rgba(0,0,0,0.13)');
-      dish.addColorStop(1, 'rgba(255,255,255,0.13)');
-      relief.fillStyle = dish;
-      relief.fillRect(x, 0, 0.6, SHEET.high);
-    }
-    const line = (context: CanvasRenderingContext2D, style: string, width: number, points: [number, number][]) => {
-      context.strokeStyle = style;
-      context.lineWidth = width;
-      context.beginPath();
-      points.forEach(([x, y], i) => (i ? context.lineTo(x, y) : context.moveTo(x, y)));
-      context.stroke();
-    };
-    for (const [context, style] of [[colour, 'rgba(0,0,0,0.2)'], [relief, '#c8c8c8']] as const) {
-      seams.forEach((y) => line(context, style, 0.022, [[0, down(y)], [19, down(y)]]));
-      for (let x = 1.2; x < 19; x += 2.4) {
-        seams.forEach((y, i) => line(context, style, 0.022, [[x + (i % 2) * 1.2, down(y)], [x + (i % 2) * 1.2, down(seams[i + 1] ?? 5.4)]]));
+    // In metres. y is measured down from the top of a row.
+    const down = (y: number): number => SHEET.high - 0.1 - y;
+    for (let row = 0; row < SHEET.rows; row += 1) {
+      for (const context of [colour, relief]) {
+        context.save();
+        context.beginPath();
+        context.rect(0, row * SHEET.high, SHEET.metres, SHEET.high);
+        context.clip();
+        context.translate(0, row * SHEET.high);
       }
-    }
+      colour.fillStyle = paint.hullBlue;
+      colour.fillRect(0, 0, SHEET.metres, SHEET.high);
+      colour.fillStyle = '#7e2a1c';
+      colour.fillRect(0, down(WATERLINE), SHEET.metres, SHEET.high);
+      colour.fillStyle = '#dcdcd2';
+      colour.fillRect(0, down(WATERLINE + 0.16), SHEET.metres, 0.16);
 
-    // Weed and scale just below the waterline.
-    for (let i = 0; i < 420; i += 1) {
-      const [x, y] = [next() * 19, WATERLINE - next() ** 2 * 1.6];
-      colour.fillStyle = `rgba(${next() < 0.4 ? '52,58,38' : '30,16,12'},${0.05 + next() * 0.16})`;
-      colour.beginPath();
-      colour.ellipse(x, down(y), 0.05 + next() * 0.3, 0.03 + next() * 0.09, 0, 0, 7);
-      colour.fill();
-    }
-    // Runs of rust and salt from the deck edge and the openings.
-    for (let i = 0; i < 90; i += 1) {
-      const [x, from, long] = [next() * 19, 2.6 + next() * 1.7, 0.3 + next() * 1.3];
-      const run = colour.createLinearGradient(0, down(from), 0, down(from - long));
-      const tint = next() < 0.35 ? '118,58,24' : next() < 0.5 ? '205,212,212' : '8,14,18';
-      run.addColorStop(0, `rgba(${tint},${0.1 + next() * 0.22})`);
-      run.addColorStop(1, `rgba(${tint},0)`);
-      colour.fillStyle = run;
-      colour.fillRect(x, down(from), 0.02 + next() * 0.07, long);
-    }
+      // Large, faint differences: old and new coats.
+      for (let i = 0; i < 70; i += 1) {
+        const [x, y, r] = [next() * 19, next() * 5.4, 0.4 + next() * 1.6];
+        const patch = colour.createRadialGradient(x, y, 0, x, y, r);
+        const light = next() < 0.5;
+        patch.addColorStop(0, light ? 'rgba(190,200,205,0.07)' : 'rgba(0,0,0,0.12)');
+        patch.addColorStop(1, 'rgba(0,0,0,0)');
+        colour.fillStyle = patch;
+        colour.fillRect(x - r, y - r, r * 2, r * 2);
+      }
 
-    if (row < 2) {
-      const bow = (metres: number): number => (row === 0 ? 9.5 + metres : 9.5 - metres);
-      // Freeing ports, so that a wave runs off the deck.
-      for (const x of [-6.6, -4.8, -3, 0.6, 2.4]) {
-        const top = deckHeight(x) + 0.1;
-        for (const [context, style] of [[colour, '#07090a'], [relief, '#202020']] as const) {
-          context.fillStyle = style;
-          context.beginPath();
-          context.roundRect(bow(x) - 0.38, down(top + 0.2), 0.76, 0.2, 0.08);
-          context.fill();
+      // Plates and their welds: the plate between the frames sinks in a little.
+      const seams = [0.75, 1.5, 2.55, 3.3];
+      for (let x = 0; x < 19; x += 0.6) {
+        const dish = relief.createLinearGradient(x, 0, x + 0.6, 0);
+        dish.addColorStop(0, 'rgba(255,255,255,0.13)');
+        dish.addColorStop(0.5, 'rgba(0,0,0,0.13)');
+        dish.addColorStop(1, 'rgba(255,255,255,0.13)');
+        relief.fillStyle = dish;
+        relief.fillRect(x, 0, 0.6, SHEET.high);
+      }
+      const line = (context: CanvasRenderingContext2D, style: string, width: number, points: [number, number][]) => {
+        context.strokeStyle = style;
+        context.lineWidth = width;
+        context.beginPath();
+        points.forEach(([x, y], i) => (i ? context.lineTo(x, y) : context.moveTo(x, y)));
+        context.stroke();
+      };
+      for (const [context, style] of [[colour, 'rgba(0,0,0,0.2)'], [relief, '#c8c8c8']] as const) {
+        seams.forEach((y) => line(context, style, 0.022, [[0, down(y)], [19, down(y)]]));
+        for (let x = 1.2; x < 19; x += 2.4) {
+          seams.forEach((y, i) => line(context, style, 0.022, [[x + (i % 2) * 1.2, down(y)], [x + (i % 2) * 1.2, down(seams[i + 1] ?? 5.4)]]));
         }
       }
-      colour.fillStyle = '#e4e4da';
-      colour.textBaseline = 'alphabetic';
-      colour.textAlign = 'center';
-      colour.font = "600 0.62px 'Lexend Variable', Arial, sans-serif";
-      colour.save();
-      colour.translate(bow(4.1), down(3.42));
-      colour.rotate(row === 0 ? -0.1 : 0.1);
-      colour.letterSpacing = '0.06px';
-      colour.fillText(name, 0, 0);
-      colour.restore();
-      // Draught marks.
-      colour.font = "600 0.17px 'Lexend Variable', Arial, sans-serif";
-      for (let i = 0; i < 8; i += 1) {
-        colour.fillText(String(12 + i * 2), bow(6.35 + i * 0.05), down(0.75 + i * 0.26));
-        if (i > 2) colour.fillText(String(12 + i * 2), bow(-7.6), down(0.75 + i * 0.26));
+
+      // Weed and scale just below the waterline.
+      for (let i = 0; i < 420; i += 1) {
+        const [x, y] = [next() * 19, WATERLINE - next() ** 2 * 1.6];
+        colour.fillStyle = `rgba(${next() < 0.4 ? '52,58,38' : '30,16,12'},${0.05 + next() * 0.16})`;
+        colour.beginPath();
+        colour.ellipse(x, down(y), 0.05 + next() * 0.3, 0.03 + next() * 0.09, 0, 0, 7);
+        colour.fill();
       }
-      // Load line.
-      colour.strokeStyle = '#e4e4da';
-      colour.lineWidth = 0.03;
-      colour.beginPath();
-      colour.arc(bow(0), down(2.45), 0.15, 0, 7);
-      colour.moveTo(bow(0) - 0.24, down(2.45));
-      colour.lineTo(bow(0) + 0.24, down(2.45));
-      colour.stroke();
-    } else {
-      colour.fillStyle = '#e4e4da';
-      colour.textAlign = 'center';
-      colour.font = "600 0.46px 'Lexend Variable', Arial, sans-serif";
-      colour.fillText(name, 9.5, down(3.2));
-      colour.font = "500 0.28px 'Lexend Variable', Arial, sans-serif";
-      colour.fillText(port, 9.5, down(2.72));
+      // Runs of rust and salt from the deck edge and the openings.
+      for (let i = 0; i < 90; i += 1) {
+        const [x, from, long] = [next() * 19, 2.6 + next() * 1.7, 0.3 + next() * 1.3];
+        const run = colour.createLinearGradient(0, down(from), 0, down(from - long));
+        const tint = next() < 0.35 ? '118,58,24' : next() < 0.5 ? '205,212,212' : '8,14,18';
+        run.addColorStop(0, `rgba(${tint},${0.1 + next() * 0.22})`);
+        run.addColorStop(1, `rgba(${tint},0)`);
+        colour.fillStyle = run;
+        colour.fillRect(x, down(from), 0.02 + next() * 0.07, long);
+      }
+
+      if (row < 2) {
+        const bow = (metres: number): number => (row === 0 ? 9.5 + metres : 9.5 - metres);
+        // Freeing ports, so that a wave runs off the deck.
+        for (const x of [-6.6, -4.8, -3, 0.6, 2.4]) {
+          const top = deckHeight(x) + 0.1;
+          for (const [context, style] of [[colour, '#07090a'], [relief, '#202020']] as const) {
+            context.fillStyle = style;
+            context.beginPath();
+            context.roundRect(bow(x) - 0.38, down(top + 0.2), 0.76, 0.2, 0.08);
+            context.fill();
+          }
+        }
+        colour.fillStyle = '#e4e4da';
+        colour.textBaseline = 'alphabetic';
+        colour.textAlign = 'center';
+        colour.font = "600 0.62px 'Lexend Variable', Arial, sans-serif";
+        colour.save();
+        colour.translate(bow(4.1), down(3.42));
+        colour.rotate(row === 0 ? -0.1 : 0.1);
+        colour.letterSpacing = '0.06px';
+        colour.fillText(name, 0, 0);
+        colour.restore();
+        // Draught marks.
+        colour.font = "600 0.17px 'Lexend Variable', Arial, sans-serif";
+        for (let i = 0; i < 8; i += 1) {
+          colour.fillText(String(12 + i * 2), bow(6.35 + i * 0.05), down(0.75 + i * 0.26));
+          if (i > 2) colour.fillText(String(12 + i * 2), bow(-7.6), down(0.75 + i * 0.26));
+        }
+        // Load line.
+        colour.strokeStyle = '#e4e4da';
+        colour.lineWidth = 0.03;
+        colour.beginPath();
+        colour.arc(bow(0), down(2.45), 0.15, 0, 7);
+        colour.moveTo(bow(0) - 0.24, down(2.45));
+        colour.lineTo(bow(0) + 0.24, down(2.45));
+        colour.stroke();
+      } else {
+        colour.fillStyle = '#e4e4da';
+        colour.textAlign = 'center';
+        colour.font = "600 0.46px 'Lexend Variable', Arial, sans-serif";
+        colour.fillText(name, 9.5, down(3.2));
+        colour.font = "500 0.28px 'Lexend Variable', Arial, sans-serif";
+        colour.fillText(port, 9.5, down(2.72));
+      }
+      colour.restore();
+      relief.restore();
     }
-    colour.restore();
-    relief.restore();
-  }
+  };
+  drawAll();
   const texture = (context: CanvasRenderingContext2D): CanvasTexture => {
     const made = new CanvasTexture(context.canvas);
     made.anisotropy = 8;
@@ -279,5 +295,11 @@ export function hullPaint(name: string, port: string): { colour: CanvasTexture; 
   };
   const result = { colour: texture(colour), relief: texture(relief) };
   result.colour.colorSpace = SRGBColorSpace;
-  return result;
+  return {
+    ...result,
+    draw() {
+      drawAll();
+      result.colour.needsUpdate = result.relief.needsUpdate = true;
+    },
+  };
 }

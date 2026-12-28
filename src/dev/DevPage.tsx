@@ -8,6 +8,7 @@ import { Button, buttonClass, Dialog, GroupRows, IconButton, Keypad, Kroner, Mat
 import styles from './DevPage.module.css';
 
 const TestScene = lazy(() => import('./TestScene'));
+const AllPlaces = lazy(() => import('./AllPlaces'));
 
 function Part({ name, wide, children }: { name: string; wide?: boolean; children: ReactNode }) {
   return (
@@ -69,6 +70,7 @@ export function DevPage() {
   const [sent, setSent] = useState<number | null>(null);
   const [place, setPlace] = useState(34);
   const [open, setOpen] = useState(false);
+  const [places, setPlaces] = useState(false);
   return (
     <div className={styles.page}>
       <h1 className={styles.wide}>Shared parts</h1>
@@ -80,6 +82,12 @@ export function DevPage() {
         </div>
         <div className={styles.row}>
           <Link to={{ page: 'game', slug: 'example' }} className={buttonClass('primary')}>Open the example game</Link>
+        </div>
+      </Part>
+      <Part name="The base with every place" wide>
+        <div className={styles.harbour}>
+          {places && <Suspense><AllPlaces /></Suspense>}
+          {!places && <Button onClick={() => setPlaces(true)}>Show</Button>}
         </div>
       </Part>
       <Part name="Buttons and sounds">

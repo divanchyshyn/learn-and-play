@@ -15,7 +15,7 @@ const orange = finish.painted('#c8431a', 0.2);
 /** Deck, bulwark, cap rail and the rubber strip: what is welded to the hull from the start. */
 export function fittedHull(): BufferGeometry {
   const solid = new Solid()
-    .add(deck(), deckPaint)
+    .add(deck(HOLD), deckPaint)
     .add(bulwarkInside(), finish.painted(paint.white, 0.5))
     .add(strip(2, -0.04, 0.075), black)
     .add(strip(0.985, 0.03, 0.15), finish.rubber);
@@ -29,7 +29,8 @@ export function fittedHull(): BufferGeometry {
   solid.add(panel([[-7.1, 0, 0.09], [-2.6, 0, 0.09], [-2.6, 0.25, 0.09], [-6.9, 1.6, 0.09]], 0.001), finish.painted('#7e2a1c', 0.6));
   solid.add(panel([[-2.6, 0, -0.09], [-7.1, 0, -0.09], [-6.9, 1.6, -0.09], [-2.6, 0.25, -0.09]], 0.001), finish.painted('#7e2a1c', 0.6));
   solid.add(beam([-7.1, 0.02, 0], [6.3, 0.02, 0], 0.2, 0.12), finish.painted('#6d2418', 0.6));
-  // Anodes, hatch and ventilators.
+  hold(solid);
+  // Hatches and ventilators.
   for (const side of [1, -1]) {
     solid.add(box(0.9, 0.09, 0.7, 0.03).translate(-5.2, deckHeight(-5.2) + 0.14, 1.5 * side), deckPaint);
     solid.add(pipe([[-2.3, deckHeight(-2.3), 2.25 * side], [-2.3, deckHeight(-2.3) + 0.95, 2.25 * side], [-2.62, deckHeight(-2.3) + 0.95, 2.25 * side], [-2.62, deckHeight(-2.3) + 0.7, 2.25 * side]], 0.09, 0.16), white);
@@ -146,7 +147,7 @@ export function wheelhouse(): BufferGeometry {
   return solid.build();
 }
 
-/** The funnel, with its foot at the origin. */
+/** Aft on the roof of the deckhouse. */
 export function funnel(): BufferGeometry {
   const line = (x0: number, x1: number, half: number) => outline(x0, x1, half, 0.42, 0.34, 7);
   const solid = new Solid()
@@ -158,15 +159,15 @@ export function funnel(): BufferGeometry {
   // Louvres.
   for (const side of [1, -1]) for (let y = 0.35; y < 1.1; y += 0.13) solid.add(bar(0.7, 0.03, 0.06).rotateX(0.5 * side).translate(-0.12, y, 0.6 * side), black);
   for (const z of [-0.35, 0.35]) solid.add(cable([[0.1, 2.16, z], [0.02, 2.36, z], [-0.1, 2.16, z]], 0.03), finish.steel);
-  return solid.build();
+  return solid.build().translate(-0.5, HOUSE.top + 0.1, 0);
 }
 
-/** Propeller, shaft and nozzle. The propeller turns by itself, so it is apart. */
-export const PROPELLER = { x: -7.55, y: 0.98, radius: 0.86 } as const;
-export const propellerBlades = (): BufferGeometry => new Solid().add(propeller(4, PROPELLER.radius, 0.17, 1.3), finish.bronze).build();
-export function nozzle(): BufferGeometry {
+const PROPELLER = { x: -7.55, y: 0.98, radius: 0.86 } as const;
+/** Propeller, shaft and nozzle. */
+export function propulsion(): BufferGeometry {
   const ring = turned([[-0.42, 0.96], [-0.42, 1.0], [0.36, 1.14], [0.47, 1.1], [0.42, 1.04], [0.1, 0.93], [-0.2, 0.93], [-0.42, 0.96]], 40).rotateZ(-Math.PI / 2);
   return new Solid()
+    .add(propeller(4, PROPELLER.radius, 0.17, 1.3).translate(PROPELLER.x, PROPELLER.y, 0), finish.bronze)
     .add(ring.translate(PROPELLER.x, PROPELLER.y, 0), finish.painted('#7e2a1c', 0.5))
     .add(rod([PROPELLER.x, PROPELLER.y, 0], [-6.4, PROPELLER.y, 0], 0.11, 12), finish.steel)
     .add(beam([PROPELLER.x, PROPELLER.y + 1.05, 0], [PROPELLER.x + 0.1, 2.6, 0], 0.5, 0.16), finish.painted('#7e2a1c', 0.5))
@@ -221,5 +222,116 @@ export function fenders(): BufferGeometry {
       for (const dx of [-0.16, 0.16]) solid.add(rod([x + dx, y + 0.3, z * side], [x + dx * 0.6, deckHeight(x) + 0.75, (z - 0.02) * side], 0.02, 5), finish.darkSteel);
     }
   }
+  return solid.build();
+}
+
+/** The opening in the deck that the engine is lowered through. The deckhouse stands over it. */
+export const HOLD = { x0: -1.1, x1: 3.5, half: 1.35 } as const;
+
+function hold(solid: Solid): void {
+  const { x0, x1, half } = HOLD;
+  const middle = (x0 + x1) / 2;
+  const y = deckHeight(0) + 0.1;
+  const inside = finish.painted('#5c6663', 0.7);
+  const wall = (corners: [Point, Point, Point, Point]) => solid.add(panel(corners, 0.01), inside);
+  // A frame around it covers the edge of the plates.
+  for (const z of [-half - 0.2, half + 0.2]) solid.add(box(x1 - x0 + 0.9, 0.22, 0.5, 0.03).translate(middle, y, z), deckPaint);
+  for (const x of [x0 - 0.2, x1 + 0.2]) solid.add(box(0.5, 0.22, half * 2 + 0.5, 0.03).translate(x, y, 0), deckPaint);
+  const low = 0.75;
+  wall([[x0, low, -half], [x1, low, -half], [x1, y, -half], [x0, y, -half]]);
+  wall([[x1, low, half], [x0, low, half], [x0, y, half], [x1, y, half]]);
+  wall([[x0, low, half], [x0, low, -half], [x0, y, -half], [x0, y, half]]);
+  wall([[x1, low, -half], [x1, low, half], [x1, y, half], [x1, y, -half]]);
+  wall([[x0, low, half], [x1, low, half], [x1, low, -half], [x0, low, -half]]);
+  for (const z of [-0.5, 0.5]) solid.add(bar(x1 - x0 - 0.4, 0.3, 0.2).translate(middle, low + 0.15, z), finish.darkSteel);
+}
+
+/** A six-cylinder marine diesel, two metres of it below the deck. */
+export function engine(): BufferGeometry {
+  const green = finish.painted('#3f6b5a', 0.25);
+  const solid = new Solid();
+  const at = (piece: BufferGeometry, x: number, y: number, z = 0) => piece.translate(1.1 + x, 1.2 + y, z);
+  solid.add(at(box(3.1, 0.75, 1.1, 0.06), 0, 0.35), green).add(at(box(2.9, 0.55, 0.8, 0.06), 0, 0.95), green);
+  for (let i = 0; i < 6; i += 1) {
+    const x = -1.2 + i * 0.48;
+    solid.add(at(box(0.42, 0.34, 0.74, 0.05), x, 1.38), finish.painted('#d8d6cc', 0.3));
+    for (const z of [-0.24, 0.24]) solid.add(at(turned([[0, 0.05], [0.09, 0.05], [0.09, 0]], 6), x, 1.55, z), finish.steel);
+    solid.add(pipe([[1.1 + x, 2.6, 0.36], [1.1 + x, 2.6, 0.62], [1.1 + x, 2.42, 0.62]], 0.05, 0.1), finish.darkSteel);
+    solid.add(at(box(0.3, 0.3, 0.03, 0.01), x, 0.42, -0.56), finish.darkSteel).add(at(box(0.3, 0.3, 0.03, 0.01), x, 0.42, 0.56), finish.darkSteel);
+  }
+  solid.add(rod([-0.4, 2.36, 0.62], [2.5, 2.36, 0.62], 0.13, 14), finish.darkSteel);
+  solid.add(turned([[-0.12, 0], [-0.12, 0.52], [0.12, 0.52], [0.12, 0]], 26).rotateZ(-Math.PI / 2).translate(-0.6, 1.72, 0), finish.steel);
+  solid.add(turned([[-0.25, 0.1], [-0.2, 0.3], [0.1, 0.34], [0.2, 0.2], [0.25, 0.2]], 20).rotateZ(-Math.PI / 2).translate(2.85, 2.35, 0.5), finish.bronze);
+  solid.add(rod([-0.72, 1.72, 0], [-1, 1.72, 0], 0.12, 12), finish.steel);
+  for (const [x, z] of [[-0.2, -0.45], [0.35, -0.45], [0.9, -0.45]] as const) solid.add(turned([[0, 0.1], [0.36, 0.1], [0.4, 0.05], [0.4, 0]], 14).translate(1.1 + x, 2.0, z), finish.painted('#b4551f', 0.2));
+  return solid.build();
+}
+
+/** The towing winch, with its drum of rope, and the bow that keeps the rope off the deck. */
+export function winch(): BufferGeometry {
+  const solid = new Solid();
+  const x = -3.35;
+  const y = deckHeight(x) + 0.08;
+  solid.add(box(1.5, 0.12, 2.1, 0.03).translate(x, y + 0.06, 0), black);
+  solid.add(turned([[-0.62, 0.3], [0.62, 0.3]], 24).rotateX(Math.PI / 2).translate(x, y + 0.72, 0), finish.steel);
+  // The rope, wound turn beside turn.
+  for (let i = 0; i < 13; i += 1) solid.add(turned([[-0.045, 0.4], [-0.025, 0.44], [0.025, 0.44], [0.045, 0.4]], 22).rotateX(Math.PI / 2).translate(x, y + 0.72, -0.56 + i * 0.093), finish.rope);
+  for (const z of [-0.66, 0.66]) solid.add(turned([[-0.04, 0.05], [-0.04, 0.62], [0.04, 0.62], [0.04, 0.05]], 28).rotateX(Math.PI / 2).translate(x, y + 0.72, z), ochre);
+  for (const z of [-0.85, 0.85]) solid.add(panel([[x - 0.45, y + 0.1, z], [x + 0.45, y + 0.1, z], [x + 0.18, y + 0.95, z], [x - 0.18, y + 0.95, z]], 0.07), black).add(panel([[x + 0.45, y + 0.1, z], [x - 0.45, y + 0.1, z], [x - 0.18, y + 0.95, z], [x + 0.18, y + 0.95, z]], 0.07), black);
+  solid.add(box(0.7, 0.6, 0.45, 0.05).translate(x, y + 0.55, 1.15), finish.painted('#3f6b5a', 0.3));
+  solid.add(pipe([[-5.1, deckHeight(-5.1), -1.5], [-5.1, deckHeight(-5.1) + 1.25, -1.1], [-5.1, deckHeight(-5.1) + 1.25, 1.1], [-5.1, deckHeight(-5.1), 1.5]], 0.09, 0.5, 10), ochre);
+  return solid.build();
+}
+
+const ROOF = BRIDGE.head + 0.16;
+export const MAST = { x: 1.05, top: ROOF + 3.3 } as const;
+
+export function mast(): BufferGeometry {
+  const { x, top } = MAST;
+  const solid = new Solid();
+  solid.add(turned([[ROOF, 0.11], [top, 0.055], [top, 0]], 14).translate(x, 0, 0), ochre);
+  for (const z of [-0.7, 0.7]) solid.add(rod([x - 0.65, ROOF, z], [x, ROOF + 2, 0], 0.045), ochre);
+  solid.add(box(0.9, 0.06, 0.7, 0.02).translate(x + 0.42, ROOF + 1.45, 0), ochre);
+  solid.add(rod([x + 0.8, ROOF + 1.45, 0], [x, ROOF + 0.75, 0], 0.035), ochre);
+  solid.add(rod([x, ROOF + 2.45, -1.05], [x, ROOF + 2.45, 1.05], 0.035), ochre);
+  for (const z of [-1, -0.7]) solid.add(rod([x, ROOF + 2.45, z], [x, ROOF + 3.9 + z * 0.3, z], 0.012, 5), black);
+  for (let y = 0.4; y < 2.3; y += 0.3) solid.add(rod([x - 0.14, ROOF + y, -0.16], [x - 0.14, ROOF + y, 0.16], 0.014, 5), ochre);
+  return solid.build();
+}
+
+export function radar(): BufferGeometry {
+  const { x } = MAST;
+  const y = ROOF + 1.48;
+  return new Solid()
+    .add(turned([[0, 0.2], [0.24, 0.17], [0.3, 0.09], [0.38, 0.07], [0.38, 0]], 18).translate(x + 0.5, y, 0), white)
+    .add(box(0.13, 0.15, 1.75, 0.04).rotateY(0.6).translate(x + 0.5, y + 0.45, 0), white)
+    .add(turned([[0, 0.02], [0, 0.18], [0.12, 0.2], [0.26, 0.13], [0.3, 0]], 18).translate(x, MAST.top + 0.02, 0), white)
+    .build();
+}
+
+const side = BRIDGE.half + 0.42;
+/** Port is red and starboard green, as on every ship. Starboard is +z. */
+export const LAMPS = [
+  { at: [BRIDGE.x1 - 0.75, BRIDGE.head + 0.36, -side], colour: '#ff3a24' },
+  { at: [BRIDGE.x1 - 0.75, BRIDGE.head + 0.36, side], colour: '#35ff8a' },
+  { at: [MAST.x + 0.16, ROOF + 2.1, 0], colour: '#fff3da' },
+  { at: [MAST.x + 0.16, ROOF + 2.85, 0], colour: '#fff3da' },
+  { at: [HOUSE.x0 - 0.3, HOUSE.top + 1.05, -1.5], colour: '#ffe0ac' },
+  { at: [HOUSE.x0 - 0.3, HOUSE.top + 1.05, 1.5], colour: '#ffe0ac' },
+  { at: [-1.75, HOUSE.top - 0.4, 0], colour: '#ffd092' },
+] as const satisfies { at: Point; colour: string }[];
+
+export function lamps(): BufferGeometry {
+  const solid = new Solid();
+  LAMPS.forEach(({ at: [x, y, z], colour }, i) => {
+    if (i < 2) solid.add(box(0.4, 0.34, 0.06, 0.02).translate(x - 0.02, y, z - Math.sign(z) * 0.12), black);
+    if (i === 4 || i === 5) {
+      solid.add(box(0.14, 0.3, 0.44, 0.03).rotateZ(-0.35).translate(x + 0.12, y, z), finish.darkSteel);
+      solid.add(rod([x + 0.16, HOUSE.top + 0.1, z], [x + 0.16, y, z], 0.03), white);
+    } else {
+      solid.add(turned([[-0.12, 0], [-0.12, 0.09], [-0.08, 0.075], [0.08, 0.075], [0.1, 0.1], [0.14, 0]], 12).translate(x, y, z), black);
+      solid.add(turned([[-0.08, 0.08], [0.08, 0.08]], 12).translate(x, y, z), finish.painted(colour, 0));
+    }
+  });
   return solid.build();
 }

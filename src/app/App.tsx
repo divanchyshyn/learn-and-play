@@ -1,27 +1,32 @@
-import { Suspense, useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import type { ComponentType } from 'react';
+import { Base } from '../base/Base';
 import type { Game } from '../games/registry';
 import { useProgress } from '../progress';
 import { buttonClass, Icon, Purse, SoundSwitch } from '../ui';
 import { ErrorBoundary } from './ErrorBoundary';
 import { GameHost } from './GameHost';
-import { GrownUpsPage, HomePage, NoGamePage, NotFoundPage, WorkshopPage } from './pages';
+import { GrownUpsPage, NoGamePage, NotFoundPage } from './pages';
 import type { Route } from './route';
 import { Link, useRoute } from './router';
 import styles from './App.module.css';
+
+const Workshop = lazy(() => import('../workshop/Workshop'));
 
 interface Props {
   games: readonly Game[];
   /** The page with every shared component. Only in development and in the demo. */
   DevPage?: ComponentType;
+  /** A button in the bar for trying things out. Only there as well. */
+  DevTool?: ComponentType;
 }
 
 function Page({ route, games, DevPage }: Props & { route: Route }) {
   switch (route.page) {
     case 'home':
-      return <HomePage games={games} />;
+      return <Base games={games} />;
     case 'workshop':
-      return <WorkshopPage />;
+      return <Workshop />;
     case 'grown-ups':
       return <GrownUpsPage />;
     case 'game': {
@@ -35,7 +40,7 @@ function Page({ route, games, DevPage }: Props & { route: Route }) {
   }
 }
 
-export function App({ games, DevPage }: Props) {
+export function App({ games, DevPage, DevTool }: Props) {
   const route = useRoute();
   const kroner = useProgress((p) => p.kroner);
   const game = route.page === 'game' ? games.find(({ slug }) => slug === route.slug) : undefined;
@@ -50,14 +55,15 @@ export function App({ games, DevPage }: Props) {
   }, [place]);
 
   return (
-    <div className={`${styles.app} ${game ? styles.playing : ''}`}>
+    <div className={`${styles.app} ${game || route.page === 'workshop' || route.page === 'home' ? styles.playing : ''}`}>
       <header className={styles.bar}>
         {route.page !== 'home' && (
           <Link to={{ page: 'home' }} className={buttonClass('quiet', true)} aria-label="Til basen" title="Til basen">
             <Icon name="back" />
           </Link>
         )}
-        <span className={styles.name}>{game?.title ?? 'Lek og lær'}</span>
+        <span className={styles.name}>{game?.title ?? (route.page === 'workshop' ? 'Verkstedet' : 'Lek og lær')}</span>
+        {DevTool && <DevTool />}
         <Purse amount={kroner} />
         <SoundSwitch />
       </header>

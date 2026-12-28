@@ -3,9 +3,9 @@
 Small browser games for children, at <https://play2learn.divanchyshyn.com/>.
 The site is static: no server, no database, no accounts.
 
-The site is being rebuilt around maths. The foundation is in place: the app, the
-maths engine, saved progress and the shared parts. The base and the Workshop are
-placeholders, and there are no games yet. See
+The site is being rebuilt around maths. The base and the Workshop are in place,
+with a tugboat to build and launch. There are no games yet, so a player cannot
+earn kroner on the site. See
 [`docs/PRODUCT.md`](./docs/PRODUCT.md) for the plan and
 [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) for how to build a game.
 
@@ -42,7 +42,8 @@ npm run test:e2e
 ```
 
 `npm run build:demo` puts the whole app into `dist-demo/index.html`. That one
-file loads nothing, so it can be tried on a phone.
+file loads nothing, so it can be tried on a phone. There and in development, a
+**+50** button gives kroner.
 
 ## Release
 

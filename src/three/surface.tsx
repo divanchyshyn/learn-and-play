@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { MeshStandardMaterial } from 'three';
 import type { MeshStandardMaterialParameters, WebGLProgramParametersWithUniforms } from 'three';
-import { useLook } from './LookContext';
+import { look } from './look';
 import { noiseTexture } from './textures';
 
 const VERTEX_HEAD = /* glsl */ `
@@ -114,26 +114,24 @@ function dress(material: MeshStandardMaterial, colour: string, defines: Record<s
 
 /** The material for geometry from `Solid`: paint, steel, rubber, glass and timber in one. */
 export function Surface({ scale = 1, ...rest }: { scale?: number } & MeshStandardMaterialParameters) {
-  const wet = useLook().wet;
   const material = useMemo(() => {
     const made = new MeshStandardMaterial({ vertexColors: true, ...rest });
-    dress(made, WORN, { OWN_FINISH: '' }, { uNoise: { value: noiseTexture() }, uWet: { value: wet }, uScale: { value: scale } }, true);
+    dress(made, WORN, { OWN_FINISH: '' }, { uNoise: { value: noiseTexture() }, uWet: { value: look.wet }, uScale: { value: scale } }, true);
     return made;
     // Made once per use: its settings do not change while it is shown.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wet, scale]);
+  }, [scale]);
   useEffect(() => () => material.dispose(), [material]);
   return <primitive object={material} attach="material" />;
 }
 
 /** Ground, quays and foundations. The pattern follows the world, so pieces join without a seam. */
 export function CastConcrete({ colour = '#a3a29a' }: { colour?: string }) {
-  const wet = useLook().wet;
   const material = useMemo(() => {
     const made = new MeshStandardMaterial({ color: colour });
-    dress(made, CAST, { IN_WORLD: '' }, { uNoise: { value: noiseTexture() }, uWet: { value: wet }, uScale: { value: 1 } }, false);
+    dress(made, CAST, { IN_WORLD: '' }, { uNoise: { value: noiseTexture() }, uWet: { value: look.wet }, uScale: { value: 1 } }, false);
     return made;
-  }, [colour, wet]);
+  }, [colour]);
   useEffect(() => () => material.dispose(), [material]);
   return <primitive object={material} attach="material" />;
 }

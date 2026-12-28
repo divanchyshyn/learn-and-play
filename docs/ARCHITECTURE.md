@@ -6,11 +6,14 @@ is opened. Nothing is sent anywhere: progress is saved in the browser.
 | Folder | What it has |
 | --- | --- |
 | `src/app/` | The frame around every page, addresses, errors, loading |
+| `src/base/` | Basen: the harbour with a place for every game |
+| `src/workshop/` | Verkstedet: prices, paying, mounting and the launch |
+| `src/vehicles/` | One folder per vehicle, and the contract in `contract.ts` |
 | `src/games/` | One folder per game, and the contract in `contract.ts` |
 | `src/maths/` | Skills, problems, the memory of what sticks, hints. Pure functions |
 | `src/progress/` | The saved progress: kroner, vehicles, memory, levels |
 | `src/ui/` | Buttons, keypad, number line, blocks, sound, reading aloud |
-| `src/three/` | The 3D scene: canvas, light, materials, camera, signs |
+| `src/three/` | The 3D scene: canvas, light, materials, camera, signs, and the harbour with its pieces |
 | `src/dev/` | `/dev/` and the example game. Never part of the site |
 
 Import from a folder's `index.ts`, not from the files behind it. For the
@@ -50,6 +53,15 @@ Do not name the component `Game.tsx`: Windows cannot tell it from `game.ts`.
    gets `GameProps`.
 4. **Draw the scene** in `Scene.tsx`.
 5. **Play it** at 375 × 812, 1024 × 768 and 1280 × 800, by touch and keyboard.
+
+### Its place at the base
+
+The base shows every game twice: as a link, and as a place in the harbour with a
+sign. A game with one of these folder names has a place prepared, which is shown
+as soon as the game exists: `catapult`, `bridge`, `rover`, `vault`, `fishing`,
+`snakes-and-ladders` and `tower`. Any other game gets a site office. So a new game
+changes nothing outside its own folder. All places can be seen at `/dev/`, and
+they are made in `src/base/places.tsx`.
 
 ## What a game gets: `GameProps`
 
@@ -173,8 +185,8 @@ cover the game with its own keyboard.
   played without it. The tests in jsdom run that way too.
 - `FitCamera` keeps a box of that size in the picture on every screen. Change its
   props to move the camera. `orbit` lets the player turn it.
-- Materials: `Steel`, `Paint`, `Concrete`, `Rubber`. Colours: `paint`. Light is
-  in `src/three/look.ts`.
+- Materials: `Steel`, `Paint`, `Concrete`, `Rubber`. Colours: `paint`. The light is
+  low evening sun, in `src/three/look.ts`. Every scene has it, so do not add a sun.
 - Text in the scene is a `Sign`. Do not use `Text`, `Environment` or loaders from
   `drei`: they download files. The linter stops the ones we know.
 - Import `src/three` only from code that is loaded late: a game, or something
@@ -184,6 +196,80 @@ cover the game with its own keyboard.
   allowed only there and in `src/three`.
 - For physics, `@react-three/rapier` is installed. Import it in your scene.
 
+### The harbour, to build a game in
+
+| Part | What it is |
+| --- | --- |
+| `Harbour` | All of it: sea, mountains, quays, slip, shed. Six draw calls. Its measures are in `harbour/places.ts` |
+| `Water`, `Hills` | Sea that mirrors what is above it, at y = 0, and the mountains around it |
+| `Quay` | A block of quay: `<Quay x={[-10, 10]} z={[-4, 4]} />`. Its top is 2 m above the sea |
+| `CastConcrete` | The concrete of the ground, as a material for your own mesh |
+| `Crane` | `<Crane at={[0, 2, 0]} hook={[8, 6, 0]} onArrive={…}>load</Crane>`. Change `hook` and it moves there. It reaches 6 to 20 m |
+| `container(colour)`, `shed()`, `lampMast()`, `mooring()`, `quayTyre()`, `quayLadder(depth)` | Shapes for `Model` |
+| `Glow`, `Floodlight` | Lamps that shine, and one that lights things. At most two floodlights |
+| `Shade` | Soft darkness under something large |
+| `StillShadows` | Draws shadows only when `version` changes or while `moving`. Use it when most things stand still |
+
+A small scene is:
+
+```tsx
+const redContainer = () => container('#7c3426');
+
+<Stage label="En container på kaia">
+  <FitCamera size={[12, 6, 8]} center={[0, 3, 0]} />
+  <Water />
+  <Hills />
+  <Quay x={[-10, 10]} z={[-4, 4]} />
+  <Model make={redContainer} position={[0, 2, 0]} />
+</Stage>
+```
+
+### Building your own models
+
+`Solid` puts many shapes together into one draw call, each with its own finish:
+
+```ts
+export const barrel = () => new Solid()
+  .add(rod([0, 0, 0], [0, 0.9, 0], 0.29, 18), finish.painted('#27506a', 0.8))
+  .add(rod([0, 0.44, 0], [0, 0.46, 0], 0.31, 18), finish.steel)
+  .build();
+```
+
+Draw it with `<Model make={barrel} />`. The shapes are in `src/three/shapes.ts`:
+boxes, beams, rods, pipes, lathe work, plates, girders. Finishes are `painted(colour,
+wear)`, `steel`, `darkSteel`, `bronze`, `rubber`, `glass`, `timber` and `rope`. Put
+things that stand still together with `mergeGeometries` and `placed`, and keep
+apart only what moves. For many equal things that move, use an instanced mesh.
+
+A phone should manage 30 frames a second: stay below about 60 draw calls and
+200,000 triangles, and create nothing inside `useFrame`.
+
+## A new vehicle
+
+A vehicle is a folder `src/vehicles/<slug>/`, found by itself as games are. The
+slug is saved in the progress, so it cannot be changed later; the same goes for the
+`id` of a part.
+
+| File | What it has |
+| --- | --- |
+| `vehicle.ts` | `defineVehicle({ title, order, parts, load })`: names, and what must be mounted before what. No 3D here: it is part of the first load |
+| `model.tsx` | The default export is a `VehicleModel`: the body, the cradle, and a model for each part |
+
+Vehicles are built one at a time, by `order`. x is forwards, y up and z to the
+right, and every part is modelled where it belongs on the vehicle. A part may have:
+
+- `path`: where it is lowered from, as steps measured from its place. The
+  default is from 9 m above. With `slides`, it leaves the hook at the last step and
+  slides in by itself, as the propeller does.
+- `view`: where the camera is while it is mounted.
+- `lamps`: lights that shine once it is mounted.
+
+There are no prices in a vehicle. The Workshop makes them from the maths that is
+open for the player (`src/workshop/rules.ts`), and `economy.test.ts` plays through
+the first vehicle to check that nobody gets stuck. `registry.test.ts` checks the
+model of every vehicle. In the picture it slides into the sea and floats with
+`waterline` metres below the surface.
+
 ## Progress: `src/progress`
 
 Games use only the props above. The base, the Workshop and the page for adults
@@ -192,7 +278,7 @@ use:
 | | |
 | --- | --- |
 | `useProgress((p) => p.kroner)` | Reads, and follows changes. See `Progress` in `saved.ts` |
-| `progress.buyPart({ vehicle, part, price })` | Pays and mounts. False when there is too little, or it is mounted already |
+| `progress.buyPart({ vehicle, part, price, solved })` | Pays and mounts, and the memory learns from what was `solved` while paying. False when there is too little, or it is mounted already |
 | `progress.launchVehicle(vehicle)` | Marks a vehicle as finished |
 | `progress.switchSkills(skills, on)` | True, false, or null to let the unlock order decide |
 | `progress.exportFile()`, `progress.importFile(text)` | For another device. A bad file changes nothing |
@@ -209,6 +295,7 @@ plays without saving.
   be solved and stays in its number range. A mistake gives the right result.
 - `Play.test.tsx`: one happy path with a mistake first. Give the props as plain
   functions, as the example does.
+- A new player starts with 20 kr (`START_KRONER`), so an amount in a test includes them.
 - `e2e/<slug>.spec.ts`: one path at the three screen sizes. Use `watch` and
   `expectGoodLayout` from `e2e/checks.ts`: no errors, no requests to other sites,
   nothing outside the screen, nothing too small to press. These tests run without

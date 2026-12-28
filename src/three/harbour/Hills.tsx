@@ -1,7 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { AdditiveBlending, BufferAttribute, Color, MeshStandardMaterial, Points, PointsMaterial, BufferGeometry } from 'three';
 import { createRng } from '../../maths';
-import { useLook } from '../LookContext';
 import { skin } from '../shapes';
 import { glowTexture, noiseTexture, tilingNoise } from '../textures';
 
@@ -60,7 +59,6 @@ function townLights(): BufferGeometry {
 
 /** The far shore. It ends the sea softly instead of with a line. */
 export function Hills() {
-  const look = useLook();
   const { ground, material, lights } = useMemo(() => {
     const made = new MeshStandardMaterial({ vertexColors: true, roughness: 1 });
     made.onBeforeCompile = (shader) => {
@@ -75,9 +73,9 @@ export function Hills() {
           // A strip of bare rock where the sea reaches.
           diffuseColor.rgb = mix(vec3(0.15, 0.145, 0.13) * (0.5 + trees), diffuseColor.rgb, smoothstep(1.0, 3.5, vAt.y + trees * 2.0));`);
     };
-    const points = new Points(townLights(), new PointsMaterial({ size: 7, map: glowTexture(), vertexColors: true, transparent: true, opacity: look.lamps, depthWrite: false, blending: AdditiveBlending }));
+    const points = new Points(townLights(), new PointsMaterial({ size: 7, map: glowTexture(), vertexColors: true, transparent: true, depthWrite: false, blending: AdditiveBlending }));
     return { ground: land(), material: made, lights: points };
-  }, [look]);
+  }, []);
   useEffect(() => () => {
     ground.dispose();
     material.dispose();
@@ -87,7 +85,7 @@ export function Hills() {
   return (
     <>
       <mesh geometry={ground} material={material} />
-      {look.lamps > 0.5 && <primitive object={lights} />}
+      <primitive object={lights} />
     </>
   );
 }

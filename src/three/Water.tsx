@@ -1,10 +1,11 @@
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo } from 'react';
+import { use, useEffect, useMemo, useRef } from 'react';
 import { Color, PlaneGeometry, Vector3 } from 'three';
 import type { ShaderMaterial } from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { useReducedMotion } from '../ui/useReducedMotion';
-import { useLook } from './LookContext';
+import { look } from './look';
+import { Quality } from './quality';
 import { rippleTexture } from './textures';
 
 const VERTEX = /* glsl */ `
@@ -70,8 +71,12 @@ void main() {
 
 /** The sea at y = 0, with the harbour mirrored in it. */
 export function Water({ size = 1600, sharpness = 512 }: { size?: number; sharpness?: number }) {
-  const look = useLook();
   const still = useReducedMotion();
+  const quality = use(Quality);
+  const every = useRef(2);
+  useEffect(() => {
+    every.current = quality === 0 ? 2 : quality * 5;
+  }, [quality]);
   const water = useMemo(() => {
     const made = new Reflector(new PlaneGeometry(size, size), {
       textureWidth: sharpness,
@@ -98,8 +103,15 @@ export function Water({ size = 1600, sharpness = 512 }: { size?: number; sharpne
     uniforms.uSunColour!.value = new Color(look.sun.colour).multiplyScalar(look.sun.disc * 0.12);
     uniforms.uRipple!.value = look.water.ripple;
     made.rotation.x = -Math.PI / 2;
+    // What is mirrored changes slowly, and drawing it costs as much as the scene itself.
+    const mirror = made.onBeforeRender;
+    let frame = 0;
+    made.onBeforeRender = (...args) => {
+      if (frame % every.current === 0 || frame < 3) mirror.apply(made, args);
+      frame += 1;
+    };
     return made;
-  }, [look, size, sharpness]);
+  }, [size, sharpness]);
   useEffect(() => () => {
     water.dispose();
     water.geometry.dispose();

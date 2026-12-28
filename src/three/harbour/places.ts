@@ -1,0 +1,70 @@
+import type { Point } from '../shapes';
+
+/** Where things are in the harbour, in metres. x is to the right, z towards the player, and the sea is at y = 0. */
+
+/** The height of the quay above the sea. */
+export const QUAY = 2;
+
+/** The slip goes from the quay at z = 9 down into the sea. */
+const SLIP = { top: 9, slope: 1 / 12, end: -62 } as const;
+export const slipHeight = (z: number): number => QUAY - Math.max(0, SLIP.top - z) * SLIP.slope;
+export const slipEnd = SLIP.end;
+export const slipTop = SLIP.top;
+export const slipTilt = Math.atan(SLIP.slope);
+
+/** Where a vehicle is built. Its y = 0 is this much above the slip, on the cradle. */
+export const BUILD_AT = -4;
+export const CRADLE = 1.24;
+
+export const CRANE_AT: Point = [12.5, QUAY, -7];
+export const SHED_AT: Point = [21, QUAY, -3];
+
+/** Where finished vehicles lie, with the way the bow points: 0 is towards the player, 90 to the right. */
+export const BERTHS: readonly { x: number; z: number; heading: number }[] = [
+  { x: 20, z: -26, heading: 90 },
+  { x: -25, z: -21, heading: 20 },
+  { x: 41, z: -26, heading: 90 },
+  { x: -34, z: -4, heading: 25 },
+  { x: -28, z: -52, heading: 60 },
+];
+
+export interface Pose {
+  position: Point;
+  /** Degrees, as for a berth. */
+  heading: number;
+  /** How much the bow is lifted, in radians. */
+  tilt: number;
+}
+
+export const onSlip: Pose = { position: [0, slipHeight(BUILD_AT) + CRADLE, BUILD_AT], heading: 0, tilt: slipTilt };
+
+export function moored(berth: number, waterline: number): Pose {
+  const { x, z, heading } = BERTHS[berth % BERTHS.length]!;
+  return { position: [x, -waterline, z], heading, tilt: 0 };
+}
+
+const ease = (t: number): number => t * t * (3 - 2 * t);
+
+/** The launch from 0 to 1: down the slip until the vehicle floats, and then forwards to its berth. */
+export function launchPose(t: number, berth: number, waterline: number): Pose {
+  /** Where the water carries all of it. */
+  const afloat = SLIP.top - (QUAY + CRADLE + waterline) / SLIP.slope;
+  const slide = 0.55;
+  if (t < slide) {
+    const z = BUILD_AT + (afloat - BUILD_AT) * ease(t / slide);
+    const y = Math.max(slipHeight(z) + CRADLE, -waterline);
+    // The stern floats first, and the vehicle levels out.
+    return { position: [0, y, z], heading: 0, tilt: slipTilt * Math.min(1, (y + waterline) / 1.2) };
+  }
+  const goal = moored(berth, waterline);
+  const [x, , z] = goal.position;
+  const turn = (goal.heading * Math.PI) / 180;
+  const far = Math.hypot(x, z - afloat);
+  /** It turns away soon, because the slip is shallow further in. */
+  const [early, reach] = [far * 0.1, far * 0.12];
+  const [a, b, c, d] = [[0, afloat], [0, afloat + early], [x - Math.sin(turn) * reach, z - Math.cos(turn) * reach], [x, z]] as const;
+  const f = ease((t - slide) / (1 - slide));
+  const at = (k: 0 | 1): number => (1 - f) ** 3 * a[k] + 3 * (1 - f) ** 2 * f * b[k] + 3 * (1 - f) * f ** 2 * c[k] + f ** 3 * d[k];
+  const slope = (k: 0 | 1): number => (1 - f) ** 2 * (b[k] - a[k]) + 2 * (1 - f) * f * (c[k] - b[k]) + f ** 2 * (d[k] - c[k]);
+  return { position: [at(0), -waterline, at(1)], heading: (Math.atan2(slope(0), slope(1)) * 180) / Math.PI, tilt: 0 };
+}
