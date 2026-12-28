@@ -96,8 +96,7 @@ function Afloat({ vehicle, parts, berth }: Props['afloat'][number]) {
   return (
     <InPose {...moored(berth, model.waterline)}>
       <Floating>
-        <VehicleBody model={model} parts={parts} />
-        {model.dock && <Model make={model.dock} />}
+        <VehicleBody model={model} parts={parts} far />
       </Floating>
     </InPose>
   );

@@ -3,8 +3,12 @@ import type { ReactNode } from 'react';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Glow, Model } from '../three';
 import type { Lamp, Pose } from '../three';
+import { simplify } from '../three/simplify';
 import type { VehicleModel } from './contract';
 import type { VehicleEntry } from './registry';
+
+/** At the base the berths are 40 m away and more, where this is about two pixels. */
+const FAR_GRID = 0.11;
 
 const loaded = new Map<string, Promise<{ default: VehicleModel }>>();
 
@@ -27,11 +31,19 @@ export function InPose({ position, heading, tilt, children }: Pose & { children:
   );
 }
 
-/** A vehicle with these parts mounted, in two or three draw calls however many there are. `time` is given while it is launched. */
-export function VehicleBody({ model, parts, time }: { model: VehicleModel; parts: readonly string[]; time?: () => number }) {
+/**
+ * A vehicle with these parts mounted, in two or three draw calls however many there are.
+ * `time` is given while it is launched. `far` is for the base: it stands on
+ * its dock, and small things are left out.
+ */
+export function VehicleBody({ model, parts, time, far = false }: { model: VehicleModel; parts: readonly string[]; time?: () => number; far?: boolean }) {
   const running = time ? model.running : undefined;
   const names = parts.filter((part) => part in model.parts && !running?.parts.includes(part)).join(' ');
-  const make = useCallback(() => mergeGeometries(names.split(' ').map((part) => model.parts[part]!.make())), [model, names]);
+  const make = useCallback(() => {
+    const pieces = names.split(' ').map((part) => model.parts[part]!.make());
+    if (!far) return mergeGeometries(pieces);
+    return simplify(mergeGeometries(model.dock ? [...pieces, model.dock()] : pieces), FAR_GRID);
+  }, [model, names, far]);
   const lamps = useMemo(() => names.split(' ').flatMap((part): readonly Lamp[] => model.parts[part]?.lamps ?? []), [model, names]);
   return (
     <>
