@@ -1,8 +1,7 @@
 name: Deploy Cloudflare Workers
 
+# Releases are started by hand. Merging to main publishes nothing.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 # The deploy needs no repository write access: it builds `dist/` and hands it to

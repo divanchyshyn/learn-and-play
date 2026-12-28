@@ -1,5 +1,4 @@
-# Keeps dependencies and workflow actions current. These pull requests are the
-# safest way to practise the review loop before letting the coding agent loose.
+# Keeps dependencies and workflow actions current.
 version: 2
 updates:
   - package-ecosystem: npm

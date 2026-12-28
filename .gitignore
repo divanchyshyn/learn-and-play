@@ -2,3 +2,7 @@ node_modules/
 dist/
 .wrangler/
 coverage/
+
+# Local secrets, never committed.
+.env
+.dev.vars
