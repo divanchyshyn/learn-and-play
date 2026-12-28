@@ -89,6 +89,7 @@ export function deckhouse(): BufferGeometry {
     solid.add(box(0.7, 1.64, 0.05, 0.02).translate(-0.75, foot + 1.22, (half + 0.06) * side), finish.painted('#cfcfc5', 0.4));
     for (const y of [0.6, 1.2, 1.85]) solid.add(bar(0.2, 0.035, 0.05).translate(-0.48, foot + y, (half + 0.1) * side), finish.steel);
     solid.add(rod([-0.1, foot + 1.05, (half + 0.09) * side], [3.1, foot + 1.05, (half + 0.09) * side], 0.022), white);
+    for (const x of [0, 1.5, 3]) solid.add(rod([x, foot + 1.05, (half - 0.02) * side], [x, foot + 1.05, (half + 0.09) * side], 0.015, 5), white);
     // Life ring.
     solid.add(cable(Array.from({ length: 13 }, (_, i): Point => {
       const a = (i / 12) * Math.PI * 2;
@@ -187,6 +188,12 @@ export function rudder(): BufferGeometry {
     .build();
 }
 
+/** On top of every post. */
+export const BOLLARD_TOPS: readonly Point[] = [
+  ...([[5.55, 1.35], [5.55, -1.35], [-6.9, 2.1], [-6.9, -2.1]] as const).flatMap(([x, z]) => [-0.28, 0.28].map((dx): Point => [x + dx, deckHeight(x) + 0.61, z])),
+  ...[-0.45, 0.45].map((z): Point => [6.7, deckHeight(6.7) + 1.15, z]),
+];
+
 /** Double bollards on the deck, and one strong towing post in the bow. */
 export function bollards(): BufferGeometry {
   const post = (height: number, radius: number) => turned([[0, radius], [height * 0.82, radius], [height * 0.84, radius * 1.35], [height * 0.95, radius * 1.35], [height, radius * 1.1], [height, 0]], 18);
@@ -202,10 +209,18 @@ export function bollards(): BufferGeometry {
   return solid.build();
 }
 
+const bowLine = (): Point[] => follow(1.62, 0.2, 0.8, 12);
+const tyrePlaces = (): Point[] => [4, 8, 12, 16].map((i) => follow(0.86, 0.17)[i]!);
+/** Three places on the bow fender, and both chains of every tyre. */
+export const FENDER_TOPS: readonly Point[] = [
+  ...[3, 12, 21].map((i): Point => [bowLine()[i]![0], bowLine()[i]![1] + 0.26, bowLine()[i]![2]]),
+  ...tyrePlaces().flatMap(([x, , z]) => [1, -1].flatMap((side) => [-0.096, 0.096].map((dx): Point => [x + dx, deckHeight(x) + 0.74, (z - 0.02) * side]))),
+];
+
 /** The big rubber bow fender and tyres in chains along the sides. */
 export function fenders(): BufferGeometry {
   const solid = new Solid();
-  const bow = follow(1.62, 0.2, 0.8, 12);
+  const bow = bowLine();
   solid.add(cable(bow, 0.27, 90, 14), finish.rubber);
   // Straps around it.
   for (let i = 1; i < bow.length - 1; i += 3) {
@@ -215,7 +230,7 @@ export function fenders(): BufferGeometry {
     solid.add(strap.translate(...bow[i]!), finish.darkSteel);
   }
   const tyre = () => mergeGeometries([turned([[-0.13, 0.24], [-0.15, 0.4], [-0.1, 0.5], [0.1, 0.5], [0.15, 0.4], [0.13, 0.24], [-0.13, 0.24]], 22).rotateX(Math.PI / 2)]);
-  for (const point of [4, 8, 12, 16].map((i) => follow(0.86, 0.17)[i]!)) {
+  for (const point of tyrePlaces()) {
     for (const side of [1, -1]) {
       const [x, y, z] = point;
       solid.add(tyre().translate(x, y - 0.12, z * side), finish.rubber);
@@ -284,7 +299,7 @@ export function winch(): BufferGeometry {
 }
 
 const ROOF = BRIDGE.head + 0.16;
-export const MAST = { x: 1.05, top: ROOF + 3.3 } as const;
+export const MAST = { x: 1.05, foot: ROOF, top: ROOF + 3.3 } as const;
 
 export function mast(): BufferGeometry {
   const { x, top } = MAST;
@@ -320,6 +335,9 @@ export const LAMPS = [
   { at: [HOUSE.x0 - 0.3, HOUSE.top + 1.05, 1.5], colour: '#ffe0ac' },
   { at: [-1.75, HOUSE.top - 0.4, 0], colour: '#ffd092' },
 ] as const satisfies { at: Point; colour: string }[];
+
+/** On top of every lamp. */
+export const LAMP_TOPS: readonly Point[] = LAMPS.map(({ at: [x, y, z] }, i): Point => (i === 4 || i === 5 ? [x + 0.14, y + 0.14, z] : [x, y + 0.13, z]));
 
 export function lamps(): BufferGeometry {
   const solid = new Solid();

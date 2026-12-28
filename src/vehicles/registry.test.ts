@@ -1,6 +1,10 @@
+import { Box3, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import type { Point } from '../three/shapes';
 import type { VehicleDefinition } from './contract';
+import { loosePieces } from './loosePieces';
 import { collectVehicles, vehicles } from './registry';
+import { riggingOf } from './rigging';
 
 const part = (id: string, needs?: string[]) => ({ id, name: id, done: id, needs, pieces: { name: id, counts: [2] } });
 const vehicle = (parts: ReturnType<typeof part>[]) => ({ './drone/vehicle.ts': { default: { title: 'Drone', order: 2, parts, load: () => Promise.reject(new Error('none')) } as VehicleDefinition } });
@@ -23,6 +27,23 @@ describe.each(vehicles.map((entry) => [entry.slug, entry] as const))('%s', (_, e
       expect(Object.values(min).concat(Object.values(max)).every(Number.isFinite)).toBe(true);
       expect(Math.max(-min.x, max.x)).toBeLessThan(long / 2 + 1);
       expect(Math.max(-min.z, max.z)).toBeLessThan(wide / 2 + 1);
+    }
+  });
+
+  it('hangs every loose piece of every part in a sling, and lifts it clear of what is mounted', async () => {
+    const { default: model } = await entry.load();
+    const mounted: Box3[] = [];
+    for (const { id } of entry.parts) {
+      const part = model.parts[id]!;
+      const pieces = loosePieces(part.make());
+      const { eye, slings, beams } = riggingOf(part, mounted);
+      const touches = (piece: Box3[], point: Point) => piece.some((box) => box.distanceToPoint(new Vector3(...point)) < 0.06);
+      const ends = slings.map(([, end]) => end);
+      pieces.forEach((piece, i) => expect([id, i, ends.some((end) => touches(piece, end))]).toEqual([id, i, true]));
+      // No sling ends in the air: it holds the part or a beam.
+      for (const end of ends) expect([id, end, pieces.some((piece) => touches(piece, end)) || beams.some(([{ 1: y }]) => y === end[1])]).toEqual([id, end, true]);
+      expect(eye[1]).toBeGreaterThan(Math.max(...ends.map(([, y]) => y)) + 1);
+      mounted.push(new Box3().setFromPoints(pieces.flat().flatMap(({ min, max }) => [min, max])));
     }
   });
 });
