@@ -26,19 +26,19 @@
 }
 
 .hundred {
-  --cube: #56707b;
+  --cube: #7f9aa6;
   width: calc(10 * var(--unit));
   height: calc(10 * var(--unit));
 }
 
 .ten {
-  --cube: #2f7488;
+  --cube: #3f97b0;
   width: var(--unit);
   height: calc(10 * var(--unit));
 }
 
 .one {
-  --cube: #b98a2c;
+  --cube: #dda63a;
   width: var(--unit);
   height: var(--unit);
 }

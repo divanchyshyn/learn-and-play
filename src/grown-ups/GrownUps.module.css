@@ -81,7 +81,7 @@
   min-height: var(--touch);
   padding: 0 var(--space-3);
   border: 1px solid var(--edge);
-  background: var(--surface);
+  background: var(--key);
   font-weight: 500;
 }
 
@@ -94,8 +94,9 @@
 }
 
 .choice input:checked + span {
-  color: var(--on-action);
-  background: var(--action);
+  color: var(--on-key-on);
+  background: var(--key-on);
+  box-shadow: var(--key-low);
 }
 
 .choice input:focus-visible + span {

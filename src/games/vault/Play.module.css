@@ -18,9 +18,10 @@
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--edge);
+  border: 1px solid var(--seam);
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--sunken);
+  box-shadow: var(--display-edge);
   font-size: 1.25rem;
   font-weight: 600;
 }
@@ -31,13 +32,13 @@
   aspect-ratio: 1;
   border: 2px solid var(--ink-soft);
   border-radius: 50%;
-  background: var(--sunken);
+  background: #26343c;
 }
 
 .lamp[data-lit='true'] {
   border-color: var(--solved);
   background: var(--solved);
-  box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--solved);
+  box-shadow: 0 0 0.6rem 0.15rem var(--solved);
 }
 
 .dials {
@@ -58,9 +59,16 @@
 }
 
 .dial output {
+  min-width: 1.5em;
+  border: 1px solid var(--seam);
+  border-radius: var(--radius);
+  color: var(--on-display);
+  background: var(--display);
+  box-shadow: var(--display-edge);
   font-size: var(--text-number);
   font-weight: 600;
   line-height: 1.05;
+  text-align: center;
 }
 
 .dial small {

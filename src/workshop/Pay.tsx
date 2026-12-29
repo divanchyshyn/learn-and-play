@@ -52,7 +52,7 @@ export function Pay({ part, bill, purse, skills, onPaid, onBack }: Props) {
     : made.kind === 'less' ? [[name, `${made.full} kr`], [t.discount, `−${made.off} kr`]]
     : [[name, `${bill.price} kr`]];
   const ask = t.asks(bill);
-  const says = off === null ? ask : t.off(off);
+  const says = off === null ? ask : t.answer(bill, off);
   const read = (off === null ? [...lines.map(([what, price]) => `${what}: ${price}.`), ask].join(' ') : says).replaceAll(' kr', ' kroner');
   const limit = bill.way === 'change' ? bill.given : purse;
 

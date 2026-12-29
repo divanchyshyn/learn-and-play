@@ -120,7 +120,7 @@ test('paints a launched vehicle, and it is kept', async ({ page }) => {
   await page.getByRole('button', { name: /^Grønn .* kr$/ }).click();
   await page.getByRole('button', { name: 'Legg 1 kr', exact: true }).click();
   await page.getByRole('button', { name: 'Betal' }).click();
-  const missing = Number((await page.getByText(/^Det mangler/).innerText()).match(/\d+/)![0]);
+  const missing = Number((await page.getByRole('main').getByRole('status').innerText()).match(/(\d+) kr(?: for lite tilbake)?\.$/)![1]);
   for (let i = 0; i < missing; i += 1) await page.getByRole('button', { name: 'Legg 1 kr', exact: true }).click();
   await page.getByRole('button', { name: 'Betal' }).click();
   await expect(page.getByRole('button', { name: 'Grønn' })).toHaveAttribute('aria-pressed', 'true');

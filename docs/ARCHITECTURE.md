@@ -205,9 +205,13 @@ See them all at `/dev/`.
 | `play(name)` | `click`, `clank`, `solved`, `missed`, `coins`. Build your own with `tone` and `noise` |
 | `useReducedMotion()` | True when things should cut instead of move |
 
-Colours, sizes and the font are variables in `src/ui/tokens.css`. Use them in a
-CSS Module; do not write a colour in a game. Everything that can be pressed is at
-least `var(--touch)`, 48 px. Never use a text field for a number: a phone would
+The controls are a console on the quay at dusk: a panel of dark painted steel, raised
+keys, amber displays, and the yellow of the crane for the one next step. A key with
+`aria-pressed` stays down and is lit. Colours, sizes and the font are variables in
+`src/ui/tokens.css`, also the whole look of a key (`--key`, `--key-high`) and of a
+display (`--display`, `--on-display`, `--display-edge`). Use them in a CSS Module; do
+not write a colour in a game. Everything that can be pressed is at least
+`var(--touch)`, 48 px. Never use a text field for a number: a phone would
 cover the game with its own keyboard.
 
 ## 3D: `src/three`
@@ -238,7 +242,8 @@ cover the game with its own keyboard.
   props to move the camera. `orbit` lets the player turn it.
 - Materials: `Steel`, `Paint`, `Concrete`, `Rubber`. Colours: `paint`. The light is
   low evening sun, in `src/three/look.ts`. Every scene has it, so do not add a sun.
-- Text in the scene is a `Sign`. Do not use `Text`, `Environment` or loaders from
+- Text in the scene is a `Sign`. `background={null}` paints it straight on a board that
+  is part of a model, and `glow` makes it a lit display. Do not use `Text`, `Environment` or loaders from
   `drei`: they download files. The linter stops the ones we know.
 - Import `src/three` only from code that is loaded late: a game, or something
   behind `lazy(() => import(…))`. The first load must stay below 200 KB, and a
@@ -256,6 +261,7 @@ cover the game with its own keyboard.
 | `CastConcrete` | The concrete of the ground, as a material for your own mesh |
 | `Crane` | `<Crane at={[0, 2, 0]} hook={[8, 6, 0]} onArrive={…}>load</Crane>`. Change `hook` and it moves there. It reaches 6 to 20 m |
 | `container(colour)`, `shed()`, `lampMast()`, `mooring()`, `quayTyre()`, `quayLadder(depth)` | Shapes for `Model` |
+| `fishingBoat()`, `hullAt(u, y)` | The small boat, and where its planks are. Measure from them, so that nothing sticks out |
 | `Glow`, `Floodlight` | Lamps that shine, and one that lights things. At most two floodlights |
 | `Shade` | Soft darkness under something large |
 | `StillShadows` | Draws shadows only when `version` changes or while `moving`. Use it when most things stand still |
@@ -289,7 +295,8 @@ Draw it with `<Model make={barrel} />`. The shapes are in `src/three/shapes.ts`:
 boxes, beams, rods, pipes, lathe work, plates, girders. Finishes are `painted(colour,
 wear)`, `steel`, `darkSteel`, `bronze`, `rubber`, `glass`, `timber` and `rope`. Put
 things that stand still together with `mergeGeometries` and `placed`, and keep
-apart only what moves. For many equal things that move, use an instanced mesh.
+apart only what moves. A game can add to the material of `Surface` with `extra`, as the
+light through the waves in `src/games/fishing/sea.ts`. For many equal things that move, use an instanced mesh.
 
 A phone should manage 30 frames a second: stay below about 60 draw calls and
 200,000 triangles, and create nothing inside `useFrame`. On a phone screen the

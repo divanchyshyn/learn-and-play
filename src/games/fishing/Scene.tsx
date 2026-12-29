@@ -1,15 +1,18 @@
 import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { RefObject } from 'react';
-import { DoubleSide, MathUtils, MeshStandardMaterial } from 'three';
-import type { Group, Mesh } from 'three';
+import { DoubleSide, MathUtils, PlaneGeometry } from 'three';
+import type { BufferGeometry, Group, Mesh } from 'three';
 import { useWords } from '../../language/useLanguage';
-import { FitCamera, Glow, Hills, Model, Sign, Stage, Water } from '../../three';
-import type { Lamp } from '../../three';
+import { boatWindows, FitCamera, Glow, Hills, Model, Sign, Stage, Surface, Water } from '../../three';
+import type { Extra, Lamp } from '../../three';
 import { useReducedMotion } from '../../ui';
 import { fishOf, lengthOf } from './fish';
-import { BEAM, BOARD, boat, DISPLAY, distance, floor, FRONT, lineShape } from './models';
+import { Drifting, Gulls, Particles, Visitors } from './LifeScene';
+import type { Spray } from './LifeScene';
+import { BACK, BEAM, BOARD, boat, DISPLAY, find, FRONT, lineShape, MIDDLE, reef, sand, weed } from './models';
 import type { Order, Outcome } from './rules';
+import { BELOW, farWater, moveHull, nearWater, ripple, SAND, SUNK, swimmer, tick } from './sea';
 import { scaleText, sumOf, WORDS } from './words';
 import styles from './Play.module.css';
 
@@ -39,24 +42,8 @@ const smooth = (t: number): number => {
   return s * s * (3 - 2 * s);
 };
 
-/** Skin that shines a little when wet, and a tail that beats. */
-function fishMaterial(phase: number) {
-  const material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.12, side: DoubleSide });
-  const beat = { value: phase };
-  const reach = { value: 1 };
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.uBeat = beat;
-    shader.uniforms.uReach = reach;
-    shader.vertexShader = `uniform float uBeat;\nuniform float uReach;\n${shader.vertexShader}`.replace(
-      '#include <begin_vertex>',
-      '#include <begin_vertex>\nfloat back = 0.5 - position.x;\ntransformed.z += uReach * 0.075 * pow(back, 1.8) * sin(uBeat + position.x * 4.7);',
-    );
-  };
-  return { material, beat, reach };
-}
-
 /** One fish: it swims at its place, or hangs from the beam on a line. */
-function Fish({ weight, heaviest, place, count, hangs, moored, onPress }: { weight: number; heaviest: number; place: number; count: number; hangs: { nr: number; of: number } | null; moored: Moored; onPress: () => void }) {
+function Fish({ weight, heaviest, place, count, hangs, moored, spray, onPress }: { weight: number; heaviest: number; place: number; count: number; hangs: { nr: number; of: number } | null; moored: Moored; spray: RefObject<Spray | null>; onPress: () => void }) {
   const calm = useReducedMotion();
   const invalidate = useThree((state) => state.invalidate);
   const whole = useRef<Group>(null);
@@ -65,7 +52,7 @@ function Fish({ weight, heaviest, place, count, hangs, moored, onPress }: { weig
   const line = useRef<Mesh>(null);
   const long = lengthOf(weight, heaviest);
   const geometry = fishOf(weight, place);
-  const { material, beat, reach } = useMemo(() => fishMaterial(place * 2.1), [place]);
+  const { material, beat, reach, depth } = useMemo(() => swimmer({ phase: place * 2.1 }), [place]);
   useEffect(() => () => material.dispose(), [material]);
   const shape = useMemo(() => lineShape(), []);
   useEffect(() => () => shape.dispose(), [shape]);
@@ -82,6 +69,9 @@ function Fish({ weight, heaviest, place, count, hangs, moored, onPress }: { weig
   const up = useRef(hangs ? 1 : 0);
   const along = useRef<number | null>(null);
   const space = hangs ? Math.min(0.85, (BEAM.half * 2) / hangs.of) : 0;
+  /** Seconds since it came, and since it last dripped or let a bubble go. */
+  const age = useRef(0);
+  const wet = useRef(0);
   const goalX = hangs ? BEAM.x + (hangs.nr - (hangs.of - 1) / 2) * space : null;
   const goal = hangs ? 1 : 0;
   useEffect(() => invalidate(), [goal, goalX, invalidate]);
@@ -91,20 +81,39 @@ function Fish({ weight, heaviest, place, count, hangs, moored, onPress }: { weig
     up.current = calm ? goal : MathUtils.clamp(up.current + Math.sign(goal - up.current) * Math.min(Math.abs(goal - up.current), pass / HAUL), 0, 1);
     if (goalX !== null) along.current = along.current === null || calm ? goalX : MathUtils.damp(along.current, goalX, 7, pass);
     const t = up.current;
+    age.current += pass;
+    // It swims in from the side that it looks away from, one after another.
+    const comes = calm || hangs ? 1 : 1 - (1 - MathUtils.clamp((age.current - place * 0.13) / 1.9, 0, 1)) ** 3;
     const beamX = (along.current ?? home.x) + moored.current.x;
     const time = calm ? 0 : clock.elapsedTime;
     // First it turns towards the line, then it goes straight up along the side of the boat.
     const across = smooth(t / 0.45);
     const rise = smooth((t - 0.25) / 0.75);
     const turn = smooth(t / 0.4);
-    const drift = calm ? 0 : Math.sin(time * 0.5 + place * 1.7);
+    const drift = calm ? 0 : Math.sin(time * 0.42 + place * 1.7);
+    const free = 1 - turn;
     const swing = calm ? 0 : Math.sin(time * 1.3 + place) * 0.03 * rise;
-    const x = MathUtils.lerp(home.x + drift * 0.09, beamX, across) + swing * long * 0.5;
-    const y = MathUtils.lerp(home.y + Math.sin(time * 0.8 + place) * (calm ? 0 : 0.03), BEAM.y + moored.current.y - 0.28 - long / 2, rise);
+    const x = MathUtils.lerp(home.x + drift * 0.14 - ahead * 7 * (1 - comes), beamX, across) + swing * long * 0.5;
+    const y = MathUtils.lerp(home.y + (calm ? 0 : Math.sin(time * 0.7 + place) * 0.07), BEAM.y + moored.current.y - 0.28 - long / 2, rise);
     const z = MathUtils.lerp(home.z, BEAM.z, across);
+    const before = whole.current!.position.y;
     whole.current!.position.set(x, y, z);
-    body.current!.rotation.set(0, 0, ahead * turn * (Math.PI / 2) + swing);
-    label.current!.position.set(MathUtils.lerp(-ahead * (long / 2 + 0.5), 0, turn), MathUtils.lerp(0, -long / 2 - 0.34, turn), 0.1);
+    // Free, it turns a little as it drifts, and leans the way it goes.
+    const lean = calm ? 0 : Math.cos(time * 0.7 + place) * 0.09 * ahead * free;
+    body.current!.rotation.set(0, calm ? 0 : Math.sin(time * 0.6 + place * 2.3) * 0.22 * free, ahead * turn * (Math.PI / 2) + swing + lean);
+    depth.value = y;
+    if (!calm && t > 0 && spray.current) {
+      if (before < 0 !== y < 0 && t < 1) {
+        spray.current.splash(x, z, MathUtils.clamp(long, 0.6, 1.6));
+        ripple(x);
+      }
+      if (t === 1) wet.current += pass;
+      else wet.current = 0;
+      // Bubbles on the way up, and water that runs off it when it hangs.
+      if (y < -0.2) spray.current.bubble(x, y, z);
+      else if (t === 1 && wet.current < 3 && Math.floor(wet.current * 11) !== Math.floor((wet.current - pass) * 11)) spray.current.drip(x, y - long / 2, z);
+    }
+    label.current!.position.set(MathUtils.lerp(-ahead * (long / 2 + 0.12 + (weight > 9 ? 0.43 : 0.3)), 0, turn), MathUtils.lerp(0, -long / 2 - 0.34, turn), 0.1);
     // The line runs from the beam to the mouth.
     const angle = ahead * turn * (Math.PI / 2);
     const mouth = { x: x + Math.cos(angle) * ahead * long * 0.49, y: y + Math.sin(angle) * ahead * long * 0.49 };
@@ -115,7 +124,7 @@ function Fish({ weight, heaviest, place, count, hangs, moored, onPress }: { weig
     thread.scale.set(1, Math.hypot(dx, dy), 1);
     thread.rotation.z = Math.atan2(dx, -dy);
     // It fights while it is hauled, and hangs still afterwards.
-    beat.value += calm ? 0 : pass * MathUtils.lerp(4.5, 16, t > 0 && t < 1 ? 1 : 0);
+    beat.value += calm ? 0 : pass * (t > 0 && t < 1 ? 16 : MathUtils.lerp(11, 4.5, comes));
     reach.value = MathUtils.lerp(1, t === 1 ? 0.12 : 1.3, turn);
     if (t !== goal) invalidate();
   });
@@ -128,19 +137,21 @@ function Fish({ weight, heaviest, place, count, hangs, moored, onPress }: { weig
     <>
       <group ref={whole}>
         <group ref={body}>
-          <mesh geometry={geometry} material={material} scale={long} rotation-y={ahead > 0 ? 0 : Math.PI} castShadow receiveShadow />
+          <mesh layers-mask={BELOW} geometry={geometry} material={material} scale={long} rotation-y={ahead > 0 ? 0 : Math.PI} castShadow receiveShadow />
           <mesh visible={false} onClick={press} position-x={-ahead * 0.35}>
             <boxGeometry args={[long + 0.9, Math.max(0.75, long * 0.4), 0.5]} />
           </mesh>
         </group>
-        <group ref={label}><Sign text={String(weight)} height={weight > 99 ? 0.44 : 0.58} colour="#14242c" background={hangs ? '#ffcf52' : '#f2f3ef'} /></group>
+        <group ref={label}><Sign text={String(weight)} height={weight > 99 ? 0.46 : 0.6} {...(hangs ? { colour: '#1a1405', background: '#f0a92e', glow: 0.7 } : { colour: '#fff3dc', background: '#0a2f42', glow: 0.9 })} renderOrder={3} /></group>
       </group>
       <mesh ref={line} geometry={shape}><meshStandardMaterial color="#d8d8cc" roughness={0.6} /></mesh>
     </>
   );
 }
 
-const lamps = (colour: string): Lamp[] => [{ at: [DISPLAY[0] + 0.78, DISPLAY[1] + 0.42, DISPLAY[2]], colour }];
+const lamps = (colour: string): Lamp[] => [{ at: [DISPLAY[0] + 0.84, DISPLAY[1] + 0.5, DISPLAY[2]], colour }];
+/** On the mast, and the green one that every boat has on this side. */
+const LIT: Lamp[] = [{ at: [0.6, 3.67, MIDDLE] }, { at: [0.6, 3.47, MIDDLE] }, { at: [1.5, 2.2, MIDDLE + 0.62], colour: '#3cff9a' }];
 const GREEN = lamps('#7dff9f');
 const RED = lamps('#ff8a5c');
 
@@ -152,10 +163,13 @@ function Boat({ order, caught, outcome, moored }: { order: Order; caught: readon
   const hull = useRef<Group>(null);
   const done = useRef(0);
   const right = outcome?.kind === 'right';
+  const windows = useMemo(() => boatWindows(), []);
+  useEffect(() => () => windows.dispose(), [windows]);
   useEffect(() => invalidate(), [right, invalidate]);
   useFrame(({ clock }, delta) => {
     const at = moored.current;
     const pass = Math.min(delta, 0.1);
+    const before = at.x;
     if (calm) at.x = 0;
     else {
       done.current = right ? done.current + pass : 0;
@@ -163,24 +177,50 @@ function Boat({ order, caught, outcome, moored }: { order: Order; caught: readon
       at.x = away > 0 ? 0.9 * away * away * 1.6 : MathUtils.damp(at.x, 0, 3.2, pass);
       at.y = Math.sin(clock.elapsedTime * 1.1) * 0.03;
     }
+    const speed = calm || pass === 0 ? 0 : (at.x - before) / pass;
+    moveHull(at.x, speed);
     hull.current!.position.set(at.x, at.y, 0);
-    hull.current!.rotation.z = calm ? 0 : Math.sin(clock.elapsedTime * 0.8) * 0.008;
+    // The bow lifts when it goes fast.
+    hull.current!.rotation.z = calm ? 0 : Math.sin(clock.elapsedTime * 0.8) * 0.01 + Math.min(4, Math.abs(speed)) * 0.012;
   });
   return (
     <group ref={hull}>
       <Model make={boat} />
-      <Sign text={sign(order)} height={order.kind === 'cut' ? 0.35 : 0.54} position={[...BOARD]} colour="#ffffff" background="#1d6343" />
-      <Sign text={scaleText(order, caught, outcome)} height={0.5} position={[...DISPLAY]} colour={right ? '#7dffa0' : '#ffcf7a'} background="#0d1214" />
+      <mesh geometry={windows} position-z={MIDDLE}><meshStandardMaterial color="#2b1c0c" emissive="#ffb35c" emissiveIntensity={0.95} roughness={0.15} /></mesh>
+      <Glow lamps={LIT} size={0.75} />
+      <Sign text={sign(order)} height={order.kind === 'cut' ? 0.35 : 0.54} position={[...BOARD]} colour="#fff6e0" background={null} glow={0.8} />
+      <Sign text={scaleText(order, caught, outcome)} height={0.5} position={[...DISPLAY]} colour={right ? '#5dff8c' : '#ffb02e'} background={null} glow={1} />
       {outcome && <Glow lamps={right ? GREEN : RED} size={0.9} />}
     </group>
   );
 }
 
+/** Something in the water, in one draw call. */
+function Sunk({ make, extra, shadow = false }: { make: () => BufferGeometry; extra: Extra; shadow?: boolean }) {
+  const geometry = useMemo(() => make(), [make]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return <mesh layers-mask={BELOW} geometry={geometry} castShadow={shadow} receiveShadow><Surface extra={extra} side={DoubleSide} /></mesh>;
+}
+
 function World({ order, trip, caught, outcome, onFish }: Omit<Props, 'label'>) {
   const calm = useReducedMotion();
   const moored = useRef({ x: calm ? 0 : -8, y: 0 });
-  const back = useMemo(() => distance(), []);
-  useEffect(() => () => back.dispose(), [back]);
+  const camera = useThree((state) => state.camera);
+  useLayoutEffect(() => {
+    camera.layers.mask |= BELOW;
+  }, [camera]);
+  const spray = useRef<Spray>(null);
+  const { pane, crest, far, near } = useMemo(() => ({ pane: new PlaneGeometry(60, 9).translate(0, -4.5, 0), crest: new PlaneGeometry(60, 10).translate(0, -4, 0), far: farWater(), near: nearWater() }), []);
+  useEffect(() => () => {
+    pane.dispose();
+    crest.dispose();
+    far.dispose();
+    near.dispose();
+  }, [pane, crest, far, near]);
+  const lost = useCallback(() => find(trip), [trip]);
+  useFrame((_, delta) => {
+    if (!calm) tick(Math.min(delta, 0.1));
+  });
   return (
     <>
       <FitCamera size={[0.6, 8.3, 7.4]} center={[0, -0.35, 0]} around={FACES} above={2.5} margin={1.02} />
@@ -188,20 +228,20 @@ function World({ order, trip, caught, outcome, onFish }: Omit<Props, 'label'>) {
       <group rotation-y={(FACES * Math.PI) / 180}>
         {/* The surface ends at the front of the picture, and the water is seen from the side below it. */}
         <group position={[0, 0, FRONT - 800]}><Water /></group>
-        <Model make={floor} />
-        <mesh geometry={back} position-z={-9}><meshBasicMaterial vertexColors /></mesh>
-        <mesh position={[0, -4.5, FRONT + 0.02]} renderOrder={2}>
-          <planeGeometry args={[90, 9]} />
-          <meshBasicMaterial color="#2f8590" transparent opacity={0.24} depthWrite={false} />
-        </mesh>
-        <mesh position={[0, 0, FRONT + 0.03]}>
-          <boxGeometry args={[90, 0.035, 0.02]} />
-          <meshBasicMaterial color="#b9d8d4" />
-        </mesh>
+        <mesh layers-mask={BELOW} geometry={pane} position={[0, 0, BACK]} material={far} />
+        <Sunk make={sand} extra={SAND} />
+        <Sunk make={reef} extra={SUNK} shadow />
+        <Sunk make={weed} extra={SUNK} />
+        <Sunk make={lost} extra={SUNK} shadow />
+        <Drifting />
+        {!calm && <Visitors />}
+        <Gulls still={calm} />
+        <mesh layers-mask={BELOW} geometry={crest} position={[0, 0, FRONT + 0.03]} material={near} renderOrder={2} />
+        <Particles ref={spray} />
         <Boat key={trip} order={order} caught={caught} outcome={outcome} moored={moored} />
         {order.fish.map((weight, i) => {
           const nr = caught.indexOf(i);
-          return <Fish key={`${trip} ${i}`} weight={weight} heaviest={Math.max(...order.fish)} place={i} count={order.fish.length} hangs={nr < 0 ? null : { nr, of: caught.length }} moored={moored} onPress={() => onFish(i)} />;
+          return <Fish key={`${trip} ${i}`} weight={weight} heaviest={Math.max(...order.fish)} place={i} count={order.fish.length} hangs={nr < 0 ? null : { nr, of: caught.length }} moored={moored} spray={spray} onPress={() => onFish(i)} />;
         })}
       </group>
     </>

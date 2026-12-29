@@ -1,4 +1,5 @@
 export { Crane } from './Crane';
+export { boatWindows, fishingBoat, hullAt, onDeck, rim } from './fishingBoat';
 export { Harbour, placed, quayEdge } from './Harbour';
 export { Hills } from './Hills';
 export { Floodlight, Glow } from './Lamps';

@@ -3,6 +3,7 @@ export { FitCamera } from './FitCamera';
 export type { View } from './framing';
 export { Concrete, Paint, Rubber, Steel } from './materials';
 export { CastConcrete, Surface } from './surface';
+export type { Extra } from './surface';
 export { finish, Solid } from './solid';
 export type { Finish } from './solid';
 export { Model } from './Model';

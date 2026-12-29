@@ -22,7 +22,7 @@
   justify-items: center;
   gap: var(--space-3);
   padding: var(--space-3);
-  background: linear-gradient(#b9c8cd, #dfe6e6 62%, #56696f 62%, #3d535b);
+  background: linear-gradient(#54709a, #c99a78 62%, #1b3a4a 62%, #0d2a3a);
   text-align: center;
 }
 

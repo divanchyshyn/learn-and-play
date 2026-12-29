@@ -27,9 +27,11 @@
   gap: var(--space-1);
   min-width: 7rem;
   padding: var(--space-3) var(--space-2);
-  border: 1px solid var(--edge);
+  border: 1px solid var(--seam);
   border-radius: var(--radius);
-  background: var(--surface);
+  color: var(--on-display);
+  background: var(--display);
+  box-shadow: var(--display-edge);
   font-size: var(--text-number);
   font-weight: 600;
   line-height: 1;

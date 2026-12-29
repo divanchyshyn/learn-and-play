@@ -89,23 +89,37 @@ export function wheels(): BufferGeometry {
   return solid.build();
 }
 
-/** The charging station: a post on the far side of its tile. */
+/** Where the sign of the station is, and how far it leans back. */
+export const SIGN = { at: [0.6, 3.1, -0.93] as Point, lean: -0.35 } as const;
+/** The lamp on top of the charger. */
+export const LAMP: Point = [-0.35, 2.12, -1];
+
+/** The charging station: a charger and a sign on the far side of its tile. */
 export function station(): BufferGeometry {
   const solid = new Solid();
   solid.add(box(1.9, 0.16, 0.6, 0.03).translate(0, STEP + 0.08, -1), finish.painted('#7f827c', 0.7));
   solid.add(box(0.8, 1.7, 0.42, 0.05).translate(-0.35, 1.1, -1), finish.painted('#1f5140', 0.3));
   solid.add(box(0.5, 0.36, 0.04, 0.02).translate(-0.35, 1.55, -0.78), finish.glass);
-  solid.add(rod([0.6, 0.2, -1], [0.6, 3.7, -1], 0.05, 10), finish.steel);
+  solid.add(box(0.84, 0.1, 0.46, 0.03).translate(-0.35, 1.93, -1), yellow).add(box(0.62, 0.05, 0.03, 0.01).translate(-0.35, 1.2, -0.785), yellow);
+  solid.add(turned([[0, 0.09], [0.04, 0.09], [0.05, 0.06], [0.14, 0.05], [0.17, 0]], 14).translate(-0.35, 1.97, -1), finish.glass);
+  // The holder for the plug, on the side of the charger.
+  solid.add(box(0.1, 0.3, 0.2, 0.02).translate(0.09, 1.35, -0.95), steel);
+  // The post ends behind the sign, and a plate that leans with it carries it.
+  const [x, y, z] = SIGN.at;
+  solid.add(rod([x, 0.2, z - 0.17], [x, y, z - 0.17], 0.05, 10), finish.steel);
+  solid.add(box(0.44, 0.44, 0.04, 0.01).translate(0, 0, -0.05).rotateX(SIGN.lean).translate(x, y, z), steel).add(rod([x, y - 0.02, z - 0.2], [x, y, z - 0.05], 0.06, 10), steel);
   return solid.build();
 }
 
-/** Its cable: on the ground, or in the deck of the rover in the middle of the tile. */
+/** Its cable: with the plug in its holder, or in the deck of the rover in the middle of the tile. */
 export function charger(connected: boolean): BufferGeometry {
   const line: Point[] = connected
-    ? [[0.02, 1.2, -0.95], [0.1, 1.42, -0.78], [0.06, 1.35, -0.5], [0, 1.02, -0.3]]
-    : [[0.02, 1.2, -0.95], [0.35, 0.95, -0.8], [0.45, 0.35, -0.72], [0.2, STEP + 0.05, -0.55]];
+    ? [[0.02, 0.7, -0.92], [0.3, 0.75, -0.8], [0.32, 1.25, -0.6], [0.12, 1.4, -0.4], [0, 1.02, -0.3]]
+    : [[0.02, 0.7, -0.92], [0.22, 0.45, -0.86], [0.4, 0.5, -0.82], [0.4, 0.95, -0.84], [0.2, 1.2, -0.88], [0.17, 1.32, -0.9]];
   const solid = new Solid().add(cable(line, 0.045, 18, 7), finish.rubber);
+  // The plug, in the deck of the rover or in its holder.
   if (connected) solid.add(rod([0, STEP + 0.8, -0.3], [0, 1.06, -0.3], 0.09, 12), yellow);
+  else solid.add(rod([0.17, 1.26, -0.9], [0.16, 1.5, -0.91], 0.06, 12), yellow);
   return solid.build();
 }
 

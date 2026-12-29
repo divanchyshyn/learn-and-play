@@ -53,7 +53,7 @@ is always Norwegian, because the site has one manifest.
 | **Brua** `bridge` | Fill the gap exactly with beams from stock, then a truck drives over | Splitting numbers to 20 and 100, then equal beams (7 × 8 m), then weight limits |
 | **Roveren** `rover` | Drive across a grid where tiles use or charge the battery. Reach the station with exactly the right charge | Plus and minus to 20, 100 and 1000, with doubling and halving tiles |
 | **Hvelvet** `vault` | Find a 3-digit code from symbol clues, such as the digits add up to 12. After a try, each clue lights up if it was met | Place value, odd and even, doubles, then tables, larger and smaller, and one number to 1000 on all three dials |
-| **Tallfiske** `fishing` | The harbour orders exactly 24 kg. Pick fish by weight on the sonar, put wrong ones back. One tap per catch | Sums to 20, 100 and 1000, then 5 boxes of 6 kg, then only multiples of 4 |
+| **Tallfiske** `fishing` | The harbour orders exactly 24 kg. Pick fish by weight in the sea below the boat, put wrong ones back. One tap per catch. Now and then a shoal, an orca, a seal or jellyfish pass by | Sums to 20, 100 and 1000, then 5 boxes of 6 kg, then only multiples of 4 |
 | **Slanger og stiger** `snakes-and-ladders` | For two, or against the computer. Roll two dice, choose plus or minus, and tap the square you land on. Every row runs left to right, so +10 is straight up | Plus and minus on the hundred board, then times |
 
 ## Maths engine

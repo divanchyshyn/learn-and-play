@@ -27,7 +27,13 @@ const nb = {
     if (way === 'rest') return `${given} kr er betalt. Legg resten.`;
     return made.kind === 'whole' ? `Legg ${price} kr.` : 'Legg det alt koster.';
   },
-  off: (off: number): string => (off < 0 ? `Det mangler ${-off} kr.` : `Det er ${off} kr for mye.`),
+  /** What was wrong with the money. What is paid already stays in the line, or the amount to lay cannot be found again. */
+  answer: ({ way, given }: Pick<Bill, 'way' | 'given'>, off: number): string => {
+    const by = Math.abs(off);
+    if (way === 'change') return `Du gir ${given} kr. Du får ${by} kr for ${off < 0 ? 'lite' : 'mye'} tilbake.`;
+    const wrong = off < 0 ? `Det mangler ${by} kr.` : `Det er ${by} kr for mye.`;
+    return way === 'rest' ? `${given} kr er betalt. ${wrong}` : wrong;
+  },
   mounting: 'Montering',
   each: (price: number): string => `${price} kr hver`,
   discount: 'Avslag',
@@ -69,7 +75,12 @@ const en: typeof nb = {
     if (way === 'rest') return `${given} kr is paid. Put down the rest.`;
     return made.kind === 'whole' ? `Put down ${price} kr.` : 'Put down what it all costs.';
   },
-  off: (off) => (off < 0 ? `${-off} kr is missing.` : `That is ${off} kr too much.`),
+  answer: ({ way, given }, off) => {
+    const by = Math.abs(off);
+    if (way === 'change') return `You hand over ${given} kr. You get back ${by} kr too ${off < 0 ? 'little' : 'much'}.`;
+    const wrong = off < 0 ? `${by} kr is missing.` : `That is ${by} kr too much.`;
+    return way === 'rest' ? `${given} kr is paid. ${wrong}` : wrong;
+  },
   mounting: 'Fitting',
   each: (price) => `${price} kr each`,
   discount: 'Discount',
