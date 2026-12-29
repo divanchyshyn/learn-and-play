@@ -170,9 +170,13 @@ See them all at `/dev/`.
 | `play(name)` | `click`, `clank`, `solved`, `missed`, `coins`. Build your own with `tone` and `noise` |
 | `useReducedMotion()` | True when things should cut instead of move |
 
-Colours, sizes and the font are variables in `src/ui/tokens.css`. Use them in a
-CSS Module; do not write a colour in a game. Everything that can be pressed is at
-least `var(--touch)`, 48 px. Never use a text field for a number: a phone would
+The controls are a console on the quay at dusk: a panel of dark painted steel, raised
+keys, amber displays, and the yellow of the crane for the one next step. A key with
+`aria-pressed` stays down and is lit. Colours, sizes and the font are variables in
+`src/ui/tokens.css`, also the whole look of a key (`--key`, `--key-high`) and of a
+display (`--display`, `--on-display`, `--display-edge`). Use them in a CSS Module; do
+not write a colour in a game. Everything that can be pressed is at least
+`var(--touch)`, 48 px. Never use a text field for a number: a phone would
 cover the game with its own keyboard.
 
 ## 3D: `src/three`
