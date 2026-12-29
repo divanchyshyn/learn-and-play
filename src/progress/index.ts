@@ -13,9 +13,12 @@ function browserStorage(): Storage | null {
 
 export const progress = createProgress(browserStorage());
 
-window.addEventListener('storage', (event) => {
-  if (event.key === SAVE_KEY) progress.follow(event.newValue);
-});
+// The tests of the rules load this without a browser.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key === SAVE_KEY) progress.follow(event.newValue);
+  });
+}
 
 /** Part of the progress, kept up to date: `useProgress((p) => p.kroner)`. */
 export function useProgress<T>(select: (progress: Progress) => T): T {
