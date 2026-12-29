@@ -7,7 +7,7 @@ is opened. Nothing is sent anywhere: progress is saved in the browser.
 | --- | --- |
 | `src/app/` | The frame around every page, addresses, errors, loading |
 | `src/base/` | Basen: the harbour with a place for every game |
-| `src/workshop/` | Verkstedet: prices, paying, mounting and the launch |
+| `src/workshop/` | Verkstedet: prices, paying, mounting, the launch and new paint |
 | `src/vehicles/` | One folder per vehicle, and the contract in `contract.ts` |
 | `src/grown-ups/` | For voksne: topics, what sticks, saving to a file |
 | `src/games/` | One folder per game, and the contract in `contract.ts` |
@@ -296,6 +296,10 @@ metres below the surface. For another way, the model may have:
   `waterline`.
 
 Each vehicle gets the next place in `BERTHS`, by its order.
+
+After the launch it can be painted (`src/workshop/Painting.tsx`). `paint` in
+`vehicle.ts` says which of `PAINTS` it is built in, and `painted` in the model is the
+colour that is replaced everywhere, by `repaint`. `Body` is given the new colour.
 
 There are no prices in a vehicle. The Workshop makes them from what the games can pay
 for the skills that are open (`src/workshop/rules.ts`), and `economy.test.ts` builds

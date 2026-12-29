@@ -18,6 +18,10 @@ already has the larger numbers. The other vehicles have about 14 parts and mostl
 between 60 and 125. No part took more than 8 tasks. When an adult turns on any topic
 for a new player, no vehicle takes more than 30 minutes and no part more than 4.
 
+A launched vehicle can be painted in five other colours. Paint costs a little more
+than a part, about three minutes of play, and is there to be earned after the last
+vehicle too. A colour that is bought can be put on again for free.
+
 ## Rules for every game
 
 1. **The maths is the move**, never a quiz that blocks the game.

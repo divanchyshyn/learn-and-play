@@ -6,7 +6,8 @@ import { finish, Solid } from '../../three/solid';
 
 /** A lifting drone with six arms: 10 m from tip to tip, y = 0 under its skids. */
 
-const white = finish.painted('#e4e3da', 0.2);
+/** What is painted over when the player chooses another colour. */
+export const white = finish.painted('#e4e3da', 0.2);
 const orange = finish.painted('#cf4a16', 0.2);
 const carbon = { colour: '#24282b', roughness: 0.45, metalness: 0.25, wear: 0.15 };
 const black = finish.painted('#15181a', 0.2);

@@ -9,6 +9,7 @@ import type { Point, Pose } from '../three';
 import { aimCrane } from '../three/harbour/Crane';
 import { tone, useReducedMotion } from '../ui';
 import type { VehicleModel } from '../vehicles/contract';
+import type { Paint } from '../vehicles/paints';
 import type { VehicleEntry } from '../vehicles/registry';
 import { builtAt, buildRigging, riggingOf } from '../vehicles/rigging';
 import { InPose, useVehicle, VehicleBody } from '../vehicles/VehicleScene';
@@ -151,6 +152,8 @@ export type Step = 'choose' | 'mounting' | 'mounted' | 'launching' | 'afloat';
 interface Props {
   vehicle: VehicleEntry;
   mounted: readonly string[];
+  /** When it is painted over. */
+  paint?: Paint;
   /** The part in the crane. */
   part: string | null;
   /** The part that is being mounted, or just was. */
@@ -185,7 +188,7 @@ function View({ model, chosen, mounted, latest: part, step, berth }: { model: Ve
     : <FitCamera size={[long * 0.7, top, long * 0.75]} center={[1, top / 2, -4]} around={-42} above={9} margin={1} orbit />;
 }
 
-function Yard({ vehicle, mounted, part, latest, step, berth, onMounted, onAfloat }: Props) {
+function Yard({ vehicle, mounted, paint, part, latest, step, berth, onMounted, onAfloat }: Props) {
   const model = useVehicle(vehicle);
   const pose: Pose = step === 'afloat' ? moored(berth, model.waterline) : builtAt(model);
   return (
@@ -194,7 +197,7 @@ function Yard({ vehicle, mounted, part, latest, step, berth, onMounted, onAfloat
       <StillShadows version={`${mounted.length} ${part} ${step}`} moving={step === 'mounting' || step === 'launching'} />
       {step === 'launching'
         ? <Launching model={model} parts={mounted} berth={berth} onAfloat={onAfloat} />
-        : <InPose {...pose}><VehicleBody model={model} parts={mounted} /></InPose>}
+        : <InPose {...pose}><VehicleBody model={model} parts={mounted} colour={paint?.colour} /></InPose>}
       {model.dock && (step === 'launching' || step === 'afloat') && <InPose {...moored(berth, model.waterline)}><Model make={model.dock} /></InPose>}
       <InPose {...builtAt(model)}><Model make={model.cradle} /></InPose>
       {step !== 'launching' && step !== 'afloat' && <Shade position={[0, slipHeight(-4) + 0.03, -4]} tilt={slipTilt} size={[9, 21]} />}
@@ -206,10 +209,10 @@ function Yard({ vehicle, mounted, part, latest, step, berth, onMounted, onAfloat
 /** The slip in the harbour, with the vehicle that is being built. */
 export default function WorkshopScene(props: Props) {
   const calm = useReducedMotion();
-  const { vehicle, mounted, part, step } = props;
+  const { vehicle, mounted, paint, part, step } = props;
   const nameOf = useCallback((id: string) => vehicle.parts.find((entry) => entry.id === id)?.name ?? id, [vehicle]);
   const label = step === 'afloat'
-    ? vehicle.words.launched
+    ? `${vehicle.words.launched}${paint ? ` Fargen er ${paint.name.toLowerCase()}.` : ''}`
     : `${vehicle.title} på slippen. ${mounted.length > 0 ? `Montert: ${mounted.map(nameOf).join(', ')}.` : vehicle.words.bare}${part ? ` I krana: ${nameOf(part)}.` : ''}`;
   return (
     <Stage label={label} shadowReach={26} still={calm}>

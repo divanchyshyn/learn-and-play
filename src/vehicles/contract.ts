@@ -4,6 +4,7 @@ import type { View } from '../three/framing';
 import type { Pose } from '../three/harbour/places';
 import type { Point } from '../three/shapes';
 import type { Tone } from '../ui/sound';
+import type { PaintId } from './paints';
 
 /** One thing the Workshop sells. The words are Norwegian. */
 export interface PartDefinition {
@@ -17,6 +18,8 @@ export interface PartDefinition {
   needs?: readonly string[];
   /** What it is sold as when the price is so many of the same: 8 windows, 5 kr each. Counts from 2 to 10. */
   pieces: { name: string; counts: readonly number[] };
+  /** The second line of a price that is a sum. `Montering` when it is left out. */
+  work?: string;
 }
 
 export interface VehicleDefinition {
@@ -33,6 +36,8 @@ export interface VehicleDefinition {
     /** From then on: `Slepebåten flyter.` */
     launched: string;
   };
+  /** The paint it has when it leaves the slip. The others can be bought afterwards. */
+  paint: PaintId;
   /** Lower is built first. */
   order: number;
   parts: readonly PartDefinition[];
@@ -83,7 +88,9 @@ export interface Running {
  */
 export interface VehicleModel {
   /** What is there before any part is bought. */
-  Body: ComponentType;
+  Body: ComponentType<{ colour?: string }>;
+  /** The colour that is painted over when the player buys another. `Body` is then given the new one. */
+  painted: string;
   /** Stays on the slip and does not follow it out. */
   cradle: () => BufferGeometry;
   parts: Readonly<Record<string, PartModel>>;

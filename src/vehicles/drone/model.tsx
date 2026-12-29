@@ -6,18 +6,20 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Model } from '../../three/Model';
 import type { Point } from '../../three/shapes';
 import type { VehicleModel } from '../contract';
+import { Painted } from '../repaint';
 import { flight, speedAt, turnedAt } from './flight';
 import {
   ANTENNA, antenna, ARM_TOPS, arms, battery, BATTERY_TOPS, bellyAt, body, camera, CAMERA_TOP, autopilot, cover, COVER_TOPS, cradle, DECK, float,
   gear, GEAR_TOPS, LIGHT_TOPS, LIGHTS, lights, loudspeaker, motors, parachute, PARACHUTE_TOP, RESTS, ROTOR, rotor, SEARCH_LAMPS, SEARCH_TOPS, searchlights, SPEAKER, TIPS, winch,
+  white,
 } from './parts';
 
 const SECONDS = 19;
 /** Half turns in a flight, so that the rotors stop where they stood. */
 const HALF_TURNS = 130;
 
-function Body() {
-  return <Model make={body} />;
+function Body({ colour }: { colour?: string }) {
+  return <Painted make={body} from={white.colour} to={colour} />;
 }
 
 const HUBS: readonly Point[] = TIPS.map(([x, , z]) => [x, ROTOR.y, z]);
@@ -53,6 +55,7 @@ const under = { around: 48, above: 6 };
 
 export default {
   Body,
+  painted: white.colour,
   cradle,
   waterline: -DECK,
   size: [10.2, 4, 10],

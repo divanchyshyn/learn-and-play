@@ -5,10 +5,12 @@ import { Matrix4, Quaternion, Vector3 } from 'three';
 import { createRng } from '../../maths/random';
 import { Model } from '../../three/Model';
 import type { VehicleModel } from '../contract';
+import { Painted } from '../repaint';
 import { bubblesAt, dive, turnedAt } from './dive';
 import {
   air, AIR_TOPS, arm, ARM_TOPS, battery, BATTERY_TOPS, body, cradle, dome, DOME_TOPS, hatch, HATCH_TOP, LIGHT_TOPS, LIGHTS, lights, motor, MOTOR_TOP, PERISCOPE_TOP, periscope,
   PLANE_TOPS, planes, PROPELLER, propeller, RUDDER_TOP, rudders, SEAT_TOPS, seats, TANK_TOPS, tanks, tower, TOWER_TOPS, WATERLINE,
+  yellow,
 } from './parts';
 
 const SECONDS = 32;
@@ -16,8 +18,8 @@ const SECONDS = 32;
 const FIFTHS = 210;
 const BUBBLES = 70;
 
-function Body() {
-  return <Model make={body} />;
+function Body({ colour }: { colour?: string }) {
+  return <Painted make={body} from={yellow.colour} to={colour} />;
 }
 const mounted = () => propeller().translate(...PROPELLER);
 
@@ -72,6 +74,7 @@ const aft = { around: -48, above: 16 };
 
 export default {
   Body,
+  painted: yellow.colour,
   cradle,
   waterline: WATERLINE,
   size: [10.4, 5.8, 4.2],

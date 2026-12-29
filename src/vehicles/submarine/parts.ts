@@ -6,7 +6,8 @@ import { finish, Solid } from '../../three/solid';
 
 /** A small research submarine for two: 10 m long, with its keel at y = 0.35. */
 
-const yellow = finish.painted('#d0a01c', 0.25);
+/** What is painted over when the player chooses another colour. */
+export const yellow = finish.painted('#d0a01c', 0.25);
 const white = finish.painted('#dedcd2', 0.25);
 const black = finish.painted('#15181a', 0.3);
 const orange = finish.painted('#b3401c', 0.2);

@@ -5,8 +5,10 @@ import { useTitle } from '../app/useTitle';
 import { progress, useProgress } from '../progress';
 import { hasWebGL } from '../three/support';
 import { Button, buttonClass, play, PlayArea, ReadAloud } from '../ui';
+import { paintOf } from '../vehicles/paints';
 import type { VehicleEntry } from '../vehicles/registry';
 import { vehicles as allVehicles } from '../vehicles/registry';
+import { Painting } from './Painting';
 import { Pay } from './Pay';
 import { makeBill, priceText, pricedFor, shelfOf } from './rules';
 import type { Bill } from './rules';
@@ -36,14 +38,19 @@ export default function Workshop({ vehicles = allVehicles }: { vehicles?: readon
   /** The vehicle that is shown stays the same while it is launched. */
   const [shown, setShown] = useState<string | null>(null);
 
+  /** A launched one that is being painted. When everything is built, one always is. */
+  const [atPaint, setAtPaint] = useState<string | null>(null);
+
   const next = vehicles.findIndex(({ slug }) => !state.vehicles[slug]?.launched);
-  const at = shown === null ? next : vehicles.findIndex(({ slug }) => slug === shown);
+  const launched = vehicles.filter(({ slug }) => state.vehicles[slug]?.launched);
+  const painting = atPaint ?? (next === -1 && step === 'choose' ? launched.at(-1)!.slug : null);
+  const slug = painting ?? shown;
+  const at = slug === null ? next : vehicles.findIndex((vehicle) => vehicle.slug === slug);
   const vehicle = vehicles[at] ?? vehicles.at(-1)!;
   const built = state.vehicles[vehicle.slug];
   const before = state.vehicles[vehicles[vehicles.indexOf(vehicle) - 1]?.slug ?? ''];
   const skills = useMemo(() => pricedFor({ switches: state.switches }, built, before), [state.switches, built, before]);
   const shelf = useMemo(() => shelfOf(vehicle, built, skills, vehicle === vehicles[0]), [vehicle, built, skills, vehicles]);
-  const finished = at === -1;
   const place = Math.max(0, vehicles.indexOf(vehicle));
 
   const partOf = (id: string | null) => vehicle.parts.find((part) => part.id === id);
@@ -81,23 +88,25 @@ export default function Workshop({ vehicles = allVehicles }: { vehicles?: readon
     setChosen(null);
   };
 
+  const build = () => {
+    setShown(null);
+    setAtPaint(null);
+    goOn();
+  };
+  const paint = (slug: string) => {
+    goOn();
+    setAtPaint(slug);
+  };
+
   const controls = () => {
-    if (step === 'afloat' || (finished && step === 'choose')) {
-      const more = vehicles[next];
+    const more = vehicles[next];
+    if (painting) return <Painting key={painting} state={state} vehicles={launched} vehicle={vehicle} onTurnTo={setAtPaint} building={more} onBuild={build} />;
+    if (step === 'afloat') {
       return (
         <>
           <Line text={vehicle.words.launched} />
           <Link to={{ page: 'home' }} className={buttonClass('primary')}>Til basen</Link>
-          {more && (
-            <Button
-              onClick={() => {
-                setShown(null);
-                goOn();
-              }}
-            >
-              Bygg {more.title.toLowerCase()}
-            </Button>
-          )}
+          {more ? <Button onClick={build}>Bygg {more.title.toLowerCase()}</Button> : <Button onClick={() => paint(vehicle.slug)}>Velg maling</Button>}
         </>
       );
     }
@@ -147,19 +156,22 @@ export default function Workshop({ vehicles = allVehicles }: { vehicles?: readon
             </li>
           ))}
         </ul>
+        {launched.length > 0 && <Button onClick={() => paint(launched.at(-1)!.slug)}>Mal {launched.at(-1)!.title.toLowerCase()}</Button>}
       </>
     );
   };
 
+  const worn = paintOf(built?.paint);
   const names = mounted.map((id) => partOf(id)?.name).filter(Boolean);
   const scene = is3D ? (
     <Suspense>
       <WorkshopScene
         vehicle={vehicle}
         mounted={mounted}
+        paint={worn}
         part={step === 'mounting' ? bought : step === 'choose' ? (item?.part.id ?? null) : null}
         latest={bought}
-        step={finished && step === 'choose' ? 'afloat' : step}
+        step={painting ? 'afloat' : step}
         berth={place}
         onMounted={inPlace}
         onAfloat={afloat}
@@ -168,7 +180,7 @@ export default function Workshop({ vehicles = allVehicles }: { vehicles?: readon
   ) : (
     <div className={styles.flat}>
       <h2>{vehicle.title}</h2>
-      <p>{names.length > 0 ? `Montert: ${names.join(', ')}.` : vehicle.words.bare}</p>
+      <p>{painting ? `Fargen er ${(worn ?? paintOf(vehicle.paint)!).name.toLowerCase()}.` : names.length > 0 ? `Montert: ${names.join(', ')}.` : vehicle.words.bare}</p>
     </div>
   );
 

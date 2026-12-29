@@ -6,7 +6,8 @@ import { finish, Solid } from '../../three/solid';
 
 /** A bush plane on floats: 9 m long and 14 m between the wing tips, y = 0 under its keels. */
 
-const red = finish.painted('#a32a1d', 0.2);
+/** What is painted over when the player chooses another colour. */
+export const red = finish.painted('#a32a1d', 0.2);
 const cream = finish.painted('#e6dfcb', 0.2);
 const black = finish.painted('#15181a', 0.25);
 const aluminium = { ...finish.steel, wear: 0.2 };

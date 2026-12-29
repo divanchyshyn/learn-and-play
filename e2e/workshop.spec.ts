@@ -104,3 +104,28 @@ test('launches the tugboat with the keyboard alone', async ({ page }) => {
   await press('Til basen');
   await expect(page.getByRole('heading', { name: 'Basen' })).toBeAttached();
 });
+
+test('paints a launched vehicle, and it is kept', async ({ page }) => {
+  await page.goto('/workshop/');
+  await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('learnAndPlay:progress')!) as { progress: object };
+    const progress = { ...saved.progress, kroner: 200, vehicles: { tugboat: { parts: ['engine'], launched: true }, drone: { parts: [], launched: true } } };
+    localStorage.setItem('learnAndPlay:progress', JSON.stringify({ ...saved, progress }));
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'Mal dronen' }).click();
+  await page.getByRole('button', { name: 'Forrige' }).click();
+  await expect(page.getByText('Slepebåten. Velg en farge.')).toBeVisible();
+  await expectGoodLayout(page);
+  await page.getByRole('button', { name: /^Grønn .* kr$/ }).click();
+  await page.getByRole('button', { name: 'Legg 1 kr', exact: true }).click();
+  await page.getByRole('button', { name: 'Betal' }).click();
+  const missing = Number((await page.getByText(/^Det mangler/).innerText()).match(/\d+/)![0]);
+  for (let i = 0; i < missing; i += 1) await page.getByRole('button', { name: 'Legg 1 kr', exact: true }).click();
+  await page.getByRole('button', { name: 'Betal' }).click();
+  await expect(page.getByRole('button', { name: 'Grønn' })).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await page.getByRole('button', { name: 'Mal dronen' }).click();
+  await page.getByRole('button', { name: 'Neste' }).click();
+  await expect(page.getByRole('button', { name: 'Grønn' })).toHaveAttribute('aria-pressed', 'true');
+});

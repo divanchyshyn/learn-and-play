@@ -3,6 +3,7 @@ import { defineVehicle } from '../contract';
 export default defineVehicle({
   title: 'Sjøflyet',
   words: { bare: 'Bare flykroppen.', launch: 'Ta av', leaving: 'Sjøflyet tar av.', launched: 'Sjøflyet har landet på vannet.' },
+  paint: 'red',
   order: 30,
   parts: [
     { id: 'floats', name: 'Flottører', done: 'Flottørene er på plass.', pieces: { name: 'skott', counts: [6, 8, 10] } },

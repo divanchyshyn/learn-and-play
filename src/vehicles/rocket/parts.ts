@@ -7,7 +7,8 @@ import { slipTilt } from '../../three/harbour/places';
 
 /** A rocket for two that lands on its legs: 10 m high, with its feet at y = 0. */
 
-const white = finish.painted('#dfe0da', 0.2);
+/** What is painted over when the player chooses another colour. */
+export const white = finish.painted('#dfe0da', 0.2);
 const black = finish.painted('#16191c', 0.3);
 const blue = finish.painted('#1d4c70', 0.2);
 const orange = finish.painted('#c0481c', 0.15);

@@ -6,18 +6,20 @@ import { createRng } from '../../maths/random';
 import { onSlip, slipHeight, BUILD_AT } from '../../three/harbour/places';
 import { Model } from '../../three/Model';
 import type { VehicleModel } from '../contract';
+import { Painted } from '../repaint';
 import { CLOUDS, flameAt, flight } from './flight';
 import {
   barge, body, capsule, CAPSULE_TOPS, computer, COMPUTER_TOPS, cradle, DECK, engine, ENGINE_TOPS, FIN_TOPS, fins, fuel, FUEL_TOPS, hatch, HATCH_TOP, LEG_TOPS, legs, LIGHT_TOPS, LIGHTS,
   lights, nose, NOSE_TOP, NOZZLE, oxygen, OXYGEN_TOPS, parachute, PARACHUTE_TOP, PIPE_TOPS, pipes, SEAT_TOPS, seats, THRUSTER_TOPS, thrusters,
+  white,
 } from './parts';
 
 const SECONDS = 30;
 const FORWARD = new Vector3(0, 0, 1);
 const PUFFS = 260;
 
-function Body() {
-  return <Model make={body} />;
+function Body({ colour }: { colour?: string }) {
+  return <Painted make={body} from={white.colour} to={colour} />;
 }
 
 /** From the outside in: how wide, how long, and how bright. */
@@ -137,6 +139,7 @@ const high = { around: 48, above: 14 };
 
 export default {
   Body,
+  painted: white.colour,
   cradle,
   level: true,
   waterline: -DECK,

@@ -77,7 +77,38 @@ it('leaves the last vehicle where it is when everything is built', async () => {
   await user.click(button(last.words.launch));
   expect(screen.getByText(last.words.launched)).toBeVisible();
   unmount();
+  // From now on it is where they are painted.
   render(<Workshop />);
-  expect(screen.getByText(last.words.launched)).toBeVisible();
+  expect(screen.getByText(`${last.title}. Velg en farge.`)).toBeVisible();
   expect(screen.queryByRole('button', { name: /^Bygg/ })).toBeNull();
+});
+
+it('paints a launched vehicle, and puts on paint that is bought for free', async () => {
+  const user = userEvent.setup();
+  const parts = vehicles[0]!.parts.map(({ id }) => id);
+  progress.store.setState({ kroner: 500, vehicles: { tugboat: { parts, launched: true } } });
+  render(<Workshop />);
+  await user.click(button('Mal slepebåten'));
+  expect(screen.getByText('Fargen er blå.')).toBeVisible();
+
+  await user.click(button(/^Rød .* kr$/));
+  const text = screen.getAllByRole('definition').map(({ textContent }) => Number(/\d+/.exec(textContent)![0]));
+  const price = text.reduce((sum, n) => sum + n, 0);
+  // Some of it may be paid before, or it is change that is laid. What is missing says how much.
+  await user.click(button('Legg 1 kr'));
+  await user.click(button('Betal'));
+  for (let left = Number(/\d+/.exec(screen.getByText(/^Det mangler/).textContent)![0]); left > 0; left -= 1) await user.click(button('Legg 1 kr'));
+  await user.click(button('Betal'));
+  expect(screen.getAllByText(/Fargen er rød\.$/)[0]).toBeVisible();
+  const { kroner, vehicles: after } = progress.store.getState();
+  expect(kroner).toBe(500 - price);
+  expect(after.tugboat).toMatchObject({ parts, launched: true, paint: 'red', paints: ['red'] });
+
+  await user.click(button('Blå'));
+  expect(progress.store.getState().vehicles.tugboat!.paint).toBeUndefined();
+  await user.click(button('Rød'));
+  expect(progress.store.getState()).toMatchObject({ kroner, vehicles: { tugboat: { paint: 'red' } } });
+
+  await user.click(button('Bygg dronen'));
+  expect(screen.getByText('Bare skroget.')).toBeVisible();
 });

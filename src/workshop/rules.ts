@@ -48,6 +48,12 @@ export function pricedFor({ switches }: Pick<Progress, 'switches'>, vehicle?: Ve
   return openSkills({ ...emptyMemory(), opened: vehicle?.pricedFor ?? before?.pricedFor ?? emptyMemory().opened }, switches);
 }
 
+/** What paint is priced from: the most that was open at any purchase, so that a price does not move while the player saves for it. */
+export function paintPricedFor({ switches, vehicles }: Pick<Progress, 'switches' | 'vehicles'>): SkillId[] {
+  const latest = Object.values(vehicles).reduce<Vehicle | undefined>((most, vehicle) => ((vehicle.pricedFor?.length ?? 0) > (most?.pricedFor?.length ?? 0) ? vehicle : most), undefined);
+  return pricedFor({ switches }, latest);
+}
+
 /** The largest number the player may meet. */
 export function mostFor(skills: readonly SkillId[]): Most {
   return Math.max(20, ...skills.map((id) => skillOf(id).max)) as Most;
@@ -97,16 +103,27 @@ const problemIn = (skills: readonly SkillId[], made: Offer['made']): Problem | n
   : made.kind === 'less' ? allowed(skills, 'minus', made.full, made.off)
   : null;
 
+type Sold = Pick<PartDefinition, 'id' | 'pieces'>;
+
 /** The price of a part. The same seed and skills always give the same. */
-export function makeOffer(part: Pick<PartDefinition, 'id' | 'pieces'>, skills: readonly SkillId[], seed: string, first = false): Offer {
-  const rng = createRng(`offer ${seed} ${part.id}`);
-  if (first) return { part: part.id, price: rng.int(...FIRST), made: { kind: 'whole' } };
+export function makeOffer(part: Sold, skills: readonly SkillId[], seed: string, first = false): Offer {
+  if (first) return { part: part.id, price: createRng(`offer ${seed} ${part.id}`).int(...FIRST), made: { kind: 'whole' } };
+  return offerIn(band(skills), part, skills, seed);
+}
+
+/** Paint costs as much as a dear part, and more. It is for the largest numbers the player has. */
+export function makePaintOffer(paint: Sold, skills: readonly SkillId[], seed: string): Offer {
   const [low, high] = band(skills);
+  return offerIn([Math.round((low + high) / 2), Math.min(mostFor(skills), Math.round(high * 1.4))], paint, skills, seed, true);
+}
+
+function offerIn([low, high]: readonly [number, number], part: Sold, skills: readonly SkillId[], seed: string, largest = false): Offer {
+  const rng = createRng(`offer ${seed} ${part.id}`);
   const several = part.pieces.counts.flatMap((count) => [2, 3, 4, 5, 6, 7, 8, 9, 10].map((each) => ({ kind: 'several', count, each }) as const))
-    .filter(({ count, each }) => count * each >= Math.min(low, 22) && count * each <= high && allowed(skills, 'times', count, each));
+    .filter(({ count, each }) => count * each >= (largest ? low : Math.min(low, 22)) && count * each <= high && allowed(skills, 'times', count, each));
 
   // As large as the money the player has learned to count.
-  const fulls = SKILLS_USED.filter((id) => skills.includes(id)).map((id) => skillOf(id).max);
+  const fulls = SKILLS_USED.filter((id) => skills.includes(id)).map((id) => skillOf(id).max).slice(largest ? -1 : 0);
   const kinds = rng.shuffle([...(several.length > 0 ? ['several', 'several'] : []), ...(fulls.length > 0 ? ['less', 'less'] : []), 'sum', 'whole']);
   if (kinds[0] === 'several') {
     const made = rng.pick(several);

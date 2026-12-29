@@ -22,7 +22,7 @@ interface Props {
   onOpen: (slug: string) => void;
   /** The vehicle on the slip, if one is left to build. */
   building: { vehicle: VehicleEntry; parts: readonly string[] } | null;
-  afloat: readonly { vehicle: VehicleEntry; parts: readonly string[]; berth: number }[];
+  afloat: readonly { vehicle: VehicleEntry; parts: readonly string[]; colour?: string; berth: number }[];
 }
 
 /** Lets a finger or the mouse pull the picture sideways. A phone does not show the whole harbour at once. */
@@ -91,12 +91,12 @@ function Floating({ children }: { children: ReactNode }) {
   return <group ref={group}>{children}</group>;
 }
 
-function Afloat({ vehicle, parts, berth }: Props['afloat'][number]) {
+function Afloat({ vehicle, parts, colour, berth }: Props['afloat'][number]) {
   const model = useVehicle(vehicle);
   return (
     <InPose {...moored(berth, model.waterline)}>
       <Floating>
-        <VehicleBody model={model} parts={parts} far />
+        <VehicleBody model={model} parts={parts} colour={colour} far />
       </Floating>
     </InPose>
   );
