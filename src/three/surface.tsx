@@ -97,7 +97,13 @@ worn = mix(worn, 0.5, tide);
 float relief = (fine.r * 0.007 + fine.b * 0.003 + middle.r * 0.006 - joint * 0.008 * step(thin, 0.0451)) * (1.0 - puddle);
 `;
 
-function dress(material: MeshStandardMaterial, colour: string, defines: Record<string, string>, uniforms: Record<string, { value: unknown }>, ownFinish: boolean): void {
+/** What a game adds to the surface, such as light through water. Two with the same key must do the same. */
+export interface Extra {
+  key: string;
+  apply: (shader: WebGLProgramParametersWithUniforms) => void;
+}
+
+function dress(material: MeshStandardMaterial, colour: string, defines: Record<string, string>, uniforms: Record<string, { value: unknown }>, ownFinish: boolean, extra?: Extra): void {
   material.defines = { ...material.defines, ...defines };
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms) => {
     Object.assign(shader.uniforms, uniforms);
@@ -108,15 +114,16 @@ function dress(material: MeshStandardMaterial, colour: string, defines: Record<s
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = worn;')
       .replace('#include <metalnessmap_fragment>', ownFinish ? 'float metalnessFactor = vFinish.y * (1.0 - rust);' : 'float metalnessFactor = 0.0;')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = bumped(normal, -vViewPosition, relief);');
+    extra?.apply(shader);
   };
-  material.customProgramCacheKey = () => (ownFinish ? 'worn' : 'cast');
+  material.customProgramCacheKey = () => (ownFinish ? 'worn' : 'cast') + (extra?.key ?? '');
 }
 
 /** The material for geometry from `Solid`: paint, steel, rubber, glass and timber in one. */
-export function Surface({ scale = 1, ...rest }: { scale?: number } & MeshStandardMaterialParameters) {
+export function Surface({ scale = 1, extra, ...rest }: { scale?: number; /** From outside the component. */ extra?: Extra } & MeshStandardMaterialParameters) {
   const material = useMemo(() => {
     const made = new MeshStandardMaterial({ vertexColors: true, ...rest });
-    dress(made, WORN, { OWN_FINISH: '' }, { uNoise: { value: noiseTexture() }, uWet: { value: look.wet }, uScale: { value: scale } }, true);
+    dress(made, WORN, { OWN_FINISH: '' }, { uNoise: { value: noiseTexture() }, uWet: { value: look.wet }, uScale: { value: scale } }, true, extra);
     return made;
     // Made once per use: its settings do not change while it is shown.
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -5,15 +5,15 @@ import type { Group } from 'three';
 import { FitCamera, Glow, Hills, Model, paint, Quay, Shade, Sign, Stage, Water } from '../../three';
 import type { Lamp, Point } from '../../three';
 import { useReducedMotion } from '../../ui';
-import { AXLES, charger, ground, placeOf, rover, STEP, station, TILE, track, WHEEL, wheels } from './models';
+import { AXLES, charger, ground, LAMP, placeOf, rover, SIGN, STEP, station, TILE, track, WHEEL, wheels } from './models';
 import type { Yard } from './rules';
 import { effectText, show } from './words';
 import styles from './Play.module.css';
 
 const TOP = 2;
 /** Amber while it waits, and green with a lit screen when the battery is right. */
-const WAITS: Lamp[] = [{ at: [0.6, 3.75, -1], colour: '#8a5a20' }];
-const CHARGES: Lamp[] = [{ at: [0.6, 3.75, -1], colour: '#8dffb0' }, { at: [-0.35, 1.55, -0.72], colour: '#5fe08a' }];
+const WAITS: Lamp[] = [{ at: LAMP, colour: '#c07a24' }];
+const CHARGES: Lamp[] = [{ at: LAMP, colour: '#8dffb0' }, { at: [-0.35, 1.55, -0.72], colour: '#5fe08a' }];
 /** The rover needs a moment to stop before the cable is put in. */
 const STOPS_MS = 650;
 const plugged = () => charger(true);
@@ -50,7 +50,7 @@ function Station({ goal, size, solved }: { goal: number; size: number; solved: b
       <Model make={station} />
       <Model make={connected ? plugged : loose} />
       <Glow key={String(connected)} lamps={connected ? CHARGES : WAITS} size={connected ? 2.4 : 1.2} />
-      <Sign text={String(goal)} height={0.95 * size} position={[0.6, 3.1, -0.93]} rotation-x={-0.35} colour={connected ? paint.black : '#ffffff'} background={connected ? '#8dffb0' : '#1d6343'} />
+      <Sign text={String(goal)} height={0.95 * size} position={[...SIGN.at]} rotation-x={SIGN.lean} colour={connected ? paint.black : '#ffffff'} background={connected ? '#8dffb0' : '#1d6343'} />
     </>
   );
 }
