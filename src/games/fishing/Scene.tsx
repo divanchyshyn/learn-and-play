@@ -235,7 +235,7 @@ function World({ order, trip, caught, outcome, onFish }: Omit<Props, 'label'>) {
         <Sunk make={lost} extra={SUNK} shadow />
         <Drifting />
         {!calm && <Visitors />}
-        <Gulls still={calm} />
+        {!calm && <Gulls />}
         <mesh layers-mask={BELOW} geometry={crest} position={[0, 0, FRONT + 0.03]} material={near} renderOrder={2} />
         <Particles ref={spray} />
         <Boat key={trip} order={order} caught={caught} outcome={outcome} moored={moored} />

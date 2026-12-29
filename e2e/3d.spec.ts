@@ -79,3 +79,12 @@ test('marks a small square first, and chooses it with one more press', async ({ 
   await expect(page.getByText(new RegExp(`^${square} er \\d+ for (lite|mye)|= ${square}\\.`))).toBeVisible({ timeout: 30_000 });
   expect(problems).toEqual([]);
 });
+
+test('draws the sea for those who ask for reduced motion', async ({ page }) => {
+  const problems = watch(page, demo);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(demo);
+  await page.getByRole('link', { name: 'Tallfiske' }).click();
+  await expect(page.locator('canvas')).toHaveCSS('opacity', '1', { timeout: 60_000 });
+  expect(problems).toEqual([]);
+});
