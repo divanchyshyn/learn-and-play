@@ -109,6 +109,8 @@ export function Stage({ label, children, fallback, still = false, shadowReach, o
         camera={{ fov: 35, near: 0.1, far: 1500 }}
         gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: look.toneMapping, toneMappingExposure: look.exposure }}
         onCreated={watch}
+        // Before the first picture nothing has its place yet, so a press would land on the wrong thing.
+        style={{ pointerEvents: shown ? 'auto' : 'none' }}
       >
         <Quality value={step}>
           <Sky />
