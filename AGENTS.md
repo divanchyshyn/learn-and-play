@@ -21,9 +21,13 @@ and pull requests.
 ## How we work
 
 - Use a short-lived branch. One pull request has one outcome.
-- A session that writes code opens a pull request and never merges its own work.
-- The coordinating session merges it after its own check, when all required
-  checks are green, and never by bypassing a rule.
+- A session that writes code opens a pull request. It never merges its own work
+  on its own initiative.
+- A session that starts other sessions coordinates them. It reads each of their
+  pull requests and merges it.
+- A session that no other session started asks the user before it merges its own
+  work, as soon as the checks are green. The user's yes is enough.
+- Merge only when all required checks are green, and never by bypassing a rule.
 - The user starts and approves every release. Never start a deploy.
 - Merging is not releasing. A release is started by hand (see `README.md`).
 - Say what was checked and what was not.
