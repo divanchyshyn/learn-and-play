@@ -58,7 +58,7 @@ describe.each(stages)('with %s open', (_, skills) => {
 });
 
 it.each(stages)('sells paint with the larger numbers of %s', (_, skills) => {
-  const paint = { id: 'red', pieces: { name: 'spann', counts: [4, 5, 6, 7, 8, 9, 10] } };
+  const paint = { id: 'red', pieces: { name: { nb: 'spann', en: 'tins' }, counts: [4, 5, 6, 7, 8, 9, 10] } };
   const prices = { paint: 0, part: 0 };
   for (let seed = 0; seed < SEEDS; seed += 1) {
     const offer = makePaintOffer(paint, skills, String(seed));

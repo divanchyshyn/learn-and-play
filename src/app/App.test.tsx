@@ -21,8 +21,8 @@ function Fake({ level, chooseProblems, solveTask, finishLevel, leave }: GameProp
   );
 }
 
-const fake = { title: 'Brua', goal: 'Bygg brua.', order: 1, skills: ['plus20'], levels: 2, load: () => Promise.resolve({ default: Fake }) } as const;
-const broken = { ...fake, title: 'Ødelagt', order: 2, load: () => Promise.reject(new Error('gone')) };
+const fake = { title: { nb: 'Brua', en: 'Bridge' }, goal: { nb: 'Bygg brua.', en: 'Build the bridge.' }, order: 1, skills: ['plus20'], levels: 2, load: () => Promise.resolve({ default: Fake }) } as const;
+const broken = { ...fake, title: { nb: 'Ødelagt', en: 'Broken' }, order: 2, load: () => Promise.reject(new Error('gone')) };
 const games = collectGames({ './broken/game.ts': { default: broken }, './bridge/game.ts': { default: fake } });
 
 it('opens a game, pays, moves up to the last level and goes back', async () => {

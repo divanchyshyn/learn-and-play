@@ -2,12 +2,13 @@ import { useFrame, useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Group } from 'three';
+import { useWords } from '../../language/useLanguage';
 import { FitCamera, Glow, Hills, Model, paint, Quay, Shade, Sign, Stage, Water } from '../../three';
 import type { Lamp, Point } from '../../three';
 import { useReducedMotion } from '../../ui';
 import { AXLES, charger, ground, LAMP, placeOf, rover, SIGN, STEP, station, TILE, track, WHEEL, wheels } from './models';
 import type { Yard } from './rules';
-import { effectText, show } from './words';
+import { effectText, WORDS } from './words';
 import styles from './Play.module.css';
 
 const TOP = 2;
@@ -85,6 +86,7 @@ function Rover({ yard, at, charge, size }: { yard: Yard; at: number; charge: num
     for (const axle of axles.current!.children) axle.rotation.z -= move / WHEEL;
     invalidate();
   });
+  const { show } = useWords(WORDS);
   return (
     <group ref={place}>
       <group ref={body}>
@@ -154,6 +156,7 @@ function World({ yard, path, step, charge, solved, onTile }: Omit<Props, 'label'
 
 /** The yard as text, for devices without 3D. */
 function Map({ yard, path, step, charge }: Omit<Props, 'label' | 'onTile' | 'solved'>) {
+  const { show } = useWords(WORDS);
   return (
     <div className={styles.map} style={{ gridTemplateColumns: `repeat(${yard.wide}, 1fr)` }}>
       {yard.tiles.map((tile, i) => (

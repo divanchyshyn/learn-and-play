@@ -1,5 +1,6 @@
 import { createStore } from 'zustand/vanilla';
 import { chooseProblems, createRng, isSkillId, remember } from '../maths';
+import type { Language } from '../language';
 import type { Problem, SkillId, Solved } from '../maths';
 import { payFor } from './pay';
 import { newProgress, readProgress, writeProgress } from './saved';
@@ -156,15 +157,19 @@ export function createProgress(storage: SaveStorage | null) {
       store.setState({ sound });
     },
 
+    setLanguage(language: Language): void {
+      store.setState({ language });
+    },
+
     /** The text of a file for another device. */
     exportFile: (): string => writeProgress(get()),
 
-    /** Replaces all progress with a file, or changes nothing when the file is not whole. */
+    /** Replaces all progress with a file, but for the language of this device, or changes nothing when the file is not whole. */
     importFile(text: string): { ok: true } | { ok: false; reason: Extract<Reading, { ok: false }>['reason'] } {
       const reading = readProgress(text);
       if (!reading.ok) return { ok: false, reason: reading.reason };
       if (!reading.whole) return { ok: false, reason: 'damaged' };
-      store.setState(reading.progress, true);
+      store.setState({ ...reading.progress, language: get().language }, true);
       return { ok: true };
     },
 

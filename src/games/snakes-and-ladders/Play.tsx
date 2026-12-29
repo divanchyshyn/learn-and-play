@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import type { GameProps } from '../contract';
+import { useWords } from '../../language/useLanguage';
 import { createRng } from '../../maths';
 import { hasWebGL } from '../../three';
 import { Button, Keypad, noise, play, PlayArea, ReadAloud, tone, useReducedMotion } from '../../ui';
@@ -8,7 +9,7 @@ import { canMultiply, landsAt, makeBoard, openNumbers, opponentUse, problemsIn, 
 import type { Use } from './rules';
 import { Scene } from './Scene';
 import type { Move } from './Scene';
-import { ask, marks, missed, NAMES, spoken, told, won } from './words';
+import { WORDS } from './words';
 import type { Player } from './words';
 import styles from './Play.module.css';
 
@@ -18,6 +19,7 @@ const THINKS = 1100;
 
 /** Two crawlers race up the side of a ship. Choose how the dice are used, and press the square they lead to. */
 export default function Play({ level, chooseProblems, solveTask, finishLevel, newSeed }: GameProps) {
+  const t = useWords(WORDS);
   const flat = !hasWebGL();
   const calm = useReducedMotion() || flat;
   const deal = () => {
@@ -62,7 +64,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     const link = board.links.find((candidate) => candidate.from === end);
     const made = { id: turn + 1, who, way: taken, link };
     setMove(made);
-    setLast(told(who, taken, link));
+    setLast(t.told(who, taken, link));
     tone({ frequency: 90, to: 130, duration: Math.max(0.2, seconds(taken, link) - 0.3), shape: 'sawtooth', volume: 0.035 });
     if (link) noise({ frequency: link.to > end ? 1400 : 500, delay: calm ? 0 : seconds(taken, link) - 1.2, duration: 0.8, volume: 0.12 });
   };
@@ -170,17 +172,17 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     clear();
   };
 
-  const question = two === null ? `Først til ${board.size} vinner.`
-    : winner !== null ? won(winner, two)
+  const question = two === null ? t.first(board.size)
+    : winner !== null ? t.won(winner, two)
     // What the last move was says enough while it is made.
     : move ? ''
-    : machine ? `Blå kaster ${dice.join(' og ')}.`
-    : pressed && typed !== null ? marks(typed)
-    : wrong !== null && way ? missed(wrong, way)
-    : chosen && !way ? 'Da havner du utenfor brettet. Velg noe annet.'
-    : ask(who, two, way);
+    : machine ? t.computer(dice)
+    : pressed && typed !== null ? t.marks(typed)
+    : wrong !== null && way ? t.missed(wrong, way)
+    : chosen && !way ? t.outside
+    : t.ask(who, two, way);
 
-  const sign = (which: 'first' | 'second', mark: '+' | '−' | '×', name: string) => {
+  const sign = (which: 'first' | 'second', mark: '+' | '−' | '×', eyes: number) => {
     const on = use[which] === mark;
     const flip = (): Use => {
       if (on) return { ...use, [which]: '' };
@@ -189,7 +191,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
       return { ...use, [which]: mark };
     };
     return (
-      <Button key={mark} look={on ? 'primary' : 'plain'} aria-label={name} aria-pressed={on} disabled={!mine} onClick={() => {
+      <Button key={mark} look={on ? 'primary' : 'plain'} aria-label={`${t.sign[mark]} ${eyes}`} aria-pressed={on} disabled={!mine} onClick={() => {
         const flipped = flip();
         choose(flipped.second === '×' && flipped.first === '' ? { ...flipped, second: '' } : flipped);
       }}>
@@ -199,44 +201,44 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
   };
 
   return (
-    <PlayArea foot={`Nivå ${level}${two ? `, ${NAMES[who].toLowerCase()} sin tur` : ''}`} scene={<Scene board={board} at={at} who={who} move={move} shown={shows ? way : null} marked={pressed ? typed : null} onSquare={touch} label={`Et brett med ${board.size} ruter på siden av et skip. Gul står på ${at[0]}, blå på ${at[1]}.`} />}>
+    <PlayArea foot={t.level(level, two ? who : null)} scene={<Scene board={board} at={at} who={who} move={move} shown={shows ? way : null} marked={pressed ? typed : null} onSquare={touch} label={t.scene(board.size, at)} />}>
       <div className={styles.line}>
         <p>
           {last && <span className={styles.last}>{last}</span>}{last && question && <br />}
           <span role="status">{question}</span>
         </p>
-        <ReadAloud text={spoken(`${last} ${question}`)} />
+        <ReadAloud text={t.spoken(`${last} ${question}`)} />
       </div>
       {two === null ? (
         <div className={styles.actions}>
-          <Button look="primary" onClick={() => start(false)}>Mot maskinen</Button>
-          <Button onClick={() => start(true)}>To spillere</Button>
+          <Button look="primary" onClick={() => start(false)}>{t.against}</Button>
+          <Button onClick={() => start(true)}>{t.players}</Button>
         </div>
       ) : winner !== null ? (
-        <Button look="primary" onClick={next} autoFocus>Neste</Button>
+        <Button look="primary" onClick={next} autoFocus>{t.next}</Button>
       ) : (
         <>
           <div className={styles.dice} data-player={who}>
-            <div className={styles.die} role="group" aria-label={`Terning ${dice[0]}`}>
+            <div className={styles.die} role="group" aria-label={t.die(dice[0])}>
               <span key={turn} className={styles.face}>{dice[0]}</span>
-              {sign('first', '+', `Pluss ${dice[0]}`)}
-              {sign('first', '−', `Minus ${dice[0]}`)}
+              {sign('first', '+', dice[0])}
+              {sign('first', '−', dice[0])}
             </div>
-            <div className={styles.die} role="group" aria-label={`Terning ${dice[1]}`}>
+            <div className={styles.die} role="group" aria-label={t.die(dice[1])}>
               <span key={turn} className={styles.face}>{dice[1]}</span>
-              {sign('second', '+', `Pluss ${dice[1]}`)}
-              {sign('second', '−', `Minus ${dice[1]}`)}
-              {canMultiply(board, dice) && sign('second', '×', `Ganger ${dice[1]}`)}
+              {sign('second', '+', dice[1])}
+              {sign('second', '−', dice[1])}
+              {canMultiply(board, dice) && sign('second', '×', dice[1])}
             </div>
           </div>
-          <output className={styles.sum} aria-label="Regnestykke">{way ? `${way.text} = ${move ? move.way.stops.at(-1) : typed ?? '?'}` : from}</output>
+          <output className={styles.sum} aria-label={t.sum}>{way ? `${way.text} = ${move ? move.way.stops.at(-1) : typed ?? '?'}` : from}</output>
           {flat && !machine && <Keypad value={typed} onChange={setTyped} onSubmit={press} maxDigits={3} showValue={false} disabled={!way} />}
           <div className={styles.actions}>
             <Button disabled={!mine || !way || shows} onClick={() => {
               setShows(true);
               setHelped(true);
             }}>
-              Hjelp
+              {t.help}
             </Button>
           </div>
         </>

@@ -211,6 +211,21 @@ describe('moving to another device', () => {
     expect(to.store.getState()).toEqual(from.store.getState());
   });
 
+  it('keeps the language of this device, and follows the device until one is chosen', () => {
+    const from = played();
+    from.setLanguage('nb');
+    const to = createProgress(memoryStorage());
+    expect(to.store.getState().language).toBeNull();
+    to.setLanguage('en');
+    to.importFile(from.exportFile());
+    expect(to.store.getState()).toMatchObject({ kroner: from.store.getState().kroner, language: 'en' });
+  });
+
+  it.each([[undefined, null], ['en', 'en'], ['de', null]])('reads a save with the language %s', (language, read) => {
+    const text = JSON.stringify({ app: 'learn-and-play', version: 1, progress: { kroner: 5, language } });
+    expect(readProgress(text)).toMatchObject({ ok: true, whole: true, progress: { kroner: 5, language: read } });
+  });
+
   it.each([
     ['damaged', 'hello'],
     ['not-ours', '[]'],

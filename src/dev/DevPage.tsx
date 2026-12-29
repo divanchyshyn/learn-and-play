@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from '../app/router';
+import { useLanguage } from '../language/useLanguage';
 import { createRng, isSkillId, makeProblem, openSkills, problemSpeech, problemText, skillOf, skillProgress, SKILLS } from '../maths';
 import type { SkillId } from '../maths';
 import { progress, useProgress } from '../progress';
@@ -20,6 +21,7 @@ function Part({ name, wide, children }: { name: string; wide?: boolean; children
 }
 
 function Maths() {
+  const language = useLanguage();
   const [skill, setSkill] = useState<SkillId>('table7');
   const [seed, setSeed] = useState(1);
   const problem = makeProblem(skill, createRng(seed));
@@ -27,10 +29,10 @@ function Maths() {
     <>
       <div className={styles.row}>
         <select aria-label="Skill" value={skill} onChange={(event) => isSkillId(event.target.value) && setSkill(event.target.value)}>
-          {SKILLS.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+          {SKILLS.map(({ id, name }) => <option key={id} value={id}>{name[language]}</option>)}
         </select>
         <Button onClick={() => setSeed(seed + 1)}>Next seed</Button>
-        <ReadAloud text={problemSpeech(problem)} />
+        <ReadAloud text={problemSpeech(problem, language)} />
       </div>
       <p>{problemText(problem)} ({problem.fact})</p>
       <MathsHint problem={problem} />
@@ -39,6 +41,7 @@ function Maths() {
 }
 
 function Player() {
+  const language = useLanguage();
   const now = useProgress((p) => p);
   const open = openSkills(now.memory, now.switches);
   const solve = (count: number) => {
@@ -57,7 +60,7 @@ function Player() {
         {now.memory.solved} solved. Open:{' '}
         {open.map((id) => {
           const { known, needed } = skillProgress(now.memory, id);
-          return `${skillOf(id).name} ${Math.min(known, needed)}/${needed}`;
+          return `${skillOf(id).name[language]} ${Math.min(known, needed)}/${needed}`;
         }).join(', ')}
       </p>
     </>

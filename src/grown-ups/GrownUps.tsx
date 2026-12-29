@@ -2,25 +2,23 @@ import { useId, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { Link } from '../app/router';
 import { useTitle } from '../app/useTitle';
+import { WORDS as APP } from '../app/words';
+import type { Language } from '../language';
+import { useLanguage, useWords } from '../language/useLanguage';
 import { progress, readProgress, useProgress } from '../progress';
 import type { Progress } from '../progress';
 import { Button, buttonClass, Dialog } from '../ui';
 import { vehicles } from '../vehicles/registry';
 import { topicsOf } from './topics';
 import type { Choice, TopicView } from './topics';
+import { WORDS } from './words';
 import styles from './GrownUps.module.css';
 
 const CHOICES = [
-  { choice: 'auto', label: 'Automatisk', on: null },
-  { choice: 'on', label: 'På', on: true },
-  { choice: 'off', label: 'Av', on: false },
-] as const satisfies readonly { choice: Choice; label: string; on: boolean | null }[];
-
-const PROBLEMS = {
-  damaged: 'Fila er skadet og kan ikke brukes. Ingenting er endret.',
-  'not-ours': 'Dette er ikke en fil fra Lek og lær. Ingenting er endret.',
-  'too-new': 'Fila er fra en nyere utgave. Last siden på nytt, og prøv igjen. Ingenting er endret.',
-} as const;
+  { choice: 'auto', on: null },
+  { choice: 'on', on: true },
+  { choice: 'off', on: false },
+] as const satisfies readonly { choice: Choice; on: boolean | null }[];
 
 const Bar = ({ share }: { share: number }) => (
   <span className={styles.bar} aria-hidden="true"><span style={{ width: `${Math.round(share * 100)}%` }} /></span>
@@ -28,6 +26,7 @@ const Bar = ({ share }: { share: number }) => (
 
 function Topic({ topic: { title, choice, status, share, skills } }: { topic: TopicView }) {
   const name = useId();
+  const t = useWords(WORDS);
   return (
     <li className={styles.topic}>
       <fieldset className={styles.head}>
@@ -42,21 +41,21 @@ function Topic({ topic: { title, choice, status, share, skills } }: { topic: Top
                 checked={choice === option.choice}
                 onChange={() => progress.switchSkills(skills.map(({ id }) => id), option.on)}
               />
-              <span>{option.label}</span>
+              <span>{t[option.choice]}</span>
             </label>
           ))}
         </div>
       </fieldset>
       <Bar share={share} />
       <details className={styles.details}>
-        <summary>Se hva som sitter</summary>
+        <summary>{t.seeWhat}</summary>
         <ul className={styles.skills}>
           {skills.map((skill) => (
             <li key={skill.id} data-open={skill.open}>
               <span>{skill.name}</span>
               <span className={styles.status}>{skill.status}</span>
               <Bar share={skill.share} />
-              {skill.difficult.length > 0 && <span className={styles.difficult}>Vanskelig nå, for eksempel: {skill.difficult.join(', ')}</span>}
+              {skill.difficult.length > 0 && <span className={styles.difficult}>{t.difficult(skill.difficult)}</span>}
             </li>
           ))}
         </ul>
@@ -66,24 +65,26 @@ function Topic({ topic: { title, choice, status, share, skills } }: { topic: Top
 }
 
 /** What there is in a save, in one line. */
-function inWords({ kroner, memory, vehicles: built }: Progress): string {
-  const names = vehicles.filter(({ slug }) => built[slug]?.launched).map(({ title }) => title.toLowerCase());
-  return `${kroner} kr, ${memory.solved} løste regnestykker${names.length > 0 ? ` og ferdig ${new Intl.ListFormat('nb').format(names)}` : ''}`;
+function inWords({ kroner, memory, vehicles: built }: Progress, language: Language): string {
+  const finished = vehicles.filter(({ slug }) => built[slug]?.launched).map(({ title }) => title[language]);
+  return WORDS[language].save(kroner, memory.solved, finished);
 }
 
 const today = (): string => new Date().toLocaleDateString('sv');
 
-function download(): void {
+function download(name: string): void {
   const address = URL.createObjectURL(new Blob([progress.exportFile()], { type: 'application/json' }));
   const link = document.createElement('a');
   link.href = address;
-  link.download = `lek-og-laer-${today()}.json`;
+  link.download = `${name}-${today()}.json`;
   link.click();
   // Some browsers read it a little after the press.
   window.setTimeout(() => URL.revokeObjectURL(address), 60_000);
 }
 
 function Saving() {
+  const language = useLanguage();
+  const t = useWords(WORDS);
   const input = useRef<HTMLInputElement>(null);
   const now = useProgress((all) => all);
   const [message, setMessage] = useState('');
@@ -99,39 +100,36 @@ function Saving() {
     if (reading.ok && reading.whole) {
       setMessage('');
       setFile({ text, progress: reading.progress });
-    } else setMessage(PROBLEMS[reading.ok ? 'damaged' : reading.reason]);
+    } else setMessage(t.problems[reading.ok ? 'damaged' : reading.reason]);
   };
 
   return (
     <section className={styles.section}>
-      <h2>Lagring</h2>
-      <p>
-        Alt lagres av seg selv, men bare i denne nettleseren. Sletter du nettleserdata, blir det borte. Lagre til en fil for å
-        ta vare på det, eller for å flytte det til en annen enhet.
-      </p>
-      <p>Her og nå: {inWords(now)}.</p>
+      <h2>{t.saving}</h2>
+      <p>{t.savingText}</p>
+      <p>{t.now(inWords(now, language))}</p>
       <div className={styles.buttons}>
-        <Button look="primary" onClick={() => { download(); setMessage('Fila er laget. Se blant nedlastede filer.'); }}>Lagre til fil</Button>
-        <Button onClick={() => input.current?.click()}>Hent fra fil</Button>
-        <input ref={input} type="file" accept=".json,application/json" hidden aria-label="Fil å hente" onChange={(event) => void choose(event)} />
+        <Button look="primary" onClick={() => { download(t.file); setMessage(t.made); }}>{t.toFile}</Button>
+        <Button onClick={() => input.current?.click()}>{t.fromFile}</Button>
+        <input ref={input} type="file" accept=".json,application/json" hidden aria-label={t.fileToFetch} onChange={(event) => void choose(event)} />
       </div>
       <p role="status">{message}</p>
       {file && (
-        <Dialog title="Hente fra fila?" onClose={() => setFile(null)}>
-          <p>I fila: {inWords(file.progress)}.</p>
-          <p>Den tar plassen til det som er her nå: {inWords(now)}.</p>
+        <Dialog title={t.ask} onClose={() => setFile(null)}>
+          <p>{t.inFile(inWords(file.progress, language))}</p>
+          <p>{t.replaces(inWords(now, language))}</p>
           <div className={styles.buttons}>
             <Button
               look="primary"
               onClick={() => {
                 const done = progress.importFile(file.text);
-                setMessage(done.ok ? 'Alt er hentet fra fila.' : PROBLEMS[done.reason]);
+                setMessage(done.ok ? t.fetched : t.problems[done.reason]);
                 setFile(null);
               }}
             >
-              Hent fra fila
+              {t.fetch}
             </Button>
-            <Button onClick={() => setFile(null)}>Avbryt</Button>
+            <Button onClick={() => setFile(null)}>{t.cancel}</Button>
           </div>
         </Dialog>
       )}
@@ -141,33 +139,30 @@ function Saving() {
 
 /** For voksne: what is practised, what sticks, and keeping it safe. */
 export default function GrownUps() {
-  useTitle('For voksne');
+  const language = useLanguage();
+  const t = useWords(WORDS);
+  const { toBase } = useWords(APP);
+  useTitle(t.title);
   const memory = useProgress((p) => p.memory);
   const switches = useProgress((p) => p.switches);
-  const topics = topicsOf(memory, switches);
+  const topics = topicsOf(memory, switches, language);
   return (
     <div className={styles.page}>
-      <h1>For voksne</h1>
+      <h1>{t.title}</h1>
       <section className={styles.section}>
-        <h2>Hva som øves</h2>
-        <p>
-          På «Automatisk» åpner et tema når det som kommer før, sitter. Velg «På» for å åpne det nå, eller «Av» for å la det
-          være. Spillene blander det som er vanskelig, nytt og lett.
-        </p>
-        {topics.every(({ choice }) => choice === 'off') && <p role="status">Alt er av. Da gir hvert spill de letteste oppgavene det har.</p>}
+        <h2>{t.practised}</h2>
+        <p>{t.practisedText}</p>
+        {topics.every(({ choice }) => choice === 'off') && <p role="status">{t.allOff}</p>}
         <ul className={styles.topics}>
           {topics.map((topic) => <Topic key={topic.id} topic={topic} />)}
         </ul>
       </section>
       <Saving />
       <section className={styles.section}>
-        <h2>På hjemskjermen og uten nett</h2>
-        <p>Når siden har vært åpnet én gang, virker den også uten nett. Nye utgaver kommer av seg selv, og alt som er gjort, blir værende.</p>
-        <p>iPhone og iPad: Trykk på Del i Safari, og velg «Legg til på Hjem-skjerm».</p>
-        <p>Android: Åpne menyen i Chrome, og velg «Legg til på startsiden» eller «Installer app».</p>
-        <p>På iPhone og iPad begynner appen på hjemskjermen på nytt. Lagre til fil i Safari først, og hent fila i appen.</p>
+        <h2>{t.home}</h2>
+        {t.homeText.map((line) => <p key={line}>{line}</p>)}
       </section>
-      <Link to={{ page: 'home' }} className={buttonClass()}>Til basen</Link>
+      <Link to={{ page: 'home' }} className={buttonClass()}>{toBase}</Link>
     </div>
   );
 }

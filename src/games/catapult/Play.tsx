@@ -1,17 +1,19 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import type { GameProps } from '../contract';
+import { useWords } from '../../language/useLanguage';
 import { hasWebGL } from '../../three';
 import { Button, Keypad, MathsHint, noise, play, PlayArea, ReadAloud, tone, useReducedMotion } from '../../ui';
 import { LANDS, SWING } from './motion';
 import { land, levers, SHOTS_PER_LEVEL, shotsFor } from './rules';
 import { Scene } from './Scene';
 import type { Fired } from './Scene';
-import { result, spoken, task } from './words';
+import { WORDS } from './words';
 import { Winch } from './Winch';
 import styles from './Play.module.css';
 
 /** Set the winch so that the shot lands on the raft. */
 export default function Play({ level, chooseProblems, solveTask, finishLevel }: GameProps) {
+  const t = useWords(WORDS);
   const calm = useReducedMotion() || !hasWebGL();
   const [shots, setShots] = useState(() => shotsFor((count) => chooseProblems(count)));
   const [at, setAt] = useState(0);
@@ -76,31 +78,31 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel }: 
     setHint(false);
   };
 
-  const question = task(shot);
-  const says = landed ? result(shot, fired!) : question;
+  const question = t.task(shot);
+  const says = landed ? t.result(shot, fired!) : question;
   // Miss and task together, so that nothing has to be remembered.
   const both = landed && !hit;
 
   return (
     <PlayArea
-      foot={`Nivå ${level}, skudd ${at + 1} av ${SHOTS_PER_LEVEL}`}
-      scene={<Scene shot={shot} count={Math.min(6, 4 + 2 * Math.floor(level / 3))} winding={typed ?? 0} fired={fired} landing={landed} label={`Katapulten på kaia. ${question}`} />}
+      foot={t.level(level, at + 1, SHOTS_PER_LEVEL)}
+      scene={<Scene shot={shot} count={Math.min(6, 4 + 2 * Math.floor(level / 3))} winding={typed ?? 0} fired={fired} landing={landed} label={t.scene(question)} />}
     >
       <div className={styles.line}>
         <p>
           <span role="status">{says}</span>
           {both && <><br />{question}</>}
         </p>
-        <ReadAloud text={spoken(both ? `${says} ${question}` : says)} />
+        <ReadAloud text={t.spoken(both ? `${says} ${question}` : says)} />
       </div>
       {hint && !hit && <MathsHint problem={shot.problem} />}
       {hit ? (
-        <Button look="primary" onClick={next} autoFocus>Neste</Button>
+        <Button look="primary" onClick={next} autoFocus>{t.next}</Button>
       ) : (
         <>
           {steps
             ? <Winch value={typed ?? 0} levers={steps} onChange={set} onFire={() => fire(typed ?? 0)} disabled={flying} />
-            : <Keypad value={typed} onChange={set} onSubmit={fire} maxDigits={2} unit={shot.kind === 'turns' ? 'runder' : 'm'} submitLabel="Skyt" disabled={flying} />}
+            : <Keypad value={typed} onChange={set} onSubmit={fire} maxDigits={2} unit={shot.kind === 'turns' ? t.turns : 'm'} submitLabel={t.fire} disabled={flying} />}
           {!hint && (
             <Button
               onClick={() => {
@@ -108,7 +110,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel }: 
                 setHelped(true);
               }}
             >
-              Hjelp
+              {t.help}
             </Button>
           )}
         </>

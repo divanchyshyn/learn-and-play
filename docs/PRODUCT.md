@@ -22,6 +22,16 @@ A launched vehicle can be painted in five other colours. Paint costs a little mo
 than a part, about three minutes of play, and is there to be earned after the last
 vehicle too. A colour that is bought can be put on again for free.
 
+## Two languages
+
+The app is in Norwegian Bokmål and English: text, signs, reading aloud, and what
+a screen reader says. The first visit follows the device: Norwegian for a
+Norwegian one, English for any other. The button `EN` or `NO` at the base
+changes it, and the choice is remembered on that device. It is only there, so
+that the words never change in the middle of a game. Kroner are kroner in both,
+and division is written `56 : 7` in both. The name of the app on the home screen
+is always Norwegian, because the site has one manifest.
+
 ## Rules for every game
 
 1. **The maths is the move**, never a quiz that blocks the game.

@@ -2,6 +2,8 @@ import { lazy, Suspense, useMemo, useState } from 'react';
 import { Link } from '../app/router';
 import { newSeed } from '../app/seed';
 import { useTitle } from '../app/useTitle';
+import { WORDS as APP } from '../app/words';
+import { useLanguage, useWords } from '../language/useLanguage';
 import { progress, useProgress } from '../progress';
 import { hasWebGL } from '../three/support';
 import { Button, buttonClass, play, PlayArea, ReadAloud } from '../ui';
@@ -13,6 +15,7 @@ import { Pay } from './Pay';
 import { makeBill, priceText, pricedFor, shelfOf } from './rules';
 import type { Bill } from './rules';
 import type { Step } from './WorkshopScene';
+import { WORDS } from './words';
 import styles from './Workshop.module.css';
 
 const WorkshopScene = lazy(() => import('./WorkshopScene'));
@@ -28,7 +31,10 @@ function Line({ text }: { text: string }) {
 
 /** Verkstedet: choose a part, pay for it, and see it mounted. */
 export default function Workshop({ vehicles = allVehicles }: { vehicles?: readonly VehicleEntry[] }) {
-  useTitle('Verkstedet');
+  const language = useLanguage();
+  const t = useWords(WORDS);
+  const { toBase, workshop } = useWords(APP);
+  useTitle(workshop);
   const state = useProgress((p) => p);
   const [chosen, setChosen] = useState<string | null>(null);
   const [bill, setBill] = useState<Bill | null>(null);
@@ -106,28 +112,28 @@ export default function Workshop({ vehicles = allVehicles }: { vehicles?: readon
     if (step === 'afloat') {
       return (
         <>
-          <Line text={vehicle.words.launched} />
-          <Link to={{ page: 'home' }} className={buttonClass('primary')}>Til basen</Link>
-          {more ? <Button onClick={build}>Bygg {more.title.toLowerCase()}</Button> : <Button onClick={() => paint(vehicle.slug)}>Velg maling</Button>}
+          <Line text={vehicle.words.launched[language]} />
+          <Link to={{ page: 'home' }} className={buttonClass('primary')}>{toBase}</Link>
+          {more ? <Button onClick={build}>{t.build(more.title[language])}</Button> : <Button onClick={() => paint(vehicle.slug)}>{t.choosePaint}</Button>}
         </>
       );
     }
-    if (step === 'launching') return <Line text={vehicle.words.leaving} />;
+    if (step === 'launching') return <Line text={vehicle.words.leaving[language]} />;
     if (bought) {
       const part = partOf(bought)!;
-      if (step === 'mounting') return <Line text={`${part.name} heises på plass.`} />;
+      if (step === 'mounting') return <Line text={t.lifting(part.name[language])} />;
       return (
         <>
-          <Line text={part.done} />
-          <Button look="primary" autoFocus onClick={goOn}>Neste</Button>
+          <Line text={part.done[language]} />
+          <Button look="primary" autoFocus onClick={goOn}>{t.next}</Button>
         </>
       );
     }
     if (shelf.length === 0) {
       return (
         <>
-          <Line text={`${vehicle.title} er ferdig.`} />
-          <Button look="primary" disabled={!ready} onClick={launch}>{vehicle.words.launch}</Button>
+          <Line text={t.finished(vehicle.title[language])} />
+          <Button look="primary" disabled={!ready} onClick={launch}>{vehicle.words.launch[language]}</Button>
         </>
       );
     }
@@ -137,8 +143,8 @@ export default function Workshop({ vehicles = allVehicles }: { vehicles?: readon
     const lacks = item ? item.offer.price - state.kroner : 0;
     return (
       <>
-        <Line text={item && lacks > 0 ? `${item.part.name}: ${item.offer.price} kr. Tjen ${lacks} kr til.` : 'Velg en del.'} />
-        {item && lacks > 0 && <Link to={{ page: 'home' }} className={buttonClass('primary')}>Tjen kroner</Link>}
+        <Line text={item && lacks > 0 ? t.earnMore(item.part.name[language], item.offer.price, lacks) : t.choosePart} />
+        {item && lacks > 0 && <Link to={{ page: 'home' }} className={buttonClass('primary')}>{t.earn}</Link>}
         <ul className={styles.shelf}>
           {shelf.map(({ part, offer }) => (
             <li key={part.id}>
@@ -153,18 +159,18 @@ export default function Workshop({ vehicles = allVehicles }: { vehicles?: readon
                   play('click');
                 }}
               >
-                {part.name} <span className={styles.price}>{priceText(offer)}</span>
+                {part.name[language]} <span className={styles.price}>{priceText(offer)}</span>
               </button>
             </li>
           ))}
         </ul>
-        {launched.length > 0 && <Button onClick={() => paint(launched.at(-1)!.slug)}>Mal {launched.at(-1)!.title.toLowerCase()}</Button>}
+        {launched.length > 0 && <Button onClick={() => paint(launched.at(-1)!.slug)}>{t.paint(launched.at(-1)!.title[language])}</Button>}
       </>
     );
   };
 
   const worn = paintOf(built?.paint);
-  const names = mounted.map((id) => partOf(id)?.name).filter(Boolean);
+  const names = mounted.flatMap((id) => partOf(id)?.name[language] ?? []);
   const scene = is3D ? (
     <Suspense>
       <WorkshopScene
@@ -182,14 +188,14 @@ export default function Workshop({ vehicles = allVehicles }: { vehicles?: readon
     </Suspense>
   ) : (
     <div className={styles.flat}>
-      <h2>{vehicle.title}</h2>
-      <p>{painting ? `Fargen er ${(worn ?? paintOf(vehicle.paint)!).name.toLowerCase()}.` : names.length > 0 ? `Montert: ${names.join(', ')}.` : vehicle.words.bare}</p>
+      <h2>{vehicle.title[language]}</h2>
+      <p>{painting ? t.colour((worn ?? paintOf(vehicle.paint)!).name[language]) : names.length > 0 ? t.mounted(names) : vehicle.words.bare[language]}</p>
     </div>
   );
 
   return (
     <>
-      <h1 className="visually-hidden">Verkstedet</h1>
+      <h1 className="visually-hidden">{workshop}</h1>
       <PlayArea scene={scene}>{controls()}</PlayArea>
     </>
   );

@@ -1,40 +1,41 @@
 import type { BufferGeometry } from 'three';
 import type { ComponentType } from 'react';
+import type { Text } from '../language';
 import type { View } from '../three/framing';
 import type { Pose } from '../three/harbour/places';
 import type { Point } from '../three/shapes';
 import type { Tone } from '../ui/sound';
 import type { PaintId } from './paints';
 
-/** One thing the Workshop sells. The words are Norwegian. */
+/** One thing the Workshop sells. */
 export interface PartDefinition {
   /** Saved in the progress, so it never changes. English, such as `wheelhouse`. */
   id: string;
   /** As on the price tag: `Styrehus`. */
-  name: string;
+  name: Text;
   /** Said when it is in place: `Styrehuset er på plass.` */
-  done: string;
+  done: Text;
   /** Parts that must be mounted first. */
   needs?: readonly string[];
   /** What it is sold as when the price is so many of the same: 8 windows, 5 kr each. Counts from 2 to 10. */
-  pieces: { name: string; counts: readonly number[] };
+  pieces: { name: Text; counts: readonly number[] };
   /** The second line of a price that is a sum. `Montering` when it is left out. */
-  work?: string;
+  work?: Text;
 }
 
 export interface VehicleDefinition {
-  /** Norwegian: `Slepebåten`. */
-  title: string;
-  /** Whole Norwegian sentences, but for the button. Each vehicle leaves in its own way. */
+  /** `Slepebåten`, and with the article in English too: `The tugboat`. */
+  title: Text;
+  /** Whole sentences, but for the button. Each vehicle leaves in its own way. */
   words: {
     /** With no part mounted: `Bare skroget.` */
-    bare: string;
+    bare: Text;
     /** The button: `Sjøsett`. */
-    launch: string;
+    launch: Text;
     /** On its way: `Slepebåten går ut.` */
-    leaving: string;
+    leaving: Text;
     /** From then on: `Slepebåten flyter.` */
-    launched: string;
+    launched: Text;
   };
   /** The paint it has when it leaves the slip. The others can be bought afterwards. */
   paint: PaintId;

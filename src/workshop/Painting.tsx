@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Link } from '../app/router';
 import { newSeed } from '../app/seed';
+import { WORDS as APP } from '../app/words';
+import { useLanguage, useWords } from '../language/useLanguage';
 import { progress } from '../progress';
 import type { Progress } from '../progress';
 import { Button, buttonClass, Icon, play, ReadAloud } from '../ui';
@@ -11,15 +13,16 @@ import type { VehicleEntry } from '../vehicles/registry';
 import { Pay } from './Pay';
 import { makeBill, makePaintOffer, paintPricedFor, priceText } from './rules';
 import type { Bill } from './rules';
+import { WORDS } from './words';
 import styles from './Workshop.module.css';
 
 /** Paint is sold as a part is. */
 const sold = ({ id, name }: Paint): PartDefinition => ({
   id,
-  name: `${name} maling`,
-  done: `Fargen er ${name.toLowerCase()}.`,
-  pieces: { name: 'spann', counts: [4, 5, 6, 7, 8, 9, 10] },
-  work: 'Arbeid',
+  name: { nb: WORDS.nb.paintName(name.nb), en: WORDS.en.paintName(name.en) },
+  done: { nb: WORDS.nb.colour(name.nb), en: WORDS.en.colour(name.en) },
+  pieces: { name: { nb: WORDS.nb.tins, en: WORDS.en.tins }, counts: [4, 5, 6, 7, 8, 9, 10] },
+  work: { nb: WORDS.nb.labour, en: WORDS.en.labour },
 });
 
 interface Props {
@@ -35,6 +38,9 @@ interface Props {
 
 /** Launched vehicles can be painted. Paint that is bought once can be put on again for free. */
 export function Painting({ state, vehicles, vehicle, onTurnTo, building, onBuild }: Props) {
+  const language = useLanguage();
+  const t = useWords(WORDS);
+  const { toBase } = useWords(APP);
   const [chosen, setChosen] = useState<Paint | null>(null);
   const [bill, setBill] = useState<Bill | null>(null);
   const { paint: wears = vehicle.paint, paints = [] } = state.vehicles[vehicle.slug] ?? {};
@@ -63,15 +69,15 @@ export function Painting({ state, vehicles, vehicle, onTurnTo, building, onBuild
   const has = (paint: Paint) => paint.id === vehicle.paint || paints.includes(paint.id);
   const lacks = chosen && !has(chosen) ? offerOf(chosen).price - state.kroner : 0;
   const text = chosen && lacks > 0
-    ? `${chosen.name} maling: ${offerOf(chosen).price} kr. Tjen ${lacks} kr til.`
-    : `${vehicle.title}. ${chosen ? `Fargen er ${paintOf(wears)!.name.toLowerCase()}.` : 'Velg en farge.'}`;
+    ? t.earnMore(t.paintName(chosen.name[language]), offerOf(chosen).price, lacks)
+    : `${vehicle.title[language]}. ${chosen ? t.colour(paintOf(wears)!.name[language]) : t.chooseColour}`;
   return (
     <>
       <p className={styles.line}>
         <span role="status">{text}</span>
         <ReadAloud text={text.replaceAll(' kr', ' kroner')} />
       </p>
-      {lacks > 0 && <Link to={{ page: 'home' }} className={buttonClass('primary')}>Tjen kroner</Link>}
+      {lacks > 0 && <Link to={{ page: 'home' }} className={buttonClass('primary')}>{t.earn}</Link>}
       <ul className={styles.shelf}>
         {PAINTS.map((paint) => {
           const offer = offerOf(paint);
@@ -89,7 +95,7 @@ export function Painting({ state, vehicles, vehicle, onTurnTo, building, onBuild
                   else if (offer.price <= state.kroner) setBill(makeBill(offer, state.kroner, skills, newSeed()));
                 }}
               >
-                <span className={styles.colour}><span className={styles.swatch} style={{ background: paint.colour }} />{paint.name}</span>{' '}
+                <span className={styles.colour}><span className={styles.swatch} style={{ background: paint.colour }} />{paint.name[language]}</span>{' '}
                 {has(paint) ? paint.id === wears && <Icon name="check" size={20} /> : <span className={styles.price}>{priceText(offer)}</span>}
               </button>
             </li>
@@ -97,11 +103,11 @@ export function Painting({ state, vehicles, vehicle, onTurnTo, building, onBuild
         })}
       </ul>
       <div className={styles.row}>
-        {vehicles.length > 1 && <Button aria-label="Forrige" onClick={() => turn(-1)}>←</Button>}
+        {vehicles.length > 1 && <Button aria-label={t.previous} onClick={() => turn(-1)}>←</Button>}
         {building
-          ? <Button onClick={onBuild}>Bygg {building.title.toLowerCase()}</Button>
-          : <Link to={{ page: 'home' }} className={buttonClass()}>Til basen</Link>}
-        {vehicles.length > 1 && <Button aria-label="Neste" onClick={() => turn(1)}>→</Button>}
+          ? <Button onClick={onBuild}>{t.build(building.title[language])}</Button>
+          : <Link to={{ page: 'home' }} className={buttonClass()}>{toBase}</Link>}
+        {vehicles.length > 1 && <Button aria-label={t.next} onClick={() => turn(1)}>→</Button>}
       </div>
     </>
   );

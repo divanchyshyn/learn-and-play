@@ -3,8 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
 import { progress } from '../progress';
 import { vehicles } from '../vehicles/registry';
-import { answers } from './Pay';
-import type { Bill } from './rules';
+import { WORDS } from './words';
 import Workshop from './Workshop';
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
@@ -47,7 +46,12 @@ it.each([
   ['change', 20, 18, 'Du gir 20 kr. Du får 18 kr for mye tilbake.'],
   ['change', 50, -3, 'Du gir 50 kr. Du får 3 kr for lite tilbake.'],
 ] as const)('keeps what is paid in the answer to a wrong amount: %s, %d kr, off by %d', (way, given, off, text) => {
-  expect(answers({ way, given } as Bill, off)).toBe(text);
+  expect(WORDS.nb.answer({ way, given }, off)).toBe(text);
+});
+
+it('keeps what is paid in English too', () => {
+  expect(WORDS.en.answer({ way: 'rest', given: 10 }, -4)).toBe('10 kr is paid. 4 kr is missing.');
+  expect(WORDS.en.answer({ way: 'change', given: 50 }, -3)).toBe('You hand over 50 kr. You get back 3 kr too little.');
 });
 
 it('says what is missing for a part that costs too much', async () => {
@@ -86,12 +90,12 @@ it('leaves the last vehicle where it is when everything is built', async () => {
   const last = vehicles.at(-1)!;
   progress.store.setState({ vehicles: { ...all, [last.slug]: { ...all[last.slug]!, launched: false } } });
   const { unmount } = render(<Workshop />);
-  await user.click(button(last.words.launch));
-  expect(screen.getByText(last.words.launched)).toBeVisible();
+  await user.click(button(last.words.launch.nb));
+  expect(screen.getByText(last.words.launched.nb)).toBeVisible();
   unmount();
   // From now on it is where they are painted.
   render(<Workshop />);
-  expect(screen.getByText(`${last.title}. Velg en farge.`)).toBeVisible();
+  expect(screen.getByText(`${last.title.nb}. Velg en farge.`)).toBeVisible();
   expect(screen.queryByRole('button', { name: /^Bygg/ })).toBeNull();
 });
 

@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import type { GameProps } from '../contract';
+import { useWords } from '../../language/useLanguage';
 import { createRng, problemOf } from '../../maths';
 import { hasWebGL } from '../../three';
 import { Button, GroupRows, MathsHint, play, PlayArea, ReadAloud, tone, useReducedMotion } from '../../ui';
@@ -7,7 +8,7 @@ import { BRIDGES_PER_LEVEL, bridgesFor, build, MOST_EQUAL, problemsIn } from './
 import type { Bridge, Choice } from './rules';
 import { LAYS, Scene } from './Scene';
 import type { Laid } from './Scene';
-import { result, spoken, sumOf, task } from './words';
+import { sumOf, WORDS } from './words';
 import styles from './Play.module.css';
 
 const nothing = (bridge: Bridge): Choice =>
@@ -17,6 +18,7 @@ const isEmpty = (choice: Choice): boolean => ('beams' in choice ? choice.beams.l
 
 /** Choose beams that fill the opening exactly. The crane lays them, and the lorry drives over. */
 export default function Play({ level, chooseProblems, solveTask, finishLevel, newSeed }: GameProps) {
+  const t = useWords(WORDS);
   const calm = useReducedMotion() || !hasWebGL();
   const deal = (at: number) => bridgesFor((count) => chooseProblems(count), at, createRng(newSeed()));
   const [bridges, setBridges] = useState(() => deal(level));
@@ -79,8 +81,8 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     setHint(false);
   };
 
-  const question = task(bridge);
-  const says = arrived ? result(bridge, laid!.choice, laid!) : question;
+  const question = t.task(bridge);
+  const says = arrived ? t.result(bridge, laid!.choice, laid!) : question;
   const both = arrived && !fits;
   const now = build(bridge, choice);
   // What is chosen and what is left on a number line, or the equal beams as rows to count.
@@ -89,20 +91,20 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     : now.off < 0 ? <MathsHint problem={problemOf('plus', now.total, -now.off, 'b')} /> : null;
 
   return (
-    <PlayArea foot={`Nivå ${level}, bru ${at + 1} av ${BRIDGES_PER_LEVEL}`} scene={<Scene bridge={bridge} laid={laid} arrived={arrived} label={`Et brusted i havna. ${question}`} />}>
+    <PlayArea foot={t.level(level, at + 1, BRIDGES_PER_LEVEL)} scene={<Scene bridge={bridge} laid={laid} arrived={arrived} label={t.scene(question)} />}>
       <div className={styles.line}>
         <p>
           <span role="status">{says}</span>
           {both && <><br />{question}</>}
         </p>
-        <ReadAloud text={spoken(both ? `${says} ${question}` : says)} />
+        <ReadAloud text={t.spoken(both ? `${says} ${question}` : says)} />
       </div>
       {fits ? (
-        <Button look="primary" onClick={next} autoFocus>Neste</Button>
+        <Button look="primary" onClick={next} autoFocus>{t.next}</Button>
       ) : (
         <>
           {bridge.kind !== 'carry' && (
-            <div className={styles.stock} role="group" aria-label="Bjelker">
+            <div className={styles.stock} role="group" aria-label={t.beams}>
               {bridge.stock.map((length, place) => {
                 const chosen = 'beams' in choice ? choice.beams.includes(place) : choice.length === length;
                 return (
@@ -122,13 +124,13 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
             </div>
           )}
           {'count' in choice ? (
-            <div className={styles.count} role="group" aria-label="Antall bjelker">
-              <Button aria-label="Én mindre" disabled={busy || choice.count === 0} onClick={() => choose({ ...choice, count: choice.count - 1 })}>−</Button>
-              <output className={styles.sum} aria-label="Valgt">{sumOf(bridge, choice)}{bridge.kind === 'carry' ? ' t' : ' m'}</output>
-              <Button aria-label="Én til" disabled={busy || choice.count === MOST_EQUAL} onClick={() => choose({ ...choice, count: choice.count + 1 })}>+</Button>
+            <div className={styles.count} role="group" aria-label={t.count}>
+              <Button aria-label={t.fewer} disabled={busy || choice.count === 0} onClick={() => choose({ ...choice, count: choice.count - 1 })}>−</Button>
+              <output className={styles.sum} aria-label={t.chosen}>{sumOf(bridge, choice)}{bridge.kind === 'carry' ? ' t' : ' m'}</output>
+              <Button aria-label={t.more} disabled={busy || choice.count === MOST_EQUAL} onClick={() => choose({ ...choice, count: choice.count + 1 })}>+</Button>
             </div>
           ) : (
-            <output className={styles.sum} aria-label="Valgt">{sumOf(bridge, choice) || '\u00a0'}</output>
+            <output className={styles.sum} aria-label={t.chosen}>{sumOf(bridge, choice) || '\u00a0'}</output>
           )}
           {help}
           <div className={styles.actions}>
@@ -140,10 +142,10 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
                   setHelped(true);
                 }}
               >
-                Hjelp
+                {t.help}
               </Button>
             )}
-            <Button look="primary" disabled={busy || isEmpty(choice) || laid !== null} onClick={lay}>Legg brua</Button>
+            <Button look="primary" disabled={busy || isEmpty(choice) || laid !== null} onClick={lay}>{t.lay}</Button>
           </div>
         </>
       )}

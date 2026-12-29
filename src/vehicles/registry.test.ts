@@ -8,8 +8,9 @@ import { repaint } from './repaint';
 import { collectVehicles, vehicles } from './registry';
 import { riggingOf } from './rigging';
 
-const part = (id: string, needs?: string[]) => ({ id, name: id, done: id, needs, pieces: { name: id, counts: [2] } });
-const vehicle = (parts: ReturnType<typeof part>[]) => ({ './drone/vehicle.ts': { default: { title: 'Drone', words: { bare: '', launch: '', leaving: '', launched: '' }, paint: 'white', order: 2, parts, load: () => Promise.reject(new Error('none')) } as VehicleDefinition } });
+const same = (text: string) => ({ nb: text, en: text });
+const part = (id: string, needs?: string[]) => ({ id, name: same(id), done: same(id), needs, pieces: { name: same(id), counts: [2] } });
+const vehicle = (parts: ReturnType<typeof part>[]) => ({ './drone/vehicle.ts': { default: { title: same('Drone'), words: { bare: same(''), launch: same(''), leaving: same(''), launched: same('') }, paint: 'white', order: 2, parts, load: () => Promise.reject(new Error('none')) } as VehicleDefinition } });
 
 it('refuses parts that could never be bought', () => {
   expect(collectVehicles(vehicle([part('frame'), part('rotor', ['frame'])]))[0]!.slug).toBe('drone');

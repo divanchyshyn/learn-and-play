@@ -1,3 +1,4 @@
+import type { Text } from '../language';
 import { calculate, toProblem } from './problem';
 import type { Equation, Operation, Place, Problem } from './problem';
 import type { Rng } from './random';
@@ -15,15 +16,15 @@ export type SkillId =
 /** Skills are shown to adults, and paid, by topic. */
 export type TopicId = 'to20' | 'to100' | 'doubling' | 'tables' | 'division' | 'money' | 'to1000' | 'estimating';
 
-export const TOPICS: Readonly<Record<TopicId, string>> = {
-  to20: 'Pluss og minus til 20',
-  to100: 'Pluss og minus til 100',
-  doubling: 'Dobling og halvering',
-  tables: 'Gangetabellen',
-  division: 'Deling',
-  money: 'Penger',
-  to1000: 'Pluss og minus til 1000',
-  estimating: 'Runde av og anslå',
+export const TOPICS: Readonly<Record<TopicId, Text>> = {
+  to20: { nb: 'Pluss og minus til 20', en: 'Plus and minus to 20' },
+  to100: { nb: 'Pluss og minus til 100', en: 'Plus and minus to 100' },
+  doubling: { nb: 'Dobling og halvering', en: 'Doubling and halving' },
+  tables: { nb: 'Gangetabellen', en: 'Times tables' },
+  division: { nb: 'Deling', en: 'Division' },
+  money: { nb: 'Penger', en: 'Money' },
+  to1000: { nb: 'Pluss og minus til 1000', en: 'Plus and minus to 1000' },
+  estimating: { nb: 'Runde av og anslå', en: 'Rounding and estimating' },
 };
 
 /** Makes one equation for a fact. */
@@ -33,7 +34,7 @@ export interface Skill {
   id: SkillId;
   topic: TopicId;
   /** Shown to adults. */
-  name: string;
+  name: Text;
   /** Every number in a problem is from 0 to this. */
   max: number;
   /** Opens by itself when all of these stick. */
@@ -213,29 +214,29 @@ function bandsOf(facts: readonly string[]): string[][] {
   return range(0, BANDS - 1).map((band) => facts.slice(start(band), start(band + 1))).filter((band) => band.length > 0);
 }
 
-const skill = (id: SkillId, topic: TopicId, name: string, max: number, after: readonly SkillId[], facts: [string, Maker][]): Skill => ({
+const skill = (id: SkillId, topic: TopicId, name: Text, max: number, after: readonly SkillId[], facts: [string, Maker][]): Skill => ({
   id, topic, name, max, after, facts: new Map(facts), bands: bandsOf(facts.map(([fact]) => fact)),
 });
 
 const LIST: readonly Skill[] = [
-  skill('bonds20', 'to20', 'Tiervenner og tjuevenner', 20, [], bonds20),
-  skill('plus20', 'to20', 'Pluss til 20', 20, [], plus20),
-  skill('minus20', 'to20', 'Minus til 20', 20, [], minus20),
-  skill('missing20', 'to20', 'Finn tallet som mangler, til 20', 20, ['bonds20', 'plus20', 'minus20'], missing(20)),
+  skill('bonds20', 'to20', { nb: 'Tiervenner og tjuevenner', en: 'Number bonds to 10 and 20' }, 20, [], bonds20),
+  skill('plus20', 'to20', { nb: 'Pluss til 20', en: 'Plus to 20' }, 20, [], plus20),
+  skill('minus20', 'to20', { nb: 'Minus til 20', en: 'Minus to 20' }, 20, [], minus20),
+  skill('missing20', 'to20', { nb: 'Finn tallet som mangler, til 20', en: 'Find the missing number, to 20' }, 20, ['bonds20', 'plus20', 'minus20'], missing(20)),
 
-  skill('doubles', 'doubling', 'Dobling', 100, ['plus20'], [
+  skill('doubles', 'doubling', { nb: 'Dobling', en: 'Doubling' }, 100, ['plus20'], [
     ...range(1, 10).map((n): [string, Maker] => [`double:${n}`, () => equation('double', n, 2)]),
     ['double/tens', (rng) => equation('double', rng.int(2, 5) * 10, 2)],
     ['double/any', (rng) => equation('double', rng.int(11, 49), 2)],
   ]),
-  skill('halves', 'doubling', 'Halvering', 100, ['doubles', 'minus20'], [
+  skill('halves', 'doubling', { nb: 'Halvering', en: 'Halving' }, 100, ['doubles', 'minus20'], [
     ...range(1, 10).map((n): [string, Maker] => [`half:${2 * n}`, () => equation('halve', 2 * n, 2)]),
     ['half/tens', (rng) => equation('halve', rng.int(2, 10) * 10, 2)],
     ['half/any', (rng) => equation('halve', rng.int(11, 49) * 2, 2)],
   ]),
 
-  skill('bonds100', 'to100', 'Hundrevenner', 100, ['bonds20'], bonds100),
-  skill('plus100', 'to100', 'Pluss til 100', 100, ['plus20'], sorted('plus', 100, {
+  skill('bonds100', 'to100', { nb: 'Hundrevenner', en: 'Number bonds to 100' }, 100, ['bonds20'], bonds100),
+  skill('plus100', 'to100', { nb: 'Pluss til 100', en: 'Plus to 100' }, 100, ['plus20'], sorted('plus', 100, {
     tens: { a: [10, 90, 10], b: [10, 90, 10] },
     'two-one': { a: [21, 98], b: [1, 9], crosses: false },
     'two-tens': { a: [11, 89], b: [10, 80, 10] },
@@ -243,7 +244,7 @@ const LIST: readonly Skill[] = [
     'two-two': { a: [11, 88], b: [11, 88], crosses: false },
     'two-two-over': { a: [11, 89], b: [11, 89], crosses: true },
   })),
-  skill('minus100', 'to100', 'Minus til 100', 100, ['plus20', 'minus20'], sorted('minus', 100, {
+  skill('minus100', 'to100', { nb: 'Minus til 100', en: 'Minus to 100' }, 100, ['plus20', 'minus20'], sorted('minus', 100, {
     tens: { a: [20, 100, 10], b: [10, 90, 10] },
     'two-one': { a: [21, 99], b: [1, 9], crosses: false },
     'two-tens': { a: [21, 99], b: [10, 90, 10] },
@@ -251,23 +252,23 @@ const LIST: readonly Skill[] = [
     'two-two': { a: [22, 99], b: [11, 88], crosses: false },
     'two-two-over': { a: [30, 100], b: [11, 89], crosses: true },
   })),
-  skill('missing100', 'to100', 'Finn tallet som mangler, til 100', 100, ['missing20', 'bonds100', 'plus100', 'minus100'], missing(100)),
-  skill('money100', 'money', 'Penger til 100 kr', 100, ['plus100', 'minus100'], money(100)),
+  skill('missing100', 'to100', { nb: 'Finn tallet som mangler, til 100', en: 'Find the missing number, to 100' }, 100, ['missing20', 'bonds100', 'plus100', 'minus100'], missing(100)),
+  skill('money100', 'money', { nb: 'Penger til 100 kr', en: 'Money to 100 kr' }, 100, ['plus100', 'minus100'], money(100)),
 
   ...TABLE_STEPS.flatMap(({ tables, after }) =>
-    tables.map((n) => skill(`table${n}`, 'tables', `${n}-gangen`, 100, after, table(n))),
+    tables.map((n) => skill(`table${n}`, 'tables', { nb: `${n}-gangen`, en: `${n} times table` }, 100, after, table(n))),
   ),
-  ...TABLE_ORDER.map((n) => skill(`divide${n}`, 'division', `Dele på ${n}`, 100, [`table${n}`], division(n))),
+  ...TABLE_ORDER.map((n) => skill(`divide${n}`, 'division', { nb: `Dele på ${n}`, en: `Divide by ${n}` }, 100, [`table${n}`], division(n))),
 
-  skill('round100', 'estimating', 'Runde av til nærmeste tier', 100, ['plus100', 'minus100'], range(1, 9).map((digit): [string, Maker] => [
+  skill('round100', 'estimating', { nb: 'Runde av til nærmeste tier', en: 'Round to the nearest ten' }, 100, ['plus100', 'minus100'], range(1, 9).map((digit): [string, Maker] => [
     `round10/${digit}`, (rng) => equation('round', rng.int(1, 9) * 10 + digit, 10),
   ])),
-  skill('estimate100', 'estimating', 'Anslå til 100', 100, ['round100'], [
+  skill('estimate100', 'estimating', { nb: 'Anslå til 100', en: 'Estimate to 100' }, 100, ['round100'], [
     ...sorted('plus', 100, { estimate: { a: [11, 85], b: [11, 85] } }, { operation: 'estimate-plus', tolerance: 10 }),
     ...sorted('minus', 100, { estimate: { a: [31, 99], b: [11, 85] } }, { operation: 'estimate-minus', tolerance: 10 }),
   ]),
 
-  skill('plus1000', 'to1000', 'Pluss til 1000', 1000, ['plus100', 'minus100', 'table10'], sorted('plus', 1000, {
+  skill('plus1000', 'to1000', { nb: 'Pluss til 1000', en: 'Plus to 1000' }, 1000, ['plus100', 'minus100', 'table10'], sorted('plus', 1000, {
     hundreds: { a: [100, 900, 100], b: [100, 900, 100] },
     'three-hundreds': { a: [101, 899], b: [100, 800, 100] },
     'three-tens': { a: [110, 980, 10], b: [10, 90, 10] },
@@ -276,7 +277,7 @@ const LIST: readonly Skill[] = [
     'three-three': { a: [101, 899], b: [101, 899], crosses: false },
     'three-three-over': { a: [101, 899], b: [101, 899], crosses: true },
   })),
-  skill('minus1000', 'to1000', 'Minus til 1000', 1000, ['plus100', 'minus100', 'table10'], sorted('minus', 1000, {
+  skill('minus1000', 'to1000', { nb: 'Minus til 1000', en: 'Minus to 1000' }, 1000, ['plus100', 'minus100', 'table10'], sorted('minus', 1000, {
     hundreds: { a: [200, 1000, 100], b: [100, 900, 100] },
     'three-hundreds': { a: [201, 999], b: [100, 900, 100] },
     'three-tens': { a: [110, 1000, 10], b: [10, 90, 10] },
@@ -285,7 +286,7 @@ const LIST: readonly Skill[] = [
     'three-three': { a: [201, 999], b: [101, 899], crosses: false },
     'three-three-over': { a: [201, 1000], b: [101, 899], crosses: true },
   })),
-  skill('money1000', 'money', 'Penger til 1000 kr', 1000, ['money100', 'plus1000', 'minus1000'], money(1000)),
+  skill('money1000', 'money', { nb: 'Penger til 1000 kr', en: 'Money to 1000 kr' }, 1000, ['money100', 'plus1000', 'minus1000'], money(1000)),
 ];
 
 const BY_ID = new Map(LIST.map((entry) => [entry.id, entry]));

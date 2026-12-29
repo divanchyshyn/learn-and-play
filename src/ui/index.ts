@@ -11,5 +11,6 @@ export { ReadAloud } from './ReadAloud';
 export { speak } from './speech';
 export { noise, play, tone } from './sound';
 export type { SoundName, Tone } from './sound';
+export { LanguageSwitch } from './LanguageSwitch';
 export { SoundSwitch } from './SoundSwitch';
 export { useReducedMotion } from './useReducedMotion';

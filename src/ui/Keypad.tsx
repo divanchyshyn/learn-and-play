@@ -1,7 +1,9 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
 import type { PointerEvent } from 'react';
+import { useWords } from '../language/useLanguage';
 import { buttonClass } from './Button';
 import { Icon } from './Icon';
+import { WORDS } from './words';
 import styles from './Keypad.module.css';
 
 interface Props {
@@ -25,7 +27,8 @@ const keepFocus = (event: PointerEvent) => event.preventDefault();
  * Number keys on the screen, in two low rows so that the picture gets the room, which also listen to a physical keyboard. There is
  * no text field, so a phone never opens its own keyboard. Show one at a time.
  */
-export function Keypad({ value, onChange, onSubmit, maxDigits = 4, unit, showValue = true, disabled = false, submitLabel = 'Klar' }: Props) {
+export function Keypad({ value, onChange, onSubmit, maxDigits = 4, unit, showValue = true, disabled = false, submitLabel }: Props) {
+  const t = useWords(WORDS);
   const root = useRef<HTMLDivElement>(null);
 
   const type = (digit: number) => {
@@ -66,17 +69,17 @@ export function Keypad({ value, onChange, onSubmit, maxDigits = 4, unit, showVal
   );
 
   return (
-    <div ref={root} className={`${styles.keypad} ${showValue ? '' : styles.bare}`} role="group" aria-label="Talltastatur">
+    <div ref={root} className={`${styles.keypad} ${showValue ? '' : styles.bare}`} role="group" aria-label={t.keypad}>
       {showValue && (
-        <output className={styles.value} aria-label="Svar">
+        <output className={styles.value} aria-label={t.answer}>
           {value ?? '\u00a0'}
           {unit && <span className={styles.unit}>{unit}</span>}
         </output>
       )}
-      <button type="button" className={buttonClass()} aria-label="Slett" disabled={disabled || value === null} onPointerDown={keepFocus} onClick={erase}>
+      <button type="button" className={buttonClass()} aria-label={t.erase} disabled={disabled || value === null} onPointerDown={keepFocus} onClick={erase}>
         <Icon name="erase" size={28} />
       </button>
-      <button type="button" className={buttonClass('primary')} aria-label={submitLabel} disabled={disabled || value === null} onPointerDown={keepFocus} onClick={submit}>
+      <button type="button" className={buttonClass('primary')} aria-label={submitLabel ?? t.done} disabled={disabled || value === null} onPointerDown={keepFocus} onClick={submit}>
         <Icon name="check" size={28} />
       </button>
       {[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(key)}

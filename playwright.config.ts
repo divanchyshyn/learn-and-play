@@ -12,7 +12,8 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   reporter: 'list',
   outputDir: './test-results',
-  use: { baseURL: `http://localhost:${port}`, trace: 'retain-on-failure', screenshot: 'only-on-failure' },
+  // A Norwegian device. `language.spec.ts` has an English one.
+  use: { locale: 'nb-NO', baseURL: `http://localhost:${port}`, trace: 'retain-on-failure', screenshot: 'only-on-failure' },
   projects: [
     { name: 'phone', testIgnore: '3d.spec.ts', use: { viewport: { width: 375, height: 812 }, hasTouch: true, launchOptions: flat } },
     { name: 'tablet', testIgnore: '3d.spec.ts', use: { viewport: { width: 1024, height: 768 }, hasTouch: true, launchOptions: flat } },

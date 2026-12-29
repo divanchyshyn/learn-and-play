@@ -4,8 +4,9 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Dialog, Keypad, MathsHint, NumberLine, PlaceBlocks, Purse, ReadAloud } from '.';
 import { problemOf } from '../maths';
+import { progress } from '../progress';
 import { marksBetween } from './NumberLine';
-import { pickNorwegianVoice } from './speech';
+import { pickVoice } from './speech';
 
 function TestKeypad({ onSubmit, disabled }: { onSubmit: (value: number) => void; disabled?: boolean }) {
   const [value, setValue] = useState<number | null>(null);
@@ -81,8 +82,10 @@ it('closes a dialog with the cross and a press outside', async () => {
 
 it('prefers bokmål, and a voice on the device', () => {
   const voices = [['en-GB', true], ['nn-NO', true], ['nb-NO', false], ['nb-NO', true]].map(([lang, localService]) => ({ lang, localService }) as SpeechSynthesisVoice);
-  expect(pickNorwegianVoice(voices)).toBe(voices[3]);
-  expect(pickNorwegianVoice(voices.slice(0, 1))).toBeNull();
+  expect(pickVoice(voices, 'nb')).toBe(voices[3]);
+  expect(pickVoice(voices.slice(0, 1), 'nb')).toBeNull();
+  expect(pickVoice(voices, 'en')).toBe(voices[0]);
+  expect(pickVoice(voices.slice(1), 'en')).toBeNull();
 });
 
 it('has no button for reading when the only voices are foreign', () => {
@@ -96,6 +99,9 @@ it('has no button for reading when the only voices are foreign', () => {
   voices = [{ lang: 'en-GB', localService: true }];
   act(() => found());
   expect(screen.queryByRole('button')).toBeNull();
+  act(() => progress.setLanguage('en'));
+  expect(screen.getByRole('button', { name: 'Read aloud' })).toBeVisible();
+  act(() => progress.setLanguage('nb'));
   voices = [...voices, { lang: 'nb-NO', localService: true }];
   act(() => found());
   expect(screen.getByRole('button', { name: 'Les høyt' })).toBeVisible();
