@@ -38,14 +38,12 @@ test('opens the workshop from its place in the harbour, and mounts a part', asyn
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(demo);
   const canvas = page.locator('canvas');
-  await expect(canvas).toBeVisible();
-  // The boat on the slip is in the middle of the picture. It answers when the harbour has loaded and has its size.
+  await expect(canvas).toHaveCSS('opacity', '1', { timeout: 60_000 });
+  // The boat on the slip is in the middle of the picture. One press is enough when the harbour is shown.
+  const { x, y, width, height } = (await canvas.boundingBox())!;
+  await page.mouse.click(x + width * 0.5, y + height * 0.7);
   const motor = page.getByRole('button', { name: /^Motor/ });
-  await expect(async () => {
-    const { x, y, width, height } = (await canvas.boundingBox())!;
-    await page.mouse.click(x + width * 0.5, y + height * 0.7);
-    await expect(motor).toBeVisible({ timeout: 2000 });
-  }).toPass({ timeout: 60_000 });
+  await expect(motor).toBeVisible({ timeout: 60_000 });
 
   const price = Number((await motor.innerText()).match(/\d+/)![0]);
   await motor.click();
@@ -87,4 +85,30 @@ test('draws the sea for those who ask for reduced motion', async ({ page }) => {
   await page.getByRole('link', { name: 'Tallfiske' }).click();
   await expect(page.locator('canvas')).toHaveCSS('opacity', '1', { timeout: 60_000 });
   expect(problems).toEqual([]);
+});
+
+test('takes no press before the harbour is in the picture', async ({ page }) => {
+  // Presses all the time while the scene loads, as an eager finger does.
+  await page.addInitScript(() => {
+    const seen = { presses: 0 };
+    Object.assign(window, { seen });
+    setInterval(() => {
+      const canvas = document.querySelector('[data-shown="false"] canvas');
+      if (!canvas) return;
+      const { x, y, width, height } = canvas.getBoundingClientRect();
+      for (const [across, down] of [[0.5, 0.86], [0.5, 0.7], [0.5, 0.5]] as const) {
+        const at = { clientX: x + width * across, clientY: y + height * down, bubbles: true };
+        const target = document.elementFromPoint(at.clientX, at.clientY);
+        target?.dispatchEvent(new PointerEvent('pointerdown', at));
+        target?.dispatchEvent(new PointerEvent('pointerup', at));
+        target?.dispatchEvent(new MouseEvent('click', at));
+        seen.presses += 1;
+      }
+    }, 0);
+  });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(demo);
+  await expect(page.locator('canvas')).toHaveCSS('opacity', '1', { timeout: 60_000 });
+  expect(await page.evaluate(() => (window as unknown as { seen: { presses: number } }).seen.presses)).toBeGreaterThan(0);
+  await expect(page.getByRole('heading', { level: 1, name: 'Basen' })).toBeAttached();
 });
