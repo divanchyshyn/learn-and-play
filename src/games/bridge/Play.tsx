@@ -89,7 +89,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     : now.off < 0 ? <MathsHint problem={problemOf('plus', now.total, -now.off, 'b')} /> : null;
 
   return (
-    <PlayArea scene={<Scene bridge={bridge} laid={laid} arrived={arrived} label={`Et brusted i havna. ${question}`} />}>
+    <PlayArea foot={`Nivå ${level}, bru ${at + 1} av ${BRIDGES_PER_LEVEL}`} scene={<Scene bridge={bridge} laid={laid} arrived={arrived} label={`Et brusted i havna. ${question}`} />}>
       <div className={styles.line}>
         <p>
           <span role="status">{says}</span>
@@ -147,7 +147,6 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
           </div>
         </>
       )}
-      <p className={styles.level}>Nivå {level}, bru {at + 1} av {BRIDGES_PER_LEVEL}</p>
     </PlayArea>
   );
 }

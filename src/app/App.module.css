@@ -25,11 +25,21 @@
 }
 
 .name {
+  /* A long name takes two lines on a phone. */
+  display: -webkit-box;
   overflow: hidden;
   flex: 1;
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.15;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .bar {
+    min-height: 3rem;
+    padding-block: env(safe-area-inset-top) 0;
+  }
 }
 
 .main {
@@ -72,5 +82,11 @@
 @keyframes appear {
   from {
     visibility: hidden;
+  }
+}
+
+@media (max-width: 374px) {
+  .name {
+    font-size: var(--text-small);
   }
 }

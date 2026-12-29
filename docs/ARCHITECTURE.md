@@ -158,14 +158,14 @@ See them all at `/dev/`.
 
 | Part | For |
 | --- | --- |
-| `PlayArea` | Scene and controls: below each other on a phone, side by side on wider screens |
+| `PlayArea` | Scene and controls: below each other on a phone, side by side on wider screens. `foot` is the small print, left out on a phone on its side |
 | `Button`, `IconButton` | `look="primary"` is the one next step. `buttonClass()` makes a link look the same |
-| `Keypad` | A number from the player, by touch or keyboard. You keep `value` (a number or null). Show one at a time |
+| `Keypad` | A number from the player, by touch or keyboard, in two low rows. You keep `value` (a number or null). Show one at a time |
 | `NumberLine` | With `onChange` the marker can be moved. `marks` and `labels` make a ruler with few marks |
 | `PlaceBlocks`, `GroupRows` | Hundreds, tens and ones; equal rows for tables |
 | `MathsHint` | The right one of the three above for a problem, without the answer |
 | `Kroner` | An amount with a coin |
-| `ReadAloud` | Put one next to every line of text |
+| `ReadAloud` | Put one next to every line of text. It hides when the device has voices but no Norwegian one |
 | `Dialog` | Render it to open it |
 | `play(name)` | `click`, `clank`, `solved`, `missed`, `coins`. Build your own with `tone` and `noise` |
 | `useReducedMotion()` | True when things should cut instead of move |
@@ -191,7 +191,8 @@ cover the game with its own keyboard.
 - One unit is one metre, and y is up.
 - `Stage` is the only canvas: it has sky, sun, shadows and tone mapping, lowers
   the sharpness when frames are slow, and frees everything when it is left. Do not
-  make a `Canvas` of your own.
+  make a `Canvas` of your own. The picture fades in when the whole scene has
+  loaded, and `onReady` tells when that is.
 - `still` draws only when something changes. Use it when nothing moves by itself,
   to save the battery. In a `useFrame` animation inside a still scene, call
   `invalidate()` for each next frame.

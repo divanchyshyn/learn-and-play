@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Suspense, useState } from 'react';
+import { Suspense, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { WebGLRenderer } from 'three';
 import { Button } from '../ui/Button';
@@ -20,6 +20,8 @@ interface Props {
   still?: boolean;
   /** Metres around the middle that have shadows. */
   shadowReach?: number;
+  /** Told true when the whole scene is in the picture, and false when it is loading again. */
+  onReady?: (ready: boolean) => void;
 }
 
 /** A lost picture often comes back by itself. */
@@ -35,15 +37,38 @@ function AdaptiveSharpness({ onSlow }: { onSlow: () => void }) {
   return null;
 }
 
+/** Pictures that are drawn before the scene is shown: the first is slow, and the camera and the shadows need one each. */
+const FIRST = 3;
+
+/** Beside the scene inside `Suspense`, so it is there only while the scene is. */
+function Shown({ onChange }: { onChange: (shown: boolean) => void }) {
+  const drawn = useRef(0);
+  const invalidate = useThree((state) => state.invalidate);
+  const change = useEffectEvent(onChange);
+  useLayoutEffect(() => {
+    drawn.current = 0;
+    invalidate();
+    return () => change(false);
+  }, [invalidate]);
+  useFrame(() => {
+    if (drawn.current > FIRST) return;
+    drawn.current += 1;
+    if (drawn.current > FIRST) onChange(true);
+    invalidate();
+  });
+  return null;
+}
+
 /**
  * The one canvas for all 3D: sky, sun, shadows, tone mapping, and a sharpness
  * that follows the frame rate. It fills its parent, which needs a size and
  * `position: relative` (`PlayArea` gives both). Leaving the page frees it.
  */
-export function Stage({ label, children, fallback, still = false, shadowReach }: Props) {
+export function Stage({ label, children, fallback, still = false, shadowReach, onReady }: Props) {
   const [step, setStep] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const [lost, setLost] = useState(false);
+  const [shown, setShown] = useState(false);
 
   if (!hasWebGL() || lost) {
     return (
@@ -75,7 +100,7 @@ export function Stage({ label, children, fallback, still = false, shadowReach }:
   };
 
   return (
-    <div className={styles.stage} role="img" aria-label={label}>
+    <div className={styles.stage} data-shown={shown} role="img" aria-label={label}>
       <Canvas
         key={attempt}
         shadows="percentage"
@@ -89,7 +114,15 @@ export function Stage({ label, children, fallback, still = false, shadowReach }:
           <Sky />
           <Sun reach={shadowReach} />
           <AdaptiveSharpness onSlow={() => setStep((now) => Math.min(now + 1, SHARPNESS.length - 1))} />
-          <Suspense>{children}</Suspense>
+          <Suspense>
+            {children}
+            <Shown
+              onChange={(now) => {
+                setShown(now);
+                onReady?.(now);
+              }}
+            />
+          </Suspense>
         </Quality>
       </Canvas>
     </div>

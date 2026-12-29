@@ -6,7 +6,6 @@
   font-weight: 500;
 }
 
-.level,
 .count {
   color: var(--ink-soft);
   font-size: var(--text-small);

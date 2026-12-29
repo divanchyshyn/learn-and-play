@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chooseProblems, createRng, emptyMemory, makeProblem, problemOf, skillOf } from '../../maths';
-import { check, codesFor, isMet, SKILLS_USED, vaultFor, vaultsFor, VAULTS_PER_LEVEL } from './rules';
+import { check, codesFor, helpWith, isMet, SKILLS_USED, vaultFor, vaultsFor, VAULTS_PER_LEVEL } from './rules';
 import { clueSpoken, result } from './words';
 
 describe.each([1, 3, 8])('level %i', (level) => {
@@ -76,4 +76,20 @@ it('says how far off a number on all the dials is', () => {
   expect(vault).toMatchObject({ code: [5, 2, 5], clues: [{ kind: 'number', of: [0, 1, 2] }] });
   expect(result(check(vault, [4, 2, 5]), vault, [4, 2, 5])).toBe('Hjulene viser 425. Det er 100 for lite.');
   expect(clueSpoken(vault.clues[0]!)).toBe('A, B og C er sifrene i svaret på 380 pluss 145.');
+});
+
+it('helps with every clue that has a sum, whatever the dials show', () => {
+  for (let seed = 0; seed < 1000; seed += 1) {
+    const rng = createRng(seed);
+    const [problem] = [rng.pick([problemOf('plus', 8, 5), problemOf('minus', 9, 4), problemOf('times', 6, 4), problemOf('times', 8, 9), problemOf('double', 3, 2), problemOf('plus', 38, 25)])];
+    const vault = vaultFor(problem, 8, rng, { hundred: true, tables: [2, 6] });
+    if (!vault) continue;
+    const shown = vault.code.map(() => rng.int(0, 9));
+    for (const clue of vault.clues) {
+      const help = helpWith(clue, shown);
+      const isSum = clue.kind !== 'even' && clue.kind !== 'odd' && clue.kind !== 'larger';
+      expect(help !== null).toBe(isSum);
+      if (help && 'is' in clue) expect(help.c).toBe(clue.kind === 'difference' ? Math.min(9 - clue.is, shown[clue.take]!) + clue.is : clue.is);
+    }
+  }
 });

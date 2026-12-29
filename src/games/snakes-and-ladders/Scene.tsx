@@ -1,7 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { CanvasTexture } from 'three';
+import { CanvasTexture, Vector3 } from 'three';
 import type { Group, MeshBasicMaterial } from 'three';
 import { FitCamera, Hills, Model, Quay, Stage, StillShadows, Water } from '../../three';
 import type { Point } from '../../three';
@@ -33,9 +33,15 @@ interface Props {
   move: Move | null;
   /** The way as it was counted, shown after a miss. */
   shown: Way | null;
-  onSquare: (square: number) => void;
+  /** A square that is pressed once and not yet chosen. */
+  marked: number | null;
+  /** `small` when the squares are smaller than a finger, so that it is easy to hit the wrong one. */
+  onSquare: (square: number, small: boolean) => void;
   label: string;
 }
+
+/** Pixels a finger needs. */
+const FINGER = 44;
 
 let ringPicture: CanvasTexture | null = null;
 function ring(): CanvasTexture {
@@ -91,7 +97,7 @@ function Crawler({ board, square, player, active, move }: { board: Board; square
   );
 }
 
-function World({ board, at, who, move, shown, onSquare }: Omit<Props, 'label'>) {
+function World({ board, at, who, move, shown, marked, onSquare }: Omit<Props, 'label'>) {
   const { size } = board;
   const makeShip = useCallback(() => ship(size), [size]);
   const makeLinks = useCallback(() => links(size, board.links), [size, board]);
@@ -107,11 +113,16 @@ function World({ board, at, who, move, shown, onSquare }: Omit<Props, 'label'>) 
   const high = boardTop(size) - FOOT;
   const middle = FOOT + high / 2;
 
+  const width = useThree((state) => state.size.width);
   const press = (event: ThreeEvent<MouseEvent>) => {
     if (!event.uv) return;
+    const { matrixWorld } = event.object;
+    const [left, right] = [-WIDE / 2, WIDE / 2].map((x) => new Vector3(x, 0, 0).applyMatrix4(matrixWorld).project(event.camera).x) as [number, number];
+    const square = (((right - left) / 2) * width) / WIDE;
     const [column, row] = [Math.floor(event.uv.x * WIDE), Math.floor(event.uv.y * (size / WIDE))];
-    onSquare(Math.min(size, row * WIDE + column + 1));
+    onSquare(Math.min(size, row * WIDE + column + 1), square < FINGER);
   };
+  const spot = marked !== null && marked >= 1 && marked <= size ? middleOf(size, marked) : null;
   const [low, top] = [QUAY_TOP - 0.1, boardTop(size) + (size === 20 ? 1.5 : 0.25)];
   return (
     <>
@@ -131,6 +142,12 @@ function World({ board, at, who, move, shown, onSquare }: Omit<Props, 'label'>) 
           <planeGeometry args={[WIDE, high]} />
           <meshStandardMaterial map={numbers} roughness={0.7} transparent depthWrite={false} />
         </mesh>
+        {spot && (
+          <mesh position={[spot[0], spot[1], 0.45]}>
+            <planeGeometry args={[1.12, 1.12]} />
+            <meshBasicMaterial map={ring()} transparent color="#0f4d63" depthWrite={false} />
+          </mesh>
+        )}
         {shown && <Model make={makeTrail} castShadow={false} />}
         {([0, 1] as const).map((player) => (
           <Crawler key={player} board={board} square={at[player]} player={player} active={who === player && !move} move={move} />

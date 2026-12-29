@@ -163,7 +163,7 @@ export function yardFor(problem: Problem, level: number, rng: Rng, least = 20): 
 export function yardsFor(choose: Choose, level: number, rng: Rng, count = YARDS_PER_LEVEL): Yard[] {
   const yards: Yard[] = [];
   // The yard is filled with both plus and minus, so larger numbers wait until both are open.
-  const least = isOpen(choose, 'minus100') ? 100 : 20;
+  const least = isOpen(choose, 'minus100') || isOpen(choose, 'minus1000') ? 100 : 20;
   for (let tries = 0; tries < 10 && yards.length < count; tries += 1) {
     for (const problem of choose(count)) {
       if (least === 20 && Math.max(problem.a, problem.c) > 20) continue;

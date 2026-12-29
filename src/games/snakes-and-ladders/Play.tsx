@@ -8,7 +8,7 @@ import { canMultiply, landsAt, makeBoard, openNumbers, opponentUse, problemsIn, 
 import type { Use } from './rules';
 import { Scene } from './Scene';
 import type { Move } from './Scene';
-import { ask, missed, NAMES, spoken, told, won } from './words';
+import { ask, marks, missed, NAMES, spoken, told, won } from './words';
 import type { Player } from './words';
 import styles from './Play.module.css';
 
@@ -35,6 +35,8 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
   const [helped, setHelped] = useState(false);
   const [shows, setShows] = useState(false);
   const [typed, setTyped] = useState<number | null>(null);
+  /** It was marked on the board, where one more press chooses it. */
+  const [pressed, setPressed] = useState(false);
   const [last, setLast] = useState('');
 
   const who = (turn % 2) as Player;
@@ -52,6 +54,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     setHelped(false);
     setShows(false);
     setTyped(null);
+    setPressed(false);
   };
 
   const go = (taken: NonNullable<typeof way>) => {
@@ -101,6 +104,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
   const press = (square: number) => {
     if (!mine || !way) return;
     setTyped(null);
+    setPressed(false);
     if (square === way.stops.at(-1)) {
       play('clank');
       setWrong(null);
@@ -114,17 +118,32 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     }
   };
 
+  /** A finger covers more than a small square, so there it takes two presses. */
+  const touch = (square: number, small: boolean) => {
+    if (!mine || !way) return;
+    if (!small || (pressed && square === typed)) {
+      press(square);
+      return;
+    }
+    play('click');
+    setTyped(square);
+    setPressed(true);
+    setWrong(null);
+  };
+
   const choose = (next: Use) => {
     play('click');
     setUse(next);
     setWrong(null);
     setShows(false);
     setTyped(null);
+    setPressed(false);
   };
 
   // With 3D there is no number pad, but the number can still be typed.
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     if (flat || !mine || !way || event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open]')) return;
+    setPressed(false);
     if (/^\d$/.test(event.key)) setTyped((now) => ((now ?? 0) * 10 + Number(event.key)) % 1000);
     else if (event.key === 'Backspace') setTyped((now) => (now === null || now < 10 ? null : Math.floor(now / 10)));
     else if (event.key === 'Enter' && typed !== null) press(typed);
@@ -156,6 +175,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     // What the last move was says enough while it is made.
     : move ? ''
     : machine ? `Blå kaster ${dice.join(' og ')}.`
+    : pressed && typed !== null ? marks(typed)
     : wrong !== null && way ? missed(wrong, way)
     : chosen && !way ? 'Da havner du utenfor brettet. Velg noe annet.'
     : ask(who, two, way);
@@ -179,7 +199,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
   };
 
   return (
-    <PlayArea scene={<Scene board={board} at={at} who={who} move={move} shown={shows ? way : null} onSquare={press} label={`Et brett med ${board.size} ruter på siden av et skip. Gul står på ${at[0]}, blå på ${at[1]}.`} />}>
+    <PlayArea foot={`Nivå ${level}${two ? `, ${NAMES[who].toLowerCase()} sin tur` : ''}`} scene={<Scene board={board} at={at} who={who} move={move} shown={shows ? way : null} marked={pressed ? typed : null} onSquare={touch} label={`Et brett med ${board.size} ruter på siden av et skip. Gul står på ${at[0]}, blå på ${at[1]}.`} />}>
       <div className={styles.line}>
         <p>
           {last && <span className={styles.last}>{last}</span>}{last && question && <br />}
@@ -221,7 +241,6 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
           </div>
         </>
       )}
-      <p className={styles.level}>Nivå {level}{two ? `, ${NAMES[who].toLowerCase()} sin tur` : ''}</p>
     </PlayArea>
   );
 }

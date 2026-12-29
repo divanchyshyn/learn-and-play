@@ -6,11 +6,6 @@
   font-weight: 500;
 }
 
-.level {
-  color: var(--ink-soft);
-  font-size: var(--text-small);
-}
-
 .sum {
   min-height: 1.3em;
   font-size: 1.75rem;

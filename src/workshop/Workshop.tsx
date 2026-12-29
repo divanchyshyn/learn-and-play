@@ -58,6 +58,8 @@ export default function Workshop({ vehicles = allVehicles }: { vehicles?: readon
   // It is mounted in the saved progress at once. In the picture it hangs in the crane until it is in place.
   const mounted = (built?.parts ?? []).filter((part) => !(step === 'mounting' && part === bought));
   const is3D = hasWebGL();
+  /** It cannot leave before it is seen. */
+  const [ready, setReady] = useState(!is3D);
 
   const inPlace = () => {
     play('clank');
@@ -125,7 +127,7 @@ export default function Workshop({ vehicles = allVehicles }: { vehicles?: readon
       return (
         <>
           <Line text={`${vehicle.title} er ferdig.`} />
-          <Button look="primary" onClick={launch}>{vehicle.words.launch}</Button>
+          <Button look="primary" disabled={!ready} onClick={launch}>{vehicle.words.launch}</Button>
         </>
       );
     }
@@ -175,6 +177,7 @@ export default function Workshop({ vehicles = allVehicles }: { vehicles?: readon
         berth={place}
         onMounted={inPlace}
         onAfloat={afloat}
+        onReady={setReady}
       />
     </Suspense>
   ) : (

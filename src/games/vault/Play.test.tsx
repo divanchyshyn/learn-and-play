@@ -39,3 +39,16 @@ it('lights the clues that are met, then opens, pays, and goes on to the next lev
   expect(vaults).toHaveLength(VAULTS_PER_LEVEL);
   expect(finishLevel).toHaveBeenCalledOnce();
 });
+
+it('helps with one clue at a time, and pays as much', async () => {
+  const [vault] = vaultsFor(() => problems, 1, createRng(seed));
+  const solveTask = vi.fn(() => ({ kroner: 5, opened: [] }));
+  render(<Play level={1} chooseProblems={() => problems} solveTask={solveTask} finishLevel={vi.fn()} newSeed={() => seed} leave={vi.fn()} />);
+  const clues = within(screen.getByRole('list', { name: 'Ledetråder' })).getAllByRole('listitem');
+  expect(clues.some((clue) => clue.dataset.helped === 'true')).toBe(false);
+  await userEvent.click(screen.getByRole('button', { name: 'Hjelp' }));
+  expect(clues.filter((clue) => clue.dataset.helped === 'true')).toHaveLength(1);
+  await userEvent.keyboard(`${vault!.code.join('')}`);
+  await userEvent.click(screen.getByRole('button', { name: 'Åpne' }));
+  expect(solveTask).toHaveBeenCalledExactlyOnceWith(vault!.problems.map((problem) => ({ problem, firstTry: false })));
+});

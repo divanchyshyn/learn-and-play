@@ -124,7 +124,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
   };
 
   return (
-    <PlayArea scene={<Scene yard={yard} path={path} step={step ?? 0} charge={trip.charges[step ?? 0]!} onTile={plan} label={`En rover på kaia. ${question}`} />}>
+    <PlayArea foot={`Nivå ${level}, tur ${at + 1} av ${YARDS_PER_LEVEL}`} scene={<Scene yard={yard} path={path} step={step ?? 0} charge={trip.charges[step ?? 0]!} solved={solved} onTile={plan} label={`En rover på kaia. ${question}`} />}>
       <div className={styles.line}>
         <p>
           <span role="status">{says}</span>
@@ -152,7 +152,6 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
           {ARROWS.slice(1).map(arrow)}
         </div>
       )}
-      <p className={styles.level}>Nivå {level}, tur {at + 1} av {YARDS_PER_LEVEL}</p>
     </PlayArea>
   );
 }

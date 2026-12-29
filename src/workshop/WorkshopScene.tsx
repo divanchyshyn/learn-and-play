@@ -162,6 +162,7 @@ interface Props {
   berth: number;
   onMounted: () => void;
   onAfloat: () => void;
+  onReady?: (ready: boolean) => void;
 }
 
 function View({ model, chosen, mounted, latest: part, step, berth }: { model: VehicleModel; chosen: string | null; mounted: readonly string[]; latest: string | null; step: Step; berth: number }) {
@@ -215,7 +216,7 @@ export default function WorkshopScene(props: Props) {
     ? `${vehicle.words.launched}${paint ? ` Fargen er ${paint.name.toLowerCase()}.` : ''}`
     : `${vehicle.title} på slippen. ${mounted.length > 0 ? `Montert: ${mounted.map(nameOf).join(', ')}.` : vehicle.words.bare}${part ? ` I krana: ${nameOf(part)}.` : ''}`;
   return (
-    <Stage label={label} shadowReach={26} still={calm}>
+    <Stage label={label} shadowReach={26} still={calm} onReady={props.onReady}>
       <Harbour />
       <Yard {...props} />
     </Stage>

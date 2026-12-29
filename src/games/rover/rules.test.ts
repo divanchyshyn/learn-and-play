@@ -70,3 +70,9 @@ describe('driving', () => {
     expect(extend(yard, [2, 0, 1], 3)).toEqual([2, 0, 1]);
   });
 });
+
+it('has large yards when an adult has opened only the largest numbers', () => {
+  const choose: Parameters<typeof yardsFor>[0] = (count, skills = SKILLS_USED) => chooseProblems({ memory: emptyMemory(), switches: { plus1000: true, minus1000: true }, skills, count, rng: createRng('large') });
+  const fulls = Array.from({ length: 50 }, (_, seed) => yardsFor(choose, 5, createRng(seed))).flat().map(({ full }) => full);
+  expect(fulls).toContain(1000);
+});

@@ -6,11 +6,6 @@
   font-weight: 500;
 }
 
-.level {
-  color: var(--ink-soft);
-  font-size: var(--text-small);
-}
-
 .clues {
   display: grid;
   gap: var(--space-2);
@@ -84,4 +79,58 @@
   text-decoration: underline;
   text-decoration-thickness: 3px;
   text-underline-offset: 0.12em;
+}
+
+.clue[data-helped='true'] {
+  border-color: var(--action);
+  box-shadow: 0 0 0 2px var(--action);
+}
+
+.lock {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+}
+
+.actions {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+/* A phone held upright: clues in two columns, so that the help fits as well. */
+@media (max-width: 480px) {
+  .clues {
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    max-width: none;
+  }
+
+  .clue {
+    font-size: 1.125rem;
+  }
+}
+
+/* A phone on its side: clues in two columns, and the buttons beside the dials. */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .clues {
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    max-width: none;
+  }
+
+  .clue {
+    font-size: 1.125rem;
+  }
+
+  .lock {
+    grid-auto-flow: column;
+    align-items: center;
+  }
+
+  .actions {
+    flex-direction: column;
+  }
+
+  .dial {
+    width: 4rem;
+  }
 }

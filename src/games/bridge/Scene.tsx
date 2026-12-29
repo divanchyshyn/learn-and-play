@@ -178,13 +178,15 @@ function World({ bridge, laid, arrived }: Props) {
   const missed = laid && arrived && laid.off !== 0 ? laid : null;
   const end = missed && bridge.kind !== 'carry' ? Math.min(gap + 14, missed.total * metre) : gap;
   const size = (small ? 1.25 : 0.95) * Math.max(1, (gap + 6) / 20);
+  const crossed = arrived && laid?.off === 0;
   const near = Math.min(gap, end);
   const far = Math.max(gap, end);
   return (
     <>
       {missed && bridge.kind !== 'carry'
         ? <FitCamera size={[far - near + 9, 5, 5]} center={[(near + far) / 2, TOP + 0.6, 0]} around={AROUND} above={17} margin={1} />
-        : <FitCamera size={[gap + 13, 6.4, 7]} center={[gap / 2 - 2.6, TOP + 0.9, -0.5]} around={AROUND} above={19} margin={0.94} />}
+        // The lorry waits to the left. When the bridge fits, the picture goes over with it.
+        : <FitCamera size={[gap + 14, 6.4, 7]} center={[gap / 2 + (crossed ? 2.8 : -2.8), TOP + 0.9, -0.5]} around={AROUND} above={19} margin={small ? 1.03 : 0.94} />}
       <Water />
       <Hills />
       <Dock gap={gap} />

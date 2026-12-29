@@ -234,3 +234,15 @@
     min-height: 4rem;
   }
 }
+
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  /* The bar is lower and the air less. */
+  .helped {
+    max-height: calc(100dvh - 4.5rem - 2px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+
+  .counter {
+    min-height: 3.5rem;
+    max-height: 6.5rem;
+  }
+}
