@@ -23,8 +23,8 @@ const offline = VitePWA({
     lang: 'nb',
     start_url: '/',
     display: 'standalone',
-    background_color: '#dce3e4',
-    theme_color: '#f3f5f4',
+    background_color: '#14222c',
+    theme_color: '#233844',
     icons: [
       { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
       { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },

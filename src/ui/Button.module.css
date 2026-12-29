@@ -6,28 +6,41 @@
   min-width: var(--touch);
   min-height: var(--touch);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--edge);
-  border-bottom-width: 3px;
+  border: 1px solid var(--key-side);
   border-radius: var(--radius);
   color: var(--ink);
-  background: var(--surface);
+  background: var(--key);
+  box-shadow: var(--key-high);
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
   touch-action: manipulation;
   user-select: none;
-  transition: transform var(--quick);
+  transition: transform var(--quick), box-shadow var(--quick);
 }
 
 .primary {
-  border-color: var(--action-edge);
+  --key-side: var(--action-side);
+
   color: var(--on-action);
-  background: var(--action);
+  background: var(--action-key);
+  font-weight: 600;
 }
 
 .quiet {
   border-color: transparent;
   background: transparent;
+  box-shadow: none;
+}
+
+/* It is chosen: it stays down, and is lit. */
+.button[aria-pressed='true'] {
+  --key-side: #0f1a21;
+
+  color: var(--on-key-on);
+  background: var(--key-on);
+  box-shadow: var(--key-low);
+  transform: translateY(3px);
 }
 
 .icon {
@@ -35,24 +48,33 @@
 }
 
 .button:active:not(:disabled) {
-  transform: translateY(2px);
+  box-shadow: var(--key-low);
+  transform: translateY(3px);
+}
+
+.quiet:active:not(:disabled) {
+  box-shadow: none;
 }
 
 @media (hover: hover) {
   .button:hover:not(:disabled) {
-    filter: brightness(0.95);
+    filter: brightness(1.12);
   }
 
   .primary:hover:not(:disabled) {
-    filter: brightness(1.15);
+    filter: brightness(1.06);
   }
 
   .quiet:hover:not(:disabled) {
-    background: var(--sunken);
+    background: rgb(255 255 255 / 9%);
   }
 }
 
 .button:disabled {
-  opacity: 0.5;
+  /* Level with the panel, and dim. */
+  color: var(--ink-soft);
+  background: rgb(255 255 255 / 5%);
+  box-shadow: none;
+  opacity: 0.55;
   cursor: default;
 }

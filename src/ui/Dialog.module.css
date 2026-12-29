@@ -5,12 +5,12 @@
   border: 1px solid var(--edge);
   border-radius: var(--radius);
   color: var(--ink);
-  background: var(--surface);
-  box-shadow: 0 1rem 3rem rgb(8 30 40 / 40%);
+  background: var(--panel), var(--surface);
+  box-shadow: inset 0 1px 0 var(--shine), 0 1rem 3rem rgb(0 0 0 / 60%);
 }
 
 .dialog::backdrop {
-  background: rgb(10 28 36 / 55%);
+  background: rgb(4 10 14 / 65%);
 }
 
 .content {
