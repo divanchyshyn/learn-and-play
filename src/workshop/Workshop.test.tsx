@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
 import { progress } from '../progress';
 import { vehicles } from '../vehicles/registry';
+import { answers } from './Pay';
+import type { Bill } from './rules';
 import Workshop from './Workshop';
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
@@ -36,6 +38,16 @@ it('buys a part: first too little, then the right amount', async () => {
   expect(progress.store.getState().vehicles.tugboat?.parts).toEqual(['engine']);
   await user.click(button('Neste'));
   expect(screen.queryByRole('button', { name: /^Motor / })).toBeNull();
+});
+
+it.each([
+  ['exact', 0, -2, 'Det mangler 2 kr.'],
+  ['exact', 0, 1, 'Det er 1 kr for mye.'],
+  ['rest', 10, -4, '10 kr er betalt. Det mangler 4 kr.'],
+  ['change', 20, 18, 'Du gir 20 kr. Du får 18 kr for mye tilbake.'],
+  ['change', 50, -3, 'Du gir 50 kr. Du får 3 kr for lite tilbake.'],
+] as const)('keeps what is paid in the answer to a wrong amount: %s, %d kr, off by %d', (way, given, off, text) => {
+  expect(answers({ way, given } as Bill, off)).toBe(text);
 });
 
 it('says what is missing for a part that costs too much', async () => {
@@ -97,7 +109,7 @@ it('paints a launched vehicle, and puts on paint that is bought for free', async
   // Some of it may be paid before, or it is change that is laid. What is missing says how much.
   await user.click(button('Legg 1 kr'));
   await user.click(button('Betal'));
-  for (let left = Number(/\d+/.exec(screen.getByText(/^Det mangler/).textContent)![0]); left > 0; left -= 1) await user.click(button('Legg 1 kr'));
+  for (let left = Number(/(\d+) kr(?: for lite tilbake)?\.$/.exec(screen.getByRole('status').textContent)![1]); left > 0; left -= 1) await user.click(button('Legg 1 kr'));
   await user.click(button('Betal'));
   expect(screen.getAllByText(/Fargen er rød\.$/)[0]).toBeVisible();
   const { kroner, vehicles: after } = progress.store.getState();
