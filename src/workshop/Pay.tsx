@@ -15,6 +15,14 @@ function asks({ way, price, given, made }: Bill): string {
   return made.kind === 'whole' ? `Legg ${price} kr.` : 'Legg det alt koster.';
 }
 
+/** What was wrong with the money. What is paid already stays in the line, or the amount to lay cannot be found again. */
+export function answers({ way, given }: Bill, off: number): string {
+  const by = Math.abs(off);
+  if (way === 'change') return `Du gir ${given} kr. Du får ${by} kr for ${off < 0 ? 'lite' : 'mye'} tilbake.`;
+  const wrong = off < 0 ? `Det mangler ${by} kr.` : `Det er ${by} kr for mye.`;
+  return way === 'rest' ? `${given} kr er betalt. ${wrong}` : wrong;
+}
+
 interface Props {
   part: PartDefinition;
   bill: Bill;
@@ -54,7 +62,7 @@ export function Pay({ part, bill, purse, skills, onPaid, onBack }: Props) {
     : made.kind === 'less' ? [[part.name, `${made.full} kr`], ['Avslag', `−${made.off} kr`]]
     : [[part.name, `${bill.price} kr`]];
   const ask = asks(bill);
-  const says = off === null ? ask : off < 0 ? `Det mangler ${-off} kr.` : `Det er ${off} kr for mye.`;
+  const says = off === null ? ask : answers(bill, off);
   const read = (off === null ? [...lines.map(([what, price]) => `${what}: ${price}.`), ask].join(' ') : says).replaceAll(' kr', ' kroner');
   const limit = bill.way === 'change' ? bill.given : purse;
 
