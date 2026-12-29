@@ -6,9 +6,9 @@ const seconds = Array.from({ length: ROUND_SECONDS * 4 }, (_, i) => i / 2);
 
 it('lets every visitor pass once in a round, with an empty sea between', () => {
   const round = seconds.filter((at) => at < ROUND_SECONDS).map(visitsAt);
-  expect(new Set(round.flat().map(({ who }) => who))).toEqual(new Set(['shoal', 'orca', 'jellyfish', 'seal']));
+  expect(new Set(round.flat().map(({ who }) => who))).toEqual(new Set(['shoal', 'jellyfish', 'seal']));
   expect(round.filter((visits) => visits.length === 0).length).toBeGreaterThan(round.length / 4);
-  expect(Math.max(...round.map((visits) => visits.length))).toBe(2);
+  expect(Math.max(...round.map((visits) => visits.length))).toBe(1);
 });
 
 it('moves each of them from one end to the other, and from the other side next time', () => {
@@ -20,6 +20,6 @@ it('moves each of them from one end to the other, and from the other side next t
     if (before) expect(visit.share).toBeGreaterThan(before.share);
     seen.set(visit.key, visit);
   }
-  expect(seen.size).toBe(8);
-  expect(seen.get('orca 0')!.from).toBe(-seen.get('orca 1')!.from);
+  expect(seen.size).toBe(6);
+  expect(seen.get('seal 0')!.from).toBe(-seen.get('seal 1')!.from);
 });

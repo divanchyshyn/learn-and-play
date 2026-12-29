@@ -5,7 +5,7 @@ import { AdditiveBlending, BufferAttribute, BufferGeometry, DoubleSide, MathUtil
 import type { Group, InstancedMesh, Mesh } from 'three';
 import { createRng } from '../../maths';
 import { glowTexture } from '../../three/textures';
-import { gullShape, herringShape, jellyfishShape, orcaShape, sealShape } from './animals';
+import { gullShape, herringShape, jellyfishShape, sealShape } from './animals';
 import { FLOOR } from './models';
 import { BELOW, clock, swimmer } from './sea';
 import { visitsAt } from './visits';
@@ -67,7 +67,6 @@ function Passing({ visit, shape, long, haze, beats, way }: { visit: string; shap
   return <group ref={group} position-y={-50}><mesh layers-mask={BELOW} geometry={shape()} material={skin.material} scale={long} /></group>;
 }
 
-const ORCA = (share: number): Path => ({ x: 13 - 26 * share, y: -2.7 + 0.55 * Math.sin(share * 7), z: -6.4 + 1.1 * Math.sin(share * 3.1), roll: 0.12 * Math.sin(share * 8) });
 /** It comes down from the surface, turns over once, and goes up again. */
 const SEAL = (share: number): Path => ({ x: 8.5 - 17 * share, y: -0.7 - 2.5 * Math.sin(share * Math.PI) + 0.25 * Math.sin(share * 14), z: -3.7, roll: Math.PI * 2 * MathUtils.smoothstep(share, 0.38, 0.62) });
 
@@ -105,9 +104,7 @@ function Jellyfish({ visit }: { visit: string }) {
 function VisitorOf({ who, visit }: { who: Visitor; visit: string }) {
   if (who === 'shoal') return <Shoal visit={visit} />;
   if (who === 'jellyfish') return <Jellyfish visit={visit} />;
-  return who === 'orca'
-    ? <Passing visit={visit} shape={orcaShape} long={5.4} haze={0.42} beats={3.4} way={ORCA} />
-    : <Passing visit={visit} shape={sealShape} long={2} haze={0.2} beats={6} way={SEAL} />;
+  return <Passing visit={visit} shape={sealShape} long={2} haze={0.2} beats={6} way={SEAL} />;
 }
 
 /** Those that are here now. Each is made when it comes, and freed when it has left. */
