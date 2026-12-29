@@ -61,11 +61,6 @@
   gap: var(--space-3);
 }
 
-.level {
-  color: var(--ink-soft);
-  font-size: var(--text-small);
-}
-
 .map {
   display: grid;
   grid-template-columns: repeat(10, 1fr);

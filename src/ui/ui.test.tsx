@@ -1,8 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { Dialog, Keypad, MathsHint, NumberLine, PlaceBlocks, Purse } from '.';
+import { Dialog, Keypad, MathsHint, NumberLine, PlaceBlocks, Purse, ReadAloud } from '.';
 import { problemOf } from '../maths';
 import { marksBetween } from './NumberLine';
 import { pickNorwegianVoice } from './speech';
@@ -83,4 +83,22 @@ it('prefers bokmål, and a voice on the device', () => {
   const voices = [['en-GB', true], ['nn-NO', true], ['nb-NO', false], ['nb-NO', true]].map(([lang, localService]) => ({ lang, localService }) as SpeechSynthesisVoice);
   expect(pickNorwegianVoice(voices)).toBe(voices[3]);
   expect(pickNorwegianVoice(voices.slice(0, 1))).toBeNull();
+});
+
+it('has no button for reading when the only voices are foreign', () => {
+  let voices: { lang: string; localService: boolean }[] = [];
+  let found = () => undefined as void;
+  vi.stubGlobal('SpeechSynthesisUtterance', class {});
+  vi.stubGlobal('speechSynthesis', { getVoices: () => voices, cancel: () => undefined, addEventListener: (_: string, call: () => void) => { found = call; }, removeEventListener: () => undefined });
+  render(<ReadAloud text="Hei" />);
+  // Not known yet: it may come.
+  expect(screen.getByRole('button', { name: 'Les høyt' })).toBeVisible();
+  voices = [{ lang: 'en-GB', localService: true }];
+  act(() => found());
+  expect(screen.queryByRole('button')).toBeNull();
+  voices = [...voices, { lang: 'nb-NO', localService: true }];
+  act(() => found());
+  expect(screen.getByRole('button', { name: 'Les høyt' })).toBeVisible();
+  cleanup();
+  vi.unstubAllGlobals();
 });

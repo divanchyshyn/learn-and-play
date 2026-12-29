@@ -12,7 +12,7 @@ export function task(order: Order): string {
 
 /** The same on the green sign on the boat. */
 export const sign = (order: Order): string =>
-  order.kind === 'cut' ? `: ${order.each} kg` : order.boxes ? `${order.boxes.count} × ${order.boxes.each} kg` : `${order.goal} kg`;
+  order.kind === 'cut' ? `biter på ${order.each} kg` : order.boxes ? `${order.boxes.count} × ${order.boxes.each} kg` : `${order.goal} kg`;
 
 /** The fish the player has caught: `8 + 5`. */
 export const sumOf = (order: Order, caught: readonly number[]): string => caught.map((i) => order.fish[i]!).join(order.kind === 'cut' ? ', ' : ' + ');

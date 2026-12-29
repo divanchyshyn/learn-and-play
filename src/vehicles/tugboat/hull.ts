@@ -1,4 +1,4 @@
-import { BufferAttribute, CanvasTexture, LinearMipmapLinearFilter, SRGBColorSpace, Vector3 } from 'three';
+import { BufferAttribute, CanvasTexture, Color, LinearMipmapLinearFilter, SRGBColorSpace, Vector3 } from 'three';
 import type { BufferGeometry } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createRng } from '../../maths';
@@ -151,7 +151,7 @@ export const strip = (h: number, away: number, radius: number, from = 0): Buffer
 const PIXELS = 2048;
 
 /** Paint, weld seams, draught marks, name and wear, drawn once. */
-export function hullPaint(name: string, port: string): { colour: CanvasTexture; relief: CanvasTexture; draw: () => void } {
+export function hullPaint(name: string, port: string, painted: string): { colour: CanvasTexture; relief: CanvasTexture; draw: () => void } {
   const sheet = (width: number): CanvasRenderingContext2D => {
     const canvas = document.createElement('canvas');
     canvas.width = width;
@@ -160,6 +160,9 @@ export function hullPaint(name: string, port: string): { colour: CanvasTexture; 
     context.scale(canvas.width / SHEET.metres, canvas.width / SHEET.metres);
     return context;
   };
+  // White letters and a white line, and black ones on light paint.
+  const { r, g, b } = new Color(painted);
+  const letters = 0.21 * r + 0.72 * g + 0.07 * b > 0.25 ? paint.black : '#e4e4da';
   const colour = sheet(PIXELS);
   const relief = sheet(PIXELS / 2);
   const drawAll = (): void => {
@@ -177,11 +180,11 @@ export function hullPaint(name: string, port: string): { colour: CanvasTexture; 
         context.clip();
         context.translate(0, row * SHEET.high);
       }
-      colour.fillStyle = paint.hullBlue;
+      colour.fillStyle = painted;
       colour.fillRect(0, 0, SHEET.metres, SHEET.high);
       colour.fillStyle = '#7e2a1c';
       colour.fillRect(0, down(WATERLINE), SHEET.metres, SHEET.high);
-      colour.fillStyle = '#dcdcd2';
+      colour.fillStyle = letters;
       colour.fillRect(0, down(WATERLINE + 0.16), SHEET.metres, 0.16);
 
       // Large, faint differences: old and new coats.
@@ -250,7 +253,7 @@ export function hullPaint(name: string, port: string): { colour: CanvasTexture; 
             context.fill();
           }
         }
-        colour.fillStyle = '#e4e4da';
+        colour.fillStyle = letters;
         colour.textBaseline = 'alphabetic';
         colour.textAlign = 'center';
         colour.font = "600 0.62px 'Lexend Variable', Arial, sans-serif";
@@ -267,7 +270,7 @@ export function hullPaint(name: string, port: string): { colour: CanvasTexture; 
           if (i > 2) colour.fillText(String(12 + i * 2), bow(-7.6), down(0.75 + i * 0.26));
         }
         // Load line.
-        colour.strokeStyle = '#e4e4da';
+        colour.strokeStyle = letters;
         colour.lineWidth = 0.03;
         colour.beginPath();
         colour.arc(bow(0), down(2.45), 0.15, 0, 7);
@@ -275,7 +278,7 @@ export function hullPaint(name: string, port: string): { colour: CanvasTexture; 
         colour.lineTo(bow(0) + 0.24, down(2.45));
         colour.stroke();
       } else {
-        colour.fillStyle = '#e4e4da';
+        colour.fillStyle = letters;
         colour.textAlign = 'center';
         colour.font = "600 0.46px 'Lexend Variable', Arial, sans-serif";
         colour.fillText(name, 9.5, down(3.2));

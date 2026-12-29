@@ -10,7 +10,8 @@ function ways(tiles: readonly string[], start: number): { path: number[]; end: n
     else for (const next of [at - 3, at + 3, at % 3 < 2 ? at + 1 : -1, at % 3 > 0 ? at - 1 : -1]) {
       if (next < 0 || next > 8 || path.includes(next)) continue;
       const now = charge + (next === 2 ? 0 : Number(tiles[next]!.replace('−', '-')));
-      if (now >= 0 && now <= 20) walk([...path, next], now);
+      // From an empty battery there is no sum to pay for.
+      if (now > 0 && now <= 20) walk([...path, next], now);
     }
   };
   walk([6], start);

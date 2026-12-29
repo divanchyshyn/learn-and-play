@@ -4,18 +4,20 @@ import type { BufferGeometry, Group, MeshBasicMaterial } from 'three';
 import { DoubleSide } from 'three';
 import { Model } from '../../three/Model';
 import type { VehicleModel } from '../contract';
+import { Painted } from '../repaint';
 import { flight, speedAt, turnedAt } from './flight';
 import {
   antenna, ANTENNA_TOPS, body, cowling, COWLING_TOPS, cradle, engine, ENGINE_TOP, fin, FIN_TOP, FLAP_TOPS, flaps, FLOAT_TOPS, floats, instruments, LIGHT_TOPS, LIGHTS, lights,
   PANEL_TOPS, PROPELLER, propeller, RUDDER_TOPS, rudders, SEAT_TOPS, seats, TAIL_TOPS, tailplane, WATERLINE, WINDOW_TOPS, windows, wing, WING_TOPS,
+  red,
 } from './parts';
 
 const SECONDS = 30;
 /** Thirds of a turn, so that the three blades stop as they stood. */
 const THIRDS = 220;
 
-function Body() {
-  return <Model make={body} />;
+function Body({ colour }: { colour?: string }) {
+  return <Painted make={body} from={red.colour} to={colour} />;
 }
 
 const mounted = (): BufferGeometry => propeller().translate(...PROPELLER);
@@ -45,6 +47,7 @@ const aft = { around: -38, above: 20 };
 
 export default {
   Body,
+  painted: red.colour,
   cradle,
   waterline: WATERLINE,
   size: [10, 4.9, 14.2],

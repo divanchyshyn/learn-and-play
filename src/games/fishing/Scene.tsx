@@ -132,7 +132,7 @@ function Fish({ weight, heaviest, place, count, hangs, moored, onPress }: { weig
             <boxGeometry args={[long + 0.9, Math.max(0.75, long * 0.4), 0.5]} />
           </mesh>
         </group>
-        <group ref={label}><Sign text={String(weight)} height={0.58} colour="#14242c" background={hangs ? '#ffcf52' : '#f2f3ef'} /></group>
+        <group ref={label}><Sign text={String(weight)} height={weight > 99 ? 0.44 : 0.58} colour="#14242c" background={hangs ? '#ffcf52' : '#f2f3ef'} /></group>
       </group>
       <mesh ref={line} geometry={shape}><meshStandardMaterial color="#d8d8cc" roughness={0.6} /></mesh>
     </>
@@ -167,7 +167,7 @@ function Boat({ order, caught, outcome, moored }: { order: Order; caught: readon
   return (
     <group ref={hull}>
       <Model make={boat} />
-      <Sign text={sign(order)} height={0.54} position={[...BOARD]} colour="#ffffff" background="#1d6343" />
+      <Sign text={sign(order)} height={order.kind === 'cut' ? 0.35 : 0.54} position={[...BOARD]} colour="#ffffff" background="#1d6343" />
       <Sign text={scaleText(order, caught, outcome)} height={0.5} position={[...DISPLAY]} colour={right ? '#7dffa0' : '#ffcf7a'} background="#0d1214" />
       {outcome && <Glow lamps={right ? GREEN : RED} size={0.9} />}
     </group>

@@ -54,7 +54,7 @@ test('shows the price, the counter, the money and the button together, with help
   const largest = '2 lines, 9 kinds of money';
   const seen: string[] = [];
   const enough = () => seen.length >= 5 && seen.includes(largest);
-  for (let seed = 1; seed <= 6 && !enough(); seed += 1) {
+  for (let seed = 8; seed <= 12 && !enough(); seed += 1) {
     await page.goto(`/workshop/?seed=${seed}`);
     const parts = page.locator('ul button');
     await expect(parts.first()).toBeVisible();
@@ -78,7 +78,7 @@ test('shows the price, the counter, the money and the button together, with help
       await page.getByRole('button', { name: 'Tilbake', exact: true }).click();
     }
   }
-  // The largest there is was among them.
+  // The largest there is was among them. Seed 8 has one.
   expect(seen).toContain(largest);
 });
 
@@ -103,4 +103,29 @@ test('launches the tugboat with the keyboard alone', async ({ page }) => {
   await expect(page.getByText('Slepebåten flyter.')).toBeVisible();
   await press('Til basen');
   await expect(page.getByRole('heading', { name: 'Basen' })).toBeAttached();
+});
+
+test('paints a launched vehicle, and it is kept', async ({ page }) => {
+  await page.goto('/workshop/');
+  await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('learnAndPlay:progress')!) as { progress: object };
+    const progress = { ...saved.progress, kroner: 200, vehicles: { tugboat: { parts: ['engine'], launched: true }, drone: { parts: [], launched: true } } };
+    localStorage.setItem('learnAndPlay:progress', JSON.stringify({ ...saved, progress }));
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'Mal dronen' }).click();
+  await page.getByRole('button', { name: 'Forrige' }).click();
+  await expect(page.getByText('Slepebåten. Velg en farge.')).toBeVisible();
+  await expectGoodLayout(page);
+  await page.getByRole('button', { name: /^Grønn .* kr$/ }).click();
+  await page.getByRole('button', { name: 'Legg 1 kr', exact: true }).click();
+  await page.getByRole('button', { name: 'Betal' }).click();
+  const missing = Number((await page.getByText(/^Det mangler/).innerText()).match(/\d+/)![0]);
+  for (let i = 0; i < missing; i += 1) await page.getByRole('button', { name: 'Legg 1 kr', exact: true }).click();
+  await page.getByRole('button', { name: 'Betal' }).click();
+  await expect(page.getByRole('button', { name: 'Grønn' })).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await page.getByRole('button', { name: 'Mal dronen' }).click();
+  await page.getByRole('button', { name: 'Neste' }).click();
+  await expect(page.getByRole('button', { name: 'Grønn' })).toHaveAttribute('aria-pressed', 'true');
 });

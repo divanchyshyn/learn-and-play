@@ -83,7 +83,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
   };
 
   return (
-    <PlayArea scene={<Scene order={order} trip={trip} caught={caught} outcome={outcome} onFish={press} label={`En fiskebåt med fisk i sjøen under. ${question}`} />}>
+    <PlayArea foot={`Nivå ${level}, fangst ${at + 1} av ${ORDERS_PER_LEVEL}`} scene={<Scene order={order} trip={trip} caught={caught} outcome={outcome} onFish={press} label={`En fiskebåt med fisk i sjøen under. ${question}`} />}>
       <div className={styles.line}>
         <p>
           <span role="status">{says}</span>
@@ -128,7 +128,6 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
           </div>
         </>
       )}
-      <p className={styles.level}>Nivå {level}, fangst {at + 1} av {ORDERS_PER_LEVEL}</p>
     </PlayArea>
   );
 }

@@ -5,6 +5,7 @@ import type { Game } from '../games/registry';
 import { useProgress } from '../progress';
 import { hasWebGL } from '../three/support';
 import { buttonClass } from '../ui';
+import { paintOf } from '../vehicles/paints';
 import { vehicles } from '../vehicles/registry';
 import styles from './Base.module.css';
 
@@ -23,8 +24,8 @@ export function Base({ games }: { games: readonly Game[] }) {
 
   const next = vehicles.find(({ slug }) => !built[slug]?.launched);
   const afloat = vehicles.flatMap((vehicle, berth) => {
-    const { launched, parts } = built[vehicle.slug] ?? {};
-    return launched && parts ? [{ vehicle, parts, berth }] : [];
+    const { launched, parts, paint } = built[vehicle.slug] ?? {};
+    return launched && parts ? [{ vehicle, parts, colour: paintOf(paint)?.colour, berth }] : [];
   });
 
   return (

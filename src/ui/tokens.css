@@ -53,6 +53,16 @@
   --calm: 600ms;
 }
 
+/* A phone on its side has little height. */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  :root {
+    --text: 1rem;
+    --text-small: 0.875rem;
+    --text-number: 1.75rem;
+    --space-3: 0.75rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --quick: 0ms;

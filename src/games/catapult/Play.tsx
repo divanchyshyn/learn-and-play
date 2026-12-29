@@ -83,6 +83,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel }: 
 
   return (
     <PlayArea
+      foot={`Nivå ${level}, skudd ${at + 1} av ${SHOTS_PER_LEVEL}`}
       scene={<Scene shot={shot} count={Math.min(6, 4 + 2 * Math.floor(level / 3))} winding={typed ?? 0} fired={fired} landing={landed} label={`Katapulten på kaia. ${question}`} />}
     >
       <div className={styles.line}>
@@ -112,7 +113,6 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel }: 
           )}
         </>
       )}
-      <p className={styles.level}>Nivå {level}, skudd {at + 1} av {SHOTS_PER_LEVEL}</p>
     </PlayArea>
   );
 }

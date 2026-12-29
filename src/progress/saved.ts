@@ -9,6 +9,10 @@ export interface Vehicle {
   launched: boolean;
   /** Skills that were open at the last purchase. The next prices are made from them. */
   pricedFor?: readonly SkillId[];
+  /** Paint that is bought. It can be put on again for free. */
+  paints?: readonly string[];
+  /** The one of them it is painted with. Left out: the paint it was built in. */
+  paint?: string;
 }
 
 /** Everything that is kept between visits. */
@@ -53,6 +57,13 @@ const isObject = (value: unknown): value is Json => typeof value === 'object' &&
 const isCount = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 /** Names of vehicles, parts, games and facts. */
 const isName = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= 60;
+
+/** One it is painted with but does not have is left out. */
+function paintsOf({ paints, paint }: Json): Pick<Vehicle, 'paints' | 'paint'> {
+  if (!Array.isArray(paints)) return {};
+  const bought = [...new Set(paints.filter(isName))];
+  return { paints: bought, ...(isName(paint) && bought.includes(paint) && { paint }) };
+}
 
 export function readProgress(text: string, version = VERSION, migrations = MIGRATIONS): Reading {
   let file: unknown;
@@ -110,6 +121,7 @@ function clean(data: Json): { progress: Progress; whole: boolean } {
         ? {
             parts: [...new Set(entry.parts)],
             launched: entry.launched === true,
+            ...paintsOf(entry),
             ...(isList(entry.pricedFor) && { pricedFor: entry.pricedFor.filter((id): id is SkillId => typeof id === 'string' && isSkillId(id)) }),
           }
         : null,

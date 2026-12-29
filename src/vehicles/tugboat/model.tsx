@@ -4,16 +4,17 @@ import { DoubleSide } from 'three';
 import type { BufferGeometry, Vector3 } from 'three';
 import { beam, box, rod } from '../../three/shapes';
 import { finish, Solid } from '../../three/solid';
+import { paint as hull } from '../../three/look';
 import { Model } from '../../three/Model';
 import type { Point } from '../../three/shapes';
 import type { VehicleModel } from '../contract';
 import { BEAM, hullPaint, hullShell, shell, WATERLINE } from './hull';
 import { BOLLARD_TOPS, bollards, deckhouse, engine, FENDER_TOPS, fenders, fittedHull, funnel, HOUSE, LAMP_TOPS, LAMPS, lamps, MAST, mast, propulsion, radar, rudder, wheelhouse, winch } from './parts';
 
-function Body() {
+function Body({ colour = hull.hullBlue }: { colour?: string }) {
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
-  const { steel, paint } = useMemo(() => ({ steel: hullShell(), paint: hullPaint('HAVØRN', 'BERGEN') }), []);
+  const { steel, paint } = useMemo(() => ({ steel: hullShell(), paint: hullPaint('HAVØRN', 'BERGEN', colour) }), [colour]);
   useEffect(() => {
     // Drawn again when the font has arrived.
     void document.fonts?.load("600 40px 'Lexend Variable'", 'HAVØRN').then(() => {
@@ -73,6 +74,7 @@ const fromAft = { around: -32, above: 12 };
 
 export default {
   Body,
+  painted: hull.hullBlue,
   cradle,
   waterline: WATERLINE,
   size: [18.4, 11, BEAM],

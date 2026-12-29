@@ -6,11 +6,6 @@
   font-weight: 500;
 }
 
-.level {
-  color: var(--ink-soft);
-  font-size: var(--text-small);
-}
-
 .winch {
   display: grid;
   grid-template-columns: 1fr auto 1fr;

@@ -3,11 +3,13 @@ import { describe, expect, it } from 'vitest';
 import type { Point } from '../three/shapes';
 import type { VehicleDefinition } from './contract';
 import { loosePieces } from './loosePieces';
+import { paintOf } from './paints';
+import { repaint } from './repaint';
 import { collectVehicles, vehicles } from './registry';
 import { riggingOf } from './rigging';
 
 const part = (id: string, needs?: string[]) => ({ id, name: id, done: id, needs, pieces: { name: id, counts: [2] } });
-const vehicle = (parts: ReturnType<typeof part>[]) => ({ './drone/vehicle.ts': { default: { title: 'Drone', words: { bare: '', launch: '', leaving: '', launched: '' }, order: 2, parts, load: () => Promise.reject(new Error('none')) } as VehicleDefinition } });
+const vehicle = (parts: ReturnType<typeof part>[]) => ({ './drone/vehicle.ts': { default: { title: 'Drone', words: { bare: '', launch: '', leaving: '', launched: '' }, paint: 'white', order: 2, parts, load: () => Promise.reject(new Error('none')) } as VehicleDefinition } });
 
 it('refuses parts that could never be bought', () => {
   expect(collectVehicles(vehicle([part('frame'), part('rotor', ['frame'])]))[0]!.slug).toBe('drone');
@@ -28,6 +30,16 @@ describe.each(vehicles.map((entry) => [entry.slug, entry] as const))('%s', (_, e
       expect(Math.max(-min.x, max.x)).toBeLessThan(long / 2 + 1);
       expect(Math.max(-min.z, max.z)).toBeLessThan(wide / 2 + 1);
     }
+  });
+
+  it('has something to paint over', async () => {
+    const { default: model } = await entry.load();
+    expect(paintOf(entry.paint)).toBeDefined();
+    const changed = Object.values(model.parts).filter(({ make }) => {
+      const colours = [...make().getAttribute('color').array];
+      return repaint(make(), model.painted, '#00ff00').getAttribute('color').array.some((value, i) => value !== colours[i]);
+    });
+    expect(changed.length).toBeGreaterThan(0);
   });
 
   it('hangs every loose piece of every part in a sling, and lifts it clear of what is mounted', async () => {

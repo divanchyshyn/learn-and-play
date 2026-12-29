@@ -49,8 +49,9 @@ export function Pay({ part, bill, purse, skills, onPaid, onBack }: Props) {
   };
 
   const lines: [string, string][] =
-    made.kind === 'sum' ? [[part.name, `${made.part} kr`], ['Montering', `${made.fitting} kr`]]
+    made.kind === 'sum' ? [[part.name, `${made.part} kr`], [part.work ?? 'Montering', `${made.fitting} kr`]]
     : made.kind === 'several' ? [[`${made.count} ${part.pieces.name}`, `${made.each} kr hver`]]
+    : made.kind === 'less' ? [[part.name, `${made.full} kr`], ['Avslag', `−${made.off} kr`]]
     : [[part.name, `${bill.price} kr`]];
   const ask = asks(bill);
   const says = off === null ? ask : off < 0 ? `Det mangler ${-off} kr.` : `Det er ${off} kr for mye.`;

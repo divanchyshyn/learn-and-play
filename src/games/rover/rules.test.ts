@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chooseProblems, createRng, emptyMemory, makeProblem } from '../../maths';
+import { chooseProblems, createRng, emptyMemory, makeProblem, skillOf } from '../../maths';
 import { allPaths, drive, extend, SKILLS_USED, yardFor, yardsFor, YARDS_PER_LEVEL } from './rules';
 import type { Yard } from './rules';
 
@@ -14,7 +14,7 @@ describe.each([1, 3, 6, 10])('level %i', (level) => {
       if (!yard) continue;
       made += 1;
       const name = `${skill} ${seed}`;
-      const most = skill.endsWith('20') ? 20 : 100;
+      const most = skillOf(skill).max;
       expect(yard.full <= most && yard.charge <= yard.full && yard.goal >= 1 && yard.goal <= yard.full, name).toBe(true);
       const paths = allPaths(yard);
       const right = paths.filter((path) => {
@@ -69,4 +69,10 @@ describe('driving', () => {
     expect(extend(yard, [2, 0, 1], 2)).toEqual([2]);
     expect(extend(yard, [2, 0, 1], 3)).toEqual([2, 0, 1]);
   });
+});
+
+it('has large yards when an adult has opened only the largest numbers', () => {
+  const choose: Parameters<typeof yardsFor>[0] = (count, skills = SKILLS_USED) => chooseProblems({ memory: emptyMemory(), switches: { plus1000: true, minus1000: true }, skills, count, rng: createRng('large') });
+  const fulls = Array.from({ length: 50 }, (_, seed) => yardsFor(choose, 5, createRng(seed))).flat().map(({ full }) => full);
+  expect(fulls).toContain(1000);
 });

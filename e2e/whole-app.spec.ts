@@ -26,7 +26,10 @@ async function buy(page: Page): Promise<boolean> {
   await page.getByRole('link', { name: 'Verkstedet' }).click();
   const part = page.locator('main ul button').first();
   await expect(part).toBeVisible();
-  const price = Number((await part.innerText()).match(/(\d+)\s*kr/)![1]);
+  // It says how the price is made: `9 + 8 kr`, `4 × 5 kr` or `80 − 62 kr`.
+  const [, a, sign, b] = (await part.innerText()).match(/(\d+)(?: ([+×−]) (\d+))?\s*kr/)!;
+  const [x, y] = [Number(a), Number(b)];
+  const price = sign === '+' ? x + y : sign === '×' ? x * y : sign === '−' ? x - y : x;
   const before = await purse(page);
   if (price <= before) {
     await part.click();

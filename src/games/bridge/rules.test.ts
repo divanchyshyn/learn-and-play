@@ -52,15 +52,18 @@ it('gives a new player a full level inside 20, for 1,000 seeds', () => {
 });
 
 it('says how much is missing, or too much', () => {
-  const bridge: Bridge = { kind: 'mixed', gap: 15, laid: 0, stock: [8, 7, 5, 9], most: 1 };
+  const bridge: Bridge = { kind: 'mixed', gap: 15, laid: 0, stock: [8, 7, 5, 9], most: 1, as: 'missing' };
   expect(build(bridge, { beams: [0, 2] })).toEqual({ total: 13, off: -2 });
   expect(build(bridge, { beams: [0, 3] })).toEqual({ total: 17, off: 2 });
   expect(build(bridge, { beams: [1, 0] })).toEqual({ total: 15, off: 0 });
   expect(problemsIn(bridge, { beams: [1, 0] })).toEqual([problemOf('plus', 7, 8, 'b')]);
+  // The same beams, practised as the problem the bridge was made from.
+  expect(problemsIn({ ...bridge, as: 'plus' }, { beams: [1, 0] })).toEqual([problemOf('plus', 7, 8)]);
+  expect(problemsIn({ ...bridge, as: 'minus' }, { beams: [1, 0] })).toEqual([problemOf('minus', 15, 7)]);
 });
 
 it('counts what is laid already', () => {
-  const bridge: Bridge = { kind: 'mixed', gap: 40, laid: 12, stock: [20, 8, 9, 18], most: 2 };
+  const bridge: Bridge = { kind: 'mixed', gap: 40, laid: 12, stock: [20, 8, 9, 18], most: 2, as: 'missing' };
   expect(build(bridge, { beams: [0, 1] }).off).toBe(0);
   expect(problemsIn(bridge, { beams: [0, 1] })).toEqual([problemOf('plus', 12, 20), problemOf('plus', 32, 8, 'b')]);
 });

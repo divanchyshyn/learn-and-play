@@ -21,6 +21,9 @@ export function missed(square: number, way: Way): string {
   return `${square} er ${Math.abs(off)} for ${off < 0 ? 'lite' : 'mye'}. Følg sporet.`;
 }
 
+/** On a small board the first press only marks. */
+export const marks = (square: number): string => `Rute ${square}? Trykk en gang til.`;
+
 export const won = (who: Player, two: boolean): string => (two ? `${NAMES[who]} er framme først!` : who === 0 ? 'Du er framme først!' : 'Blå kom først. Prøv en ny runde.');
 
 /** The same line for the voice. */

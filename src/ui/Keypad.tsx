@@ -22,7 +22,7 @@ interface Props {
 const keepFocus = (event: PointerEvent) => event.preventDefault();
 
 /**
- * Number keys on the screen, which also listen to a physical keyboard. There is
+ * Number keys on the screen, in two low rows so that the picture gets the room, which also listen to a physical keyboard. There is
  * no text field, so a phone never opens its own keyboard. Show one at a time.
  */
 export function Keypad({ value, onChange, onSubmit, maxDigits = 4, unit, showValue = true, disabled = false, submitLabel = 'Klar' }: Props) {
@@ -66,21 +66,20 @@ export function Keypad({ value, onChange, onSubmit, maxDigits = 4, unit, showVal
   );
 
   return (
-    <div ref={root} className={styles.keypad} role="group" aria-label="Talltastatur">
+    <div ref={root} className={`${styles.keypad} ${showValue ? '' : styles.bare}`} role="group" aria-label="Talltastatur">
       {showValue && (
         <output className={styles.value} aria-label="Svar">
           {value ?? '\u00a0'}
           {unit && <span className={styles.unit}>{unit}</span>}
         </output>
       )}
-      {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(key)}
       <button type="button" className={buttonClass()} aria-label="Slett" disabled={disabled || value === null} onPointerDown={keepFocus} onClick={erase}>
         <Icon name="erase" size={28} />
       </button>
-      {key(0)}
       <button type="button" className={buttonClass('primary')} aria-label={submitLabel} disabled={disabled || value === null} onPointerDown={keepFocus} onClick={submit}>
         <Icon name="check" size={28} />
       </button>
+      {[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(key)}
     </div>
   );
 }

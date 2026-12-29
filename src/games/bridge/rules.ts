@@ -5,7 +5,7 @@ import type { Problem, Rng, SkillId } from '../../maths';
 export const BRIDGES_PER_LEVEL = 4;
 
 export const SKILLS_USED = [
-  'bonds20', 'plus20', 'minus20', 'missing20',
+  'bonds20', 'plus20', 'minus20', 'missing20', 'doubles',
   'bonds100', 'plus100', 'minus100', 'missing100',
   'table2', 'table10', 'table5', 'table3', 'table4', 'table6', 'table8', 'table9', 'table7',
   'divide2', 'divide10', 'divide5', 'divide3', 'divide4', 'divide6', 'divide8', 'divide9', 'divide7',
@@ -20,6 +20,8 @@ export interface Mixed {
   stock: readonly number[];
   /** Problems in the way it was made. The pay never counts more than these. */
   most: number;
+  /** What the last beam is practised as: adding, taking away, or finding what is missing. */
+  as: 'plus' | 'minus' | 'missing';
 }
 
 /** As many beams as wanted, but all of the same length. */
@@ -28,8 +30,8 @@ export interface Equal {
   gap: number;
   laid: 0;
   stock: readonly number[];
-  /** Whether it is practised as multiplication or as division. */
-  as: 'times' | 'divide';
+  /** What it is practised as. A doubling takes two beams. */
+  as: 'times' | 'divide' | 'double';
 }
 
 /** Beams side by side, that together carry the lorry. */
@@ -62,7 +64,13 @@ function mixedStock(rng: Rng, parts: readonly number[], rest: number): number[] 
 
 /** Turns a problem into a bridge, or null when the numbers are too small for one. */
 export function toBridge(problem: Problem, level: number, rng: Rng): Bridge | null {
-  const { operation, a, b, c } = problem;
+  const { operation, a, b, c, missing } = problem;
+  if (operation === 'double') {
+    if (c < SMALLEST_GAP) return null;
+    // No other length goes up in it, so two is the only way.
+    const others = rng.shuffle([a - 2, a - 1, a + 1, a + 2, a + 10]).filter((n) => n > 1 && c % n !== 0);
+    return { kind: 'equal', gap: c, laid: 0, stock: [a, ...others.slice(0, 2)].sort((x, y) => x - y), as: 'double' };
+  }
   if (operation === 'times' || operation === 'divide') {
     const [count, length, gap] = operation === 'times' ? [a, b, c] : [c, b, a];
     if (count < 2 || length < 2) return null;
@@ -73,19 +81,20 @@ export function toBridge(problem: Problem, level: number, rng: Rng): Bridge | nu
   const gap = Math.max(a, b, c);
   const parts = operation === 'plus' ? [a, b] : [b, c];
   if (gap < SMALLEST_GAP || parts.some((n) => n < 1)) return null;
+  const as = missing !== 'c' ? 'missing' : operation === 'plus' ? 'plus' : 'minus';
   const [first, second] = rng.shuffle(parts) as [number, number];
   // Later some of it is bridged already, and the rest takes two beams.
   if (level >= 3 && second >= 4 && rng.chance(0.5)) {
     const piece = rng.int(1, second - 1);
-    return { kind: 'mixed', gap, laid: first, stock: mixedStock(rng, [piece, second - piece], second), most: 2 };
+    return { kind: 'mixed', gap, laid: first, stock: mixedStock(rng, [piece, second - piece], second), most: 2, as };
   }
   // And later still, one of the beams is missing and has to be made of two.
   if (level >= 5 && second >= 4 && rng.chance(0.5)) {
     const piece = rng.int(1, second - 1);
     const parts3 = [first, piece, second - piece];
-    return { kind: 'mixed', gap, laid: 0, stock: mixedStock(rng, parts3, gap).filter((n) => n !== second || parts3.includes(n)), most: 2 };
+    return { kind: 'mixed', gap, laid: 0, stock: mixedStock(rng, parts3, gap).filter((n) => n !== second || parts3.includes(n)), most: 2, as };
   }
-  return { kind: 'mixed', gap, laid: 0, stock: mixedStock(rng, [first, second], gap), most: 1 };
+  return { kind: 'mixed', gap, laid: 0, stock: mixedStock(rng, [first, second], gap), most: 1, as };
 }
 
 /** The bridges of a level. `choose` gives problems that suit the player. */
@@ -124,13 +133,15 @@ export function build(bridge: Bridge, choice: Choice): Outcome {
 export function problemsIn(bridge: Bridge, choice: Choice): Problem[] {
   if ('count' in choice) {
     const { count, length } = choice;
+    if (bridge.kind === 'equal' && bridge.as === 'double') return [problemOf('double', length, 2)];
     return [bridge.kind === 'equal' && bridge.as === 'times' ? problemOf('times', count, length) : problemOf('divide', count * length, length)];
   }
   if (bridge.kind !== 'mixed') return [];
   const beams = chosenBeams(bridge, choice);
   let at = bridge.laid || beams.shift()!;
   const problems = beams.map((beam, i) => {
-    const step = problemOf('plus', at, beam, i === beams.length - 1 ? 'b' : 'c');
+    const last = i === beams.length - 1;
+    const step = last && bridge.as === 'minus' ? problemOf('minus', bridge.gap, at) : problemOf('plus', at, beam, last && bridge.as === 'missing' ? 'b' : 'c');
     at += beam;
     return step;
   });

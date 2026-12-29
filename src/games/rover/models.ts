@@ -89,14 +89,23 @@ export function wheels(): BufferGeometry {
   return solid.build();
 }
 
-/** The charging station: a post with a cable, on the far side of its tile. */
+/** The charging station: a post on the far side of its tile. */
 export function station(): BufferGeometry {
   const solid = new Solid();
   solid.add(box(1.9, 0.16, 0.6, 0.03).translate(0, STEP + 0.08, -1), finish.painted('#7f827c', 0.7));
   solid.add(box(0.8, 1.7, 0.42, 0.05).translate(-0.35, 1.1, -1), finish.painted('#1f5140', 0.3));
   solid.add(box(0.5, 0.36, 0.04, 0.02).translate(-0.35, 1.55, -0.78), finish.glass);
-  solid.add(cable([[0.02, 1.2, -0.95], [0.35, 0.95, -0.8], [0.45, 0.35, -0.72], [0.2, STEP + 0.05, -0.55]], 0.045, 18, 7), finish.rubber);
   solid.add(rod([0.6, 0.2, -1], [0.6, 3.7, -1], 0.05, 10), finish.steel);
+  return solid.build();
+}
+
+/** Its cable: on the ground, or in the deck of the rover in the middle of the tile. */
+export function charger(connected: boolean): BufferGeometry {
+  const line: Point[] = connected
+    ? [[0.02, 1.2, -0.95], [0.1, 1.42, -0.78], [0.06, 1.35, -0.5], [0, 1.02, -0.3]]
+    : [[0.02, 1.2, -0.95], [0.35, 0.95, -0.8], [0.45, 0.35, -0.72], [0.2, STEP + 0.05, -0.55]];
+  const solid = new Solid().add(cable(line, 0.045, 18, 7), finish.rubber);
+  if (connected) solid.add(rod([0, STEP + 0.8, -0.3], [0, 1.06, -0.3], 0.09, 12), yellow);
   return solid.build();
 }
 

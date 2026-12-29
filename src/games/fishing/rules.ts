@@ -5,9 +5,10 @@ import type { Problem, Rng, SkillId } from '../../maths';
 export const ORDERS_PER_LEVEL = 4;
 
 export const SKILLS_USED = [
-  'bonds20', 'plus20', 'minus20', 'missing20',
+  'bonds20', 'plus20', 'minus20', 'missing20', 'doubles',
   'bonds100', 'plus100', 'minus100', 'missing100',
   'table2', 'table10', 'table5', 'table3', 'table4', 'table6', 'table8', 'table9', 'table7',
+  'plus1000', 'minus1000',
   'divide2', 'divide10', 'divide5', 'divide3', 'divide4', 'divide6', 'divide8', 'divide9', 'divide7',
 ] as const satisfies readonly SkillId[];
 
@@ -22,8 +23,9 @@ export interface Exact {
   aboard: readonly number[];
   /** What it pays for when the numbers of the order decide it. Else the player's own sum does. */
   problem: Problem | null;
-  /** Sums the player makes that are paid for. */
+  /** Sums the player makes that are paid for, and whether the last fish was a number to find. */
   most: number;
+  missing: boolean;
   /** The scale shows no more than this, so that no number is above what is open. */
   scale: number;
 }
@@ -53,7 +55,8 @@ function split(rng: Rng, whole: number): [number, number] {
 
 /** The fish that are needed, and others of nearly the same weight. None of the others is in `never`. */
 function school(rng: Rng, needed: readonly number[], goal: number, size: number, never: readonly number[] = []): number[] {
-  const near = rng.shuffle(needed.flatMap((n) => [n - 1, n + 1, n - 2, n + 2, n - 10, n + 10]));
+  const steps = goal > 100 ? [1, 10, 20, 100] : [1, 2, 10];
+  const near = rng.shuffle(needed.flatMap((n) => steps.flatMap((step) => [n - step, n + step])));
   const any = rng.shuffle(Array.from({ length: Math.min(goal - 1, 40) }, (_, i) => i + 1));
   // For a small order there are not enough smaller ones.
   const heavier = [1, 2, 3, 4].map((n) => goal + n);
@@ -82,22 +85,28 @@ export function toOrder(problem: Problem, level: number, rng: Rng): Order | null
   const { operation, a, b, c, missing, skill } = problem;
   const size = fishIn(level);
   if (operation === 'divide') return toCut(b, c, 'divide', level, rng);
+  if (operation === 'double') {
+    if (c < SMALLEST_GOAL) return null;
+    // To 20 the scale and the fish stay there too.
+    return { kind: 'exact', goal: c, boxes: { count: 2, each: a }, ...mixed(rng, school(rng, split(rng, c), c, size), 0), problem, most: 1, missing: false, scale: c <= 20 ? 20 : 100 };
+  }
   if (operation === 'times') {
     const table = Number(skill.slice('table'.length));
     if (level >= 2 && rng.chance(0.4)) return toCut(table, c / table, 'times', level, rng);
     if (a < 2 || b < 2 || c < SMALLEST_GOAL) return null;
-    return { kind: 'exact', goal: c, boxes: { count: a, each: b }, ...mixed(rng, school(rng, split(rng, c), c, size), 0), problem, most: 1, scale: 100 };
+    return { kind: 'exact', goal: c, boxes: { count: a, each: b }, ...mixed(rng, school(rng, split(rng, c), c, size), 0), problem, most: 1, missing: false, scale: 100 };
   }
 
   const goal = operation === 'minus' && missing === 'c' ? c : Math.max(a, b, c);
-  const scale = Math.max(a, b, c) <= 20 ? 20 : 100;
+  const largest = Math.max(a, b, c);
+  const scale = largest <= 20 ? 20 : largest <= 100 ? 100 : 1000;
   if (goal < SMALLEST_GOAL) return null;
   if (operation === 'minus' && missing === 'c') {
     // Too much hangs there already: some of it has to go back.
     if (b < 1 || b === c) return null;
     const hanging = [b, ...split(rng, c)];
     const others = school(rng, hanging, c, size).slice(hanging.length);
-    return { kind: 'exact', goal, boxes: null, ...mixed(rng, [...hanging, ...others], hanging.length), problem, most: 0, scale };
+    return { kind: 'exact', goal, boxes: null, ...mixed(rng, [...hanging, ...others], hanging.length), problem, most: 0, missing: false, scale };
   }
   const parts = operation === 'plus' ? [a, b] : [b, c];
   if (parts.some((n) => n < 1)) return null;
@@ -108,7 +117,7 @@ export function toOrder(problem: Problem, level: number, rng: Rng): Order | null
   const pieces = level >= 3 && second >= 4 && rng.chance(0.5) ? split(rng, second) : [second];
   const needed = [first, ...pieces];
   const fish = school(rng, needed, goal, size, [second]);
-  return { kind: 'exact', goal, boxes: null, ...mixed(rng, fish, known), problem: null, most: pieces.length, scale };
+  return { kind: 'exact', goal, boxes: null, ...mixed(rng, fish, known), problem: null, most: pieces.length, missing: missing !== 'c', scale };
 }
 
 /** The orders of a level. `choose` gives problems that suit the player. */
@@ -150,7 +159,7 @@ export function problemsIn(order: Order, caught: readonly number[]): Problem[] {
   }
   let at = weights[0]!;
   const sums = weights.slice(1).map((n, i) => {
-    const step = problemOf('plus', at, n, i === weights.length - 2 ? 'b' : 'c');
+    const step = problemOf('plus', at, n, order.missing && i === weights.length - 2 ? 'b' : 'c');
     at += n;
     return step;
   });

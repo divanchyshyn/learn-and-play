@@ -39,11 +39,6 @@
   gap: var(--space-3);
 }
 
-.level {
-  color: var(--ink-soft);
-  font-size: var(--text-small);
-}
-
 .plain {
   font-size: 1.75rem;
   font-weight: 600;

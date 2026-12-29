@@ -14,13 +14,19 @@
 .controls {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  align-content: center;
+  /* Too tall for its room, it starts at the top, where it can be scrolled to. */
+  align-content: safe center;
   justify-items: center;
   gap: var(--space-3);
   min-height: 0;
   padding: var(--space-3);
   overflow-y: auto;
   border-top: 1px solid var(--edge);
+}
+
+.foot {
+  color: var(--ink-soft);
+  font-size: var(--text-small);
 }
 
 /* Beside each other as soon as the screen is wider than it is high. */
@@ -33,5 +39,28 @@
   .controls {
     border-top: 0;
     border-left: 1px solid var(--edge);
+  }
+}
+
+/* A phone on its side: wider controls, and only what is needed to play. */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .area {
+    grid-template-columns: minmax(0, 1fr) minmax(17rem, 25rem);
+  }
+
+  .controls {
+    gap: var(--space-2);
+  }
+
+  .foot {
+    display: none;
+  }
+}
+
+/* A small phone held upright: less air, more picture. */
+@media (max-height: 700px) and (max-aspect-ratio: 1/1) {
+  .controls {
+    gap: var(--space-2);
+    padding-block: var(--space-2);
   }
 }

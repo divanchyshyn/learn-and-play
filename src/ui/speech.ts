@@ -15,9 +15,24 @@ export const canSpeak = (): boolean => typeof window !== 'undefined' && 'speechS
 // Chrome loads its voices only after somebody asks for them.
 if (canSpeak()) window.speechSynthesis.getVoices();
 
+/** False when the voices are known and none of them is Norwegian: an English one makes nonsense of the words. */
+export function canReadNorwegian(): boolean {
+  if (!canSpeak()) return false;
+  const voices = window.speechSynthesis.getVoices();
+  return voices.length === 0 || pickNorwegianVoice(voices) !== null;
+}
+
+/** Calls back when the browser has found its voices. */
+export function followVoices(onChange: () => void): () => void {
+  if (!canSpeak()) return () => undefined;
+  const synth = window.speechSynthesis;
+  synth.addEventListener?.('voiceschanged', onChange);
+  return () => synth.removeEventListener?.('voiceschanged', onChange);
+}
+
 /** Reads a Norwegian text aloud, and stops whatever was being read. */
 export function speak(text: string): void {
-  if (!canSpeak()) return;
+  if (!canReadNorwegian()) return;
   const synth = window.speechSynthesis;
   synth.cancel();
   const utterance = new SpeechSynthesisUtterance(text);

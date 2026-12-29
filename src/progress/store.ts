@@ -21,6 +21,13 @@ export interface Payment {
   opened: readonly SkillId[];
 }
 
+export interface PaintPurchase {
+  vehicle: string;
+  paint: string;
+  price: number;
+  solved?: readonly Solved[];
+}
+
 export interface Purchase {
   vehicle: string;
   part: string;
@@ -106,11 +113,31 @@ export function createProgress(storage: SaveStorage | null) {
     /** Pays for a part and mounts it. False, and nothing happens, when there are too few kroner or it is there already. */
     buyPart({ vehicle, part, price, solved = [] }: Purchase): boolean {
       const { kroner, vehicles, memory: before } = get();
-      const { parts, launched } = vehicles[vehicle] ?? { parts: [], launched: false };
+      const built = vehicles[vehicle] ?? { parts: [], launched: false };
+      const { parts } = built;
       if (!Number.isSafeInteger(price) || price < 0 || price > kroner || parts.includes(part)) return false;
       const memory = solved.reduce(remember, before);
-      store.setState({ kroner: kroner - price, memory, vehicles: { ...vehicles, [vehicle]: { parts: [...parts, part], launched, pricedFor: memory.opened } } });
+      store.setState({ kroner: kroner - price, memory, vehicles: { ...vehicles, [vehicle]: { ...built, parts: [...parts, part], pricedFor: memory.opened } } });
       return true;
+    },
+
+    /** Pays for paint and puts it on a launched vehicle. False, and nothing happens, when there are too few kroner or it is bought already. */
+    buyPaint({ vehicle, paint, price, solved = [] }: PaintPurchase): boolean {
+      const { kroner, vehicles, memory: before } = get();
+      const built = vehicles[vehicle];
+      const { paints = [] } = built ?? {};
+      if (!built?.launched || !Number.isSafeInteger(price) || price < 0 || price > kroner || paints.includes(paint)) return false;
+      const memory = solved.reduce(remember, before);
+      store.setState({ kroner: kroner - price, memory, vehicles: { ...vehicles, [vehicle]: { ...built, paints: [...paints, paint], paint, pricedFor: memory.opened } } });
+      return true;
+    },
+
+    /** Paints it with something that is bought already, or as it was built. It costs nothing. */
+    wearPaint(vehicle: string, paint: string | null): void {
+      const { vehicles } = get();
+      const built = vehicles[vehicle];
+      if (!built || (paint !== null && !built.paints?.includes(paint))) return;
+      store.setState({ vehicles: { ...vehicles, [vehicle]: { ...built, paint: paint ?? undefined } } });
     },
 
     launchVehicle(vehicle: string): void {

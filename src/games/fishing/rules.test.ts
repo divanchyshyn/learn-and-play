@@ -63,7 +63,9 @@ it('asks for a sum, and pays for the one the player makes', () => {
   expect(result(order, [0, 2], deliver(order, [0, 2]))).toBe('Fangsten veier 14 kg. 1 kg for mye.');
   expect(result(order, [0, 1, 2, 3], deliver(order, [0, 1, 2, 3]))).toBe('Fangsten veier over 20 kg. Det er for mye.');
   expect(result(order, [1, 0], deliver(order, [1, 0]))).toBe('Akkurat! 5 + 8 = 13');
-  expect(problemsIn(order, [1, 0])).toEqual([problemOf('plus', 5, 8, 'b')]);
+  expect(problemsIn(order, [1, 0])).toEqual([problemOf('plus', 5, 8)]);
+  // When something is missing, that is what is practised.
+  expect(problemsIn({ ...order, missing: true } as Order, [1, 0])).toEqual([problemOf('plus', 5, 8, 'b')]);
 });
 
 it('hangs what is known on the scale, and too much when something has to go back', () => {

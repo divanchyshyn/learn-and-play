@@ -10,7 +10,7 @@ export type SkillId =
   | 'bonds100' | 'plus100' | 'minus100' | 'missing100'
   | `table${Table}` | `divide${Table}`
   | 'money100' | 'round100' | 'estimate100'
-  | 'plus1000' | 'minus1000' | 'money1000' | 'round1000' | 'estimate1000';
+  | 'plus1000' | 'minus1000' | 'money1000';
 
 /** Skills are shown to adults, and paid, by topic. */
 export type TopicId = 'to20' | 'to100' | 'doubling' | 'tables' | 'division' | 'money' | 'to1000' | 'estimating';
@@ -131,7 +131,6 @@ const bond = (whole: number, part: number): Equation => equation('plus', part, w
 const bonds20: [string, Maker][] = [
   ...range(1, 9).map((part): [string, Maker] => [`10=${part}+?`, () => bond(10, part)]),
   ...range(1, 19).map((part): [string, Maker] => [`20=${part}+?`, () => bond(20, part)]),
-  ...range(11, 19).map((whole): [string, Maker] => [`${whole}=?+?`, (rng) => bond(whole, rng.int(1, whole - 1))]),
 ];
 
 const bonds100: [string, Maker][] = [
@@ -145,7 +144,6 @@ const MISSING_FORMS = [
   ['plus', 'b'],
   ['plus', 'a'],
   ['minus', 'b'],
-  ['minus', 'a'],
 ] as const satisfies readonly (readonly [Operation, Place])[];
 
 function missing(max: 20 | 100): [string, Maker][] {
@@ -166,10 +164,28 @@ function missing(max: 20 | 100): [string, Maker][] {
 
 const kr = { unit: 'kr' } as const;
 
-/** Change from a note or coin. */
-const change = (paid: readonly number[]): Maker => (rng) => {
-  const a = rng.pick(paid);
-  return equation('minus', a, rng.int(1, a - 1), kr);
+/** Notes that change is given from. */
+const NOTES = [20, 50, 100, 200, 500, 1000];
+
+/** What comes up when something is bought: adding, change from a note, finding what is left to pay, and a price that is cut. */
+const money = (max: 100 | 1000): [string, Maker][] => {
+  const parts = (rng: Rng): [number, number] => {
+    const price = rng.int(max / 5, max);
+    const part = rng.int(max / 20, price - max / 20);
+    return [part, price - part];
+  };
+  return [
+    [`money${max}/sum`, (rng) => equation('plus', ...parts(rng), kr)],
+    [`money${max}/change`, (rng) => {
+      const note = rng.pick(NOTES.filter((n) => n <= max && n > max / 10));
+      return equation('minus', note, rng.int(1, note - 1), kr);
+    }],
+    [`money${max}/rest`, (rng) => equation('plus', ...parts(rng), { ...kr, missing: 'b' })],
+    [`money${max}/less`, (rng) => {
+      const [less, price] = parts(rng);
+      return equation('minus', price + less, less, kr);
+    }],
+  ];
 };
 
 const table = (n: Table): [string, Maker][] =>
@@ -183,7 +199,7 @@ const tableFact = (a: number, b: number): string => `${Math.min(a, b)}x${Math.ma
 
 /** From easy to hard. This is also the order the tables open in. */
 const TABLE_STEPS: readonly { tables: readonly Table[]; after: readonly SkillId[] }[] = [
-  { tables: [2, 10, 5], after: ['plus100', 'doubles'] },
+  { tables: [2, 10, 5], after: ['doubles'] },
   { tables: [3, 4], after: ['table2', 'table10', 'table5'] },
   { tables: [6, 8], after: ['table3', 'table4'] },
   { tables: [9, 7], after: ['table6', 'table8'] },
@@ -219,7 +235,7 @@ const LIST: readonly Skill[] = [
   ]),
 
   skill('bonds100', 'to100', 'Hundrevenner', 100, ['bonds20'], bonds100),
-  skill('plus100', 'to100', 'Pluss til 100', 100, ['plus20', 'minus20'], sorted('plus', 100, {
+  skill('plus100', 'to100', 'Pluss til 100', 100, ['plus20'], sorted('plus', 100, {
     tens: { a: [10, 90, 10], b: [10, 90, 10] },
     'two-one': { a: [21, 98], b: [1, 9], crosses: false },
     'two-tens': { a: [11, 89], b: [10, 80, 10] },
@@ -236,12 +252,7 @@ const LIST: readonly Skill[] = [
     'two-two-over': { a: [30, 100], b: [11, 89], crosses: true },
   })),
   skill('missing100', 'to100', 'Finn tallet som mangler, til 100', 100, ['missing20', 'bonds100', 'plus100', 'minus100'], missing(100)),
-  skill('money100', 'money', 'Penger til 100 kr', 100, ['plus100', 'minus100'], [
-    ...sorted('plus', 100, { 'money-tens': { a: [10, 90, 10], b: [5, 50, 5] }, 'money-any': { a: [5, 90], b: [5, 90] } }, kr),
-    ['money100/change-20', change([20])],
-    ['money100/change-50', change([50])],
-    ['money100/change-100', change([100])],
-  ]),
+  skill('money100', 'money', 'Penger til 100 kr', 100, ['plus100', 'minus100'], money(100)),
 
   ...TABLE_STEPS.flatMap(({ tables, after }) =>
     tables.map((n) => skill(`table${n}`, 'tables', `${n}-gangen`, 100, after, table(n))),
@@ -256,7 +267,7 @@ const LIST: readonly Skill[] = [
     ...sorted('minus', 100, { estimate: { a: [31, 99], b: [11, 85] } }, { operation: 'estimate-minus', tolerance: 10 }),
   ]),
 
-  skill('plus1000', 'to1000', 'Pluss til 1000', 1000, ['missing100'], sorted('plus', 1000, {
+  skill('plus1000', 'to1000', 'Pluss til 1000', 1000, ['plus100', 'minus100', 'table10'], sorted('plus', 1000, {
     hundreds: { a: [100, 900, 100], b: [100, 900, 100] },
     'three-hundreds': { a: [101, 899], b: [100, 800, 100] },
     'three-tens': { a: [110, 980, 10], b: [10, 90, 10] },
@@ -265,7 +276,7 @@ const LIST: readonly Skill[] = [
     'three-three': { a: [101, 899], b: [101, 899], crosses: false },
     'three-three-over': { a: [101, 899], b: [101, 899], crosses: true },
   })),
-  skill('minus1000', 'to1000', 'Minus til 1000', 1000, ['missing100'], sorted('minus', 1000, {
+  skill('minus1000', 'to1000', 'Minus til 1000', 1000, ['plus100', 'minus100', 'table10'], sorted('minus', 1000, {
     hundreds: { a: [200, 1000, 100], b: [100, 900, 100] },
     'three-hundreds': { a: [201, 999], b: [100, 900, 100] },
     'three-tens': { a: [110, 1000, 10], b: [10, 90, 10] },
@@ -274,20 +285,7 @@ const LIST: readonly Skill[] = [
     'three-three': { a: [201, 999], b: [101, 899], crosses: false },
     'three-three-over': { a: [201, 1000], b: [101, 899], crosses: true },
   })),
-  skill('money1000', 'money', 'Penger til 1000 kr', 1000, ['money100', 'plus1000', 'minus1000'], [
-    ...sorted('plus', 1000, { 'money-tens': { a: [50, 900, 10], b: [50, 900, 10] }, 'money-any': { a: [50, 900], b: [50, 900] } }, kr),
-    ['money1000/change-200', change([200])],
-    ['money1000/change-500', change([500])],
-    ['money1000/change-1000', change([1000])],
-  ]),
-  skill('round1000', 'estimating', 'Runde av til 1000', 1000, ['round100', 'plus1000', 'minus1000'], [
-    ['round1000/ten', (rng) => equation('round', rng.int(10, 98) * 10 + rng.int(1, 9), 10)],
-    ['round1000/hundred', (rng) => equation('round', rng.int(1, 9) * 100 + rng.int(1, 99), 100)],
-  ]),
-  skill('estimate1000', 'estimating', 'Anslå til 1000', 1000, ['estimate100', 'round1000'], [
-    ...sorted('plus', 1000, { estimate: { a: [101, 850], b: [101, 850] } }, { operation: 'estimate-plus', tolerance: 100 }),
-    ...sorted('minus', 1000, { estimate: { a: [301, 999], b: [101, 850] } }, { operation: 'estimate-minus', tolerance: 100 }),
-  ]),
+  skill('money1000', 'money', 'Penger til 1000 kr', 1000, ['money100', 'plus1000', 'minus1000'], money(1000)),
 ];
 
 const BY_ID = new Map(LIST.map((entry) => [entry.id, entry]));
@@ -351,6 +349,8 @@ function factOf(operation: 'plus' | 'minus' | 'times' | 'divide', a: number, b: 
   }
 
   const most = Math.max(a, b, c);
+  // "? − 4 = 9" is worked out as 9 + 4.
+  if (operation === 'minus' && place === 'a') return factOf('plus', c, b, a, 'c');
   if (place !== 'c') {
     if (operation === 'plus') {
       const known = place === 'a' ? b : a;
@@ -362,7 +362,7 @@ function factOf(operation: 'plus' | 'minus' | 'times' | 'divide', a: number, b: 
     // There is no skill for missing numbers above 100: it is the opposite operation.
     return operation === 'plus'
       ? factOf('minus', c, place === 'a' ? b : a, place === 'a' ? a : b, 'c')
-      : place === 'a' ? factOf('plus', c, b, a, 'c') : factOf('minus', a, c, b, 'c');
+      : factOf('minus', a, c, b, 'c');
   }
 
   if (most <= 20) {
@@ -391,4 +391,14 @@ function factOf(operation: 'plus' | 'minus' | 'times' | 'divide', a: number, b: 
     : small < 100 ? (crosses ? 'three-two-over' : 'three-two')
     : crosses ? 'three-three-over' : 'three-three';
   return [`${operation}1000`, `${operation}1000/${sort}`];
+}
+
+/** The problem for a sum with kroner, as `problemOf` is for plain numbers. With `place` 'b' it is what is left to pay. */
+export function moneyOf(operation: 'plus' | 'minus', a: number, b: number, place: 'b' | 'c' = 'c'): Problem {
+  const c = calculate(operation, a, b);
+  const most = Math.max(a, b, c);
+  if (![a, b, c].every((n) => Number.isInteger(n) && n >= 1) || most > 1000) throw new RangeError(`Outside the numbers used: ${a} ${operation} ${b} kr`);
+  const size = most <= 100 ? 100 : 1000;
+  const sort = operation === 'plus' ? (place === 'b' ? 'rest' : 'sum') : NOTES.includes(a) ? 'change' : 'less';
+  return toProblem(`money${size}`, `money${size}/${sort}`, { operation, a, b, c, missing: place, ...kr });
 }

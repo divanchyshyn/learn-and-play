@@ -41,18 +41,18 @@ describe('unlocking', () => {
   });
 
   it.each([
-    ['without mistakes', 1, 120],
+    ['without mistakes', 1, 60],
     ['with a mistake in every fourth problem', 0.75, 500],
-  ])('opens numbers to 100 only when crossing ten sticks, for a player %s', (_, rate, most) => {
+  ])('opens plus and minus to 100 only when crossing ten sticks, for a player %s', (_, rate, most) => {
     for (let player = 0; player < 20; player += 1) {
       const luck = createRng(`player ${player}`);
       let memory = emptyMemory();
-      while (!memory.opened.includes('plus100') && memory.solved <= most) {
+      while (!memory.opened.includes('minus100') && memory.solved <= most) {
         const [problem] = chooseProblems({ memory, skills: SKILL_IDS, count: 1, rng: createRng(`${player}-${memory.solved}`) });
         memory = remember(memory, { problem: problem!, firstTry: luck.chance(rate) });
       }
       expect(memory.solved).toBeLessThanOrEqual(most);
-      const sticking = Object.entries(memory.facts).filter(([, { strength }]) => strength >= 3).map(([fact]) => fact);
+      const sticking = Object.entries(memory.facts).filter(([, { strength }]) => strength >= 2).map(([fact]) => fact);
       // 7+8, but not 3+4 or 10+5. 13-6, but not 17-4 or 15-10.
       const plus = sticking.filter((fact) => { const [, a, b] = /^(\d)\+(\d)$/.exec(fact) ?? []; return Number(a) + Number(b) > 10; });
       const minus = sticking.filter((fact) => { const [, a, b] = /^(1\d)-(\d)$/.exec(fact) ?? []; return Number(a) - Number(b) < 10; });
@@ -75,6 +75,20 @@ describe('unlocking', () => {
   it('opens everything in the end for a player who mostly knows it', () => {
     const { memory } = play(3000, (_, seed) => seed % 10 !== 0);
     expect(memory.opened).toEqual(SKILL_IDS);
+  });
+
+  it('counts hard facts for the easier ones too, but not beside mistakes', () => {
+    const hard = skillOf('plus20').bands.at(-1)!;
+    const memoryOf = (strength: number, count: number, wrong = 0): MathsMemory => ({
+      ...emptyMemory(),
+      facts: Object.fromEntries(hard.slice(0, count + wrong).map((fact, i) => [fact, { strength: i < count ? strength : 0, last: 0 }])),
+    });
+    expect(skillProgress(memoryOf(3, 3), 'plus20').sticks).toBe(true);
+    // Right once is half as much.
+    expect(skillProgress(memoryOf(2, 5), 'plus20').sticks).toBe(false);
+    expect(skillProgress(memoryOf(2, 6), 'plus20').sticks).toBe(true);
+    expect(skillProgress(memoryOf(2, 6, 1), 'plus20').sticks).toBe(false);
+    expect(skillProgress(memoryOf(3, 3, 3), 'plus20').sticks).toBe(false);
   });
 
   it('opens nothing for a player who always needs help', () => {
@@ -111,6 +125,16 @@ describe('chooseProblems', () => {
 
   it('can give more problems than there are facts', () => {
     expect(chooseProblems({ memory: emptyMemory(), skills: ['bonds100'], count: 9, rng: createRng(1) })).toHaveLength(9);
+  });
+
+  it('gives mostly the newest of what sticks, however many facts the others have', () => {
+    const { memory } = play(3000, () => true);
+    const skills: SkillId[] = ['plus20', 'minus20', 'plus100', 'plus1000'];
+    const given = Array.from({ length: 400 }, (_, seed) => chooseProblems({ memory, skills, count: 1, rng: createRng(seed) })[0]!.skill);
+    const share = (id: SkillId) => given.filter((skill) => skill === id).length / given.length;
+    expect(share('plus1000')).toBeGreaterThan(0.45);
+    expect(share('plus20') + share('minus20')).toBeLessThan(0.25);
+    expect(share('plus20')).toBeGreaterThan(0);
   });
 
   it('comes back to what is difficult more often than to what is known', () => {

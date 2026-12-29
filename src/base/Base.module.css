@@ -34,3 +34,18 @@
   border-top: 1px solid var(--edge);
   list-style: none;
 }
+
+/* A phone on its side: the harbour gets the whole height. */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .base {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem);
+  }
+
+  .places {
+    align-content: safe center;
+    max-height: none;
+    border-top: 0;
+    border-left: 1px solid var(--edge);
+  }
+}

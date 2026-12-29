@@ -1,17 +1,23 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Group } from 'three';
 import { FitCamera, Glow, Hills, Model, paint, Quay, Shade, Sign, Stage, Water } from '../../three';
 import type { Lamp, Point } from '../../three';
 import { useReducedMotion } from '../../ui';
-import { AXLES, ground, placeOf, rover, STEP, station, TILE, track, WHEEL, wheels } from './models';
+import { AXLES, charger, ground, placeOf, rover, STEP, station, TILE, track, WHEEL, wheels } from './models';
 import type { Yard } from './rules';
 import { effectText, show } from './words';
 import styles from './Play.module.css';
 
 const TOP = 2;
-const lamps: Lamp[] = [{ at: [0.6, 3.75, -1], colour: '#8dffb0' }];
+/** Amber while it waits, and green with a lit screen when the battery is right. */
+const WAITS: Lamp[] = [{ at: [0.6, 3.75, -1], colour: '#8a5a20' }];
+const CHARGES: Lamp[] = [{ at: [0.6, 3.75, -1], colour: '#8dffb0' }, { at: [-0.35, 1.55, -0.72], colour: '#5fe08a' }];
+/** The rover needs a moment to stop before the cable is put in. */
+const STOPS_MS = 650;
+const plugged = () => charger(true);
+const loose = () => charger(false);
 /** Metres per second. */
 const SPEED = 6.5;
 
@@ -21,8 +27,32 @@ interface Props {
   /** Where on the path the rover is, and what its battery holds there. */
   step: number;
   charge: number;
+  /** It has come to the station with the right charge. */
+  solved: boolean;
   onTile: (tile: number) => void;
   label: string;
+}
+
+function Station({ goal, size, solved }: { goal: number; size: number; solved: boolean }) {
+  const calm = useReducedMotion();
+  const [stopped, setStopped] = useState(false);
+  useEffect(() => {
+    if (!solved) return;
+    const wait = setTimeout(() => setStopped(true), calm ? 0 : STOPS_MS);
+    return () => {
+      clearTimeout(wait);
+      setStopped(false);
+    };
+  }, [solved, calm]);
+  const connected = solved && stopped;
+  return (
+    <>
+      <Model make={station} />
+      <Model make={connected ? plugged : loose} />
+      <Glow key={String(connected)} lamps={connected ? CHARGES : WAITS} size={connected ? 2.4 : 1.2} />
+      <Sign text={String(goal)} height={0.95 * size} position={[0.6, 3.1, -0.93]} rotation-x={-0.35} colour={connected ? paint.black : '#ffffff'} background={connected ? '#8dffb0' : '#1d6343'} />
+    </>
+  );
 }
 
 /** Drives towards the tile it should be on, and turns to where it is going. */
@@ -67,7 +97,7 @@ function Rover({ yard, at, charge, size }: { yard: Yard; at: number; charge: num
   );
 }
 
-function World({ yard, path, step, charge, onTile }: Omit<Props, 'label'>) {
+function World({ yard, path, step, charge, solved, onTile }: Omit<Props, 'label'>) {
   const { wide, high, tiles } = yard;
   const small = useThree((state) => state.size.width < 500);
   const makeGround = useCallback(() => ground({ wide, high, tiles }), [wide, high, tiles]);
@@ -109,9 +139,7 @@ function World({ yard, path, step, charge, onTile }: Omit<Props, 'label'>) {
           );
         })}
         <group position={[stationX, 0, stationZ]}>
-          <Model make={station} />
-          <Glow lamps={lamps} size={1.4} />
-          <Sign text={String(yard.goal)} height={0.95 * size} position={[0.6, 3.1, -0.93]} rotation-x={-0.35} colour="#ffffff" background="#1d6343" />
+          <Station goal={yard.goal} size={size} solved={solved} />
         </group>
         <group position={[0, STEP + 0.09, 0]}><Model make={makeTrack} castShadow={false} /></group>
         <mesh rotation-x={-Math.PI / 2} position-y={STEP} onClick={press}>
@@ -125,7 +153,7 @@ function World({ yard, path, step, charge, onTile }: Omit<Props, 'label'>) {
 }
 
 /** The yard as text, for devices without 3D. */
-function Map({ yard, path, step, charge }: Omit<Props, 'label' | 'onTile'>) {
+function Map({ yard, path, step, charge }: Omit<Props, 'label' | 'onTile' | 'solved'>) {
   return (
     <div className={styles.map} style={{ gridTemplateColumns: `repeat(${yard.wide}, 1fr)` }}>
       {yard.tiles.map((tile, i) => (

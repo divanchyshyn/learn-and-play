@@ -3,6 +3,7 @@ import { defineVehicle } from '../contract';
 export default defineVehicle({
   title: 'Dronen',
   words: { bare: 'Bare skroget.', launch: 'Ta av', leaving: 'Dronen tar av.', launched: 'Dronen har landet.' },
+  paint: 'white',
   order: 20,
   parts: [
     { id: 'gear', name: 'Meier', done: 'Meiene er på plass.', pieces: { name: 'bolter', counts: [4, 8] } },

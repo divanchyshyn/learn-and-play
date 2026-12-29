@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createRng, SKILL_IDS } from '../maths';
-import type { SkillId } from '../maths';
+import { createRng, SKILL_IDS, SKILLS, TOPICS } from '../maths';
+import type { SkillId, TopicId } from '../maths';
 import { games } from '../games/registry';
 import { createProgress } from '../progress/store';
 import { TASKS } from '../test/tasks';
@@ -18,6 +18,8 @@ interface Player {
   wants: 'cheapest' | 'dearest' | 'any';
   /** Has practised first, and bought one part, so that the next prices follow what is open. */
   practised?: boolean;
+  /** Skills an adult has turned on. */
+  on?: readonly SkillId[];
 }
 
 /** Progress after 300 problems, for a few different players. It is slow to make, so they share it. */
@@ -31,7 +33,7 @@ const practised = Array.from({ length: 4 }, (_, seed) => {
 });
 
 /** Plays the games until every vehicle is built and launched. Gives what was solved for each part of each of them. */
-function build(seed: number, { sure, skills, wants, practised: ready }: Player): Task[][][] {
+function build(seed: number, { sure, skills, wants, practised: ready, on = [] }: Player): Task[][][] {
   const rng = createRng(`player ${seed}`);
   const progress = createProgress(null);
   /** The tasks left in the level that is begun, and how many levels are begun, for each game. */
@@ -52,6 +54,7 @@ function build(seed: number, { sure, skills, wants, practised: ready }: Player):
     return task;
   };
   if (ready) progress.importFile(practised[seed % practised.length]!);
+  progress.switchSkills(on, true);
   const all: Task[][][] = [];
   let parts: Task[][] = [];
   for (;;) {
@@ -106,4 +109,20 @@ describe('a player who only earns from solved problems', () => {
     });
     if (!player.practised) expect(runs.every(([tugboat]) => tugboat![0]!.length === 0)).toBe(true);
   }, 20_000);
+});
+
+const topics: [string, readonly SkillId[]][] = [
+  ...(Object.keys(TOPICS) as TopicId[]).map((topic): [string, SkillId[]] => [TOPICS[topic], SKILLS.filter((skill) => skill.topic === topic).map(({ id }) => id)]),
+  ['everything', SKILL_IDS],
+];
+
+/** An adult may open numbers long before the player has come to them. The prices must still be what the games can pay. */
+it.each(topics)('takes no longer when an adult turns on %s for a new player', (name, on) => {
+  const runs = Array.from({ length: PLAYERS / 2 }, (_, seed) => build(seed, { sure: 8.5, skills: SKILL_IDS, wants: 'any', on }));
+  const minutes = (tasks: readonly Task[]) => tasks.reduce((sum, { seconds }) => sum + seconds, 0) / 60;
+  const slowest = Math.max(...runs.flat().map((parts) => minutes(parts.flat())));
+  const longest = Math.max(...runs.flat(2).map(minutes));
+  console.log(`${name}: at most ${slowest.toFixed(0)} minutes for a vehicle, and ${longest.toFixed(1)} for a part`);
+  expect(slowest).toBeLessThanOrEqual(40);
+  expect(longest).toBeLessThanOrEqual(5);
 });

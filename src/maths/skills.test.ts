@@ -114,7 +114,7 @@ describe('writing and saying a problem', () => {
   it('writes the gap where the number is missing', () => {
     expect(problemText(problemOf('times', 7, 8))).toBe('7 × 8 = ?');
     expect(problemText(problemOf('minus', 15, 8, 'b'), '__')).toBe('15 − __ = 7');
-    expect(problemText(makeProblem('money100', createRng(3), 'money100/change-50'))).toMatch(/^50 − \d+ = \? kr$/);
+    expect(problemText(makeProblem('money100', createRng(3), 'money100/change'))).toMatch(/^(20|50|100) − \d+ = \? kr$/);
   });
 
   it('asks in Norwegian', () => {

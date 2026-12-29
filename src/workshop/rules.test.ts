@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SKILLS, skillOf } from '../maths';
 import type { SkillId } from '../maths';
 import { vehicles } from '../vehicles/registry';
-import { contents, COUNTER, makeBill, makeOffer, MONEY, moneyFor, mostFor, offBy, pricedFor, shelfOf } from './rules';
+import { contents, COUNTER, makeBill, makeOffer, makePaintOffer, MONEY, paintPricedFor, moneyFor, mostFor, offBy, pricedFor, shelfOf } from './rules';
 import type { Bill } from './rules';
 
 const SEEDS = 1000;
@@ -55,6 +55,31 @@ describe.each(stages)('with %s open', (_, skills) => {
       expect(moneyFor(bill, purse, skills)).toContain(1);
     }
   });
+});
+
+it.each(stages)('sells paint with the larger numbers of %s', (_, skills) => {
+  const paint = { id: 'red', pieces: { name: 'spann', counts: [4, 5, 6, 7, 8, 9, 10] } };
+  const prices = { paint: 0, part: 0 };
+  for (let seed = 0; seed < SEEDS; seed += 1) {
+    const offer = makePaintOffer(paint, skills, String(seed));
+    const purse = offer.price + (seed % 900);
+    const bill = makeBill(offer, purse, skills, String(seed));
+    const { numbers, skills: used } = contents(bill);
+    expect(Math.max(...numbers)).toBeLessThanOrEqual(mostFor(skills));
+    for (const id of used) expect(skills).toContain(id);
+    expect(pieces(bill.target)).toBeLessThanOrEqual(COUNTER);
+    prices.paint += offer.price;
+    prices.part += makeOffer(parts[seed % parts.length]!, skills, String(seed)).price;
+  }
+  expect(prices.paint).toBeGreaterThan(prices.part);
+});
+
+it('keeps the price of paint while the player saves', () => {
+  const built = { parts: [], launched: true };
+  const at = (vehicles: Parameters<typeof paintPricedFor>[0]['vehicles']) => paintPricedFor({ switches: {}, vehicles });
+  expect(at({ tugboat: built })).toEqual(START);
+  // The latest purchase of all decides, whichever vehicle it was for.
+  expect(at({ tugboat: { ...built, pricedFor: START }, drone: { ...built, pricedFor: [...START, 'plus100'] } })).toEqual([...START, 'plus100']);
 });
 
 it('has every kind of bill once there is room for it', () => {

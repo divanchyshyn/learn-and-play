@@ -5,7 +5,7 @@ import type { Problem, TopicId } from '../maths';
 export const PAY: Readonly<Record<TopicId, number>> = {
   to20: 5,
   to100: 10,
-  doubling: 5,
+  doubling: 10,
   tables: 10,
   division: 10,
   money: 10,

@@ -7,6 +7,13 @@
 .stage canvas {
   display: block;
   touch-action: none;
+  /* Not before the whole scene is there. */
+  opacity: 0;
+}
+
+.stage[data-shown='true'] canvas {
+  opacity: 1;
+  transition: opacity var(--calm);
 }
 
 .fallback {

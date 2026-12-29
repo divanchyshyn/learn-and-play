@@ -94,6 +94,27 @@ describe('levels and vehicles', () => {
   });
 });
 
+it('sells paint for a launched vehicle, and puts it on again for free', () => {
+  const storage = memoryStorage();
+  const progress = createProgress(storage);
+  const red = { vehicle: 'tugboat', paint: 'red', price: 5 };
+  progress.buyPart({ vehicle: 'tugboat', part: 'hull', price: 0 });
+  expect(progress.buyPaint(red)).toBe(false);
+  progress.launchVehicle('tugboat');
+  expect(progress.buyPaint({ ...red, price: START_KRONER + 1 })).toBe(false);
+  expect(progress.buyPaint(red)).toBe(true);
+  expect(progress.buyPaint(red)).toBe(false);
+  progress.wearPaint('tugboat', 'green');
+  const { tugboat } = progress.store.getState().vehicles;
+  expect(tugboat).toMatchObject({ parts: ['hull'], launched: true, paints: ['red'], paint: 'red' });
+  expect(createProgress(storage).store.getState().vehicles.tugboat).toEqual(tugboat);
+  progress.wearPaint('tugboat', null);
+  expect(createProgress(storage).store.getState().vehicles.tugboat!.paint).toBeUndefined();
+  progress.wearPaint('tugboat', 'red');
+  expect(progress.store.getState().kroner).toBe(START_KRONER - 5);
+  expect(progress.store.getState().vehicles.tugboat!.paint).toBe('red');
+});
+
 describe('saving', () => {
   it('comes back as it was', () => {
     const storage = memoryStorage();
