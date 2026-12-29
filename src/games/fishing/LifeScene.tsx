@@ -7,7 +7,7 @@ import { createRng } from '../../maths';
 import { glowTexture } from '../../three/textures';
 import { gullShape, herringShape, jellyfishShape, orcaShape, sealShape } from './animals';
 import { FLOOR } from './models';
-import { clock, swimmer } from './sea';
+import { BELOW, clock, swimmer } from './sea';
 import { visitsAt } from './visits';
 import type { Visit, Visitor } from './visits';
 
@@ -46,7 +46,7 @@ function Shoal({ visit }: { visit: string }) {
     });
     mesh.current!.instanceMatrix.needsUpdate = true;
   });
-  return <instancedMesh ref={mesh} args={[herringShape(), skin.material, HERRINGS]} frustumCulled={false} />;
+  return <instancedMesh layers-mask={BELOW} ref={mesh} args={[herringShape(), skin.material, HERRINGS]} frustumCulled={false} />;
 }
 
 /** One that swims along a path, given by how far it has come. */
@@ -64,7 +64,7 @@ function Passing({ visit, shape, long, haze, beats, way }: { visit: string; shap
     // It looks where it goes.
     group.current!.rotation.set(at.roll, Math.atan2(at.z - next.z, here.from * (next.x - at.x)), Math.atan2(next.y - at.y, Math.hypot(next.x - at.x, next.z - at.z)), 'YZX');
   });
-  return <group ref={group} position-y={-50}><mesh geometry={shape()} material={skin.material} scale={long} /></group>;
+  return <group ref={group} position-y={-50}><mesh layers-mask={BELOW} geometry={shape()} material={skin.material} scale={long} /></group>;
 }
 
 const ORCA = (share: number): Path => ({ x: 13 - 26 * share, y: -2.7 + 0.55 * Math.sin(share * 7), z: -6.4 + 1.1 * Math.sin(share * 3.1), roll: 0.12 * Math.sin(share * 8) });
@@ -96,7 +96,7 @@ function Jellyfish({ visit }: { visit: string }) {
   return (
     <group ref={group} position-y={-50}>
       {([[-1.2, -3.1, -2.9, 1.15], [1.7, -3.9, -3.6, 0.8], [3.3, -2.6, -4.4, 0.9]] as const).map(([x, y, z, size]) => (
-        <mesh key={x} geometry={jellyfishShape()} material={material} position={[x, y, z]} scale={size} rotation-z={0.12 * x} />
+        <mesh key={x} layers-mask={BELOW} geometry={jellyfishShape()} material={material} position={[x, y, z]} scale={size} rotation-z={0.12 * x} />
       ))}
     </group>
   );

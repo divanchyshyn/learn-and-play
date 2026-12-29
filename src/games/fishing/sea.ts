@@ -5,6 +5,9 @@ import { noiseTexture, tilingNoise } from '../../three/textures';
 
 /** Light in water: how it fades and turns green with depth, and how the waves above throw it on what is below. */
 
+/** The layer, as a mask, of what is below the surface. The camera sees it, and the mirror in the water does not. */
+export const BELOW = 1 << 1;
+
 /** One clock for everything that sways, drifts and glitters. It stands still for those who prefer less movement. */
 export const clock = { value: 0 };
 /** Where something broke the surface, and when: x and the clock. */

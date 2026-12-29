@@ -192,7 +192,7 @@ const curve = ([a, b, c]: Fin['lead'], t: number, axis: 0 | 1 | 2): number => {
 };
 
 /** One animal, one metre long, with its colours in the corners. Few rings make a small one that is far away. */
-export function build({ body, paint, fins, eye }: Species, rings = 72, around = 28): BufferGeometry {
+export function build({ body, paint, fins, eye }: Species, rings = 56, around = 22): BufferGeometry {
   const far = rings < 20;
   const [along, across] = far ? [3, 2] : [7, 5];
   const [first, last] = [body[0]![0], body.at(-1)![0]];
@@ -239,4 +239,4 @@ export function fishOf(weight: number, place: number): BufferGeometry {
 }
 
 /** Metres. Eight times the weight is twice the length. The heaviest one is as long as there is room for. */
-export const lengthOf = (weight: number, heaviest: number): number => Math.min(0.72, 2.05 / Math.cbrt(heaviest)) * Math.cbrt(weight);
+export const lengthOf = (weight: number, heaviest: number): number => Math.min(0.72, 1.75 / Math.cbrt(heaviest)) * Math.cbrt(weight);

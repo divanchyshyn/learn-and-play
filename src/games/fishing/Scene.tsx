@@ -1,5 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { RefObject } from 'react';
 import { DoubleSide, MathUtils, PlaneGeometry } from 'three';
 import type { BufferGeometry, Group, Mesh } from 'three';
@@ -11,7 +11,7 @@ import { Drifting, Gulls, Particles, Visitors } from './LifeScene';
 import type { Spray } from './LifeScene';
 import { BACK, BEAM, BOARD, boat, DISPLAY, find, FRONT, lineShape, MIDDLE, reef, sand, weed } from './models';
 import type { Order, Outcome } from './rules';
-import { farWater, moveHull, nearWater, ripple, SAND, SUNK, swimmer, tick } from './sea';
+import { BELOW, farWater, moveHull, nearWater, ripple, SAND, SUNK, swimmer, tick } from './sea';
 import { scaleText, sign, sumOf } from './words';
 import styles from './Play.module.css';
 
@@ -92,7 +92,7 @@ function Fish({ weight, heaviest, place, count, hangs, moored, spray, onPress }:
     const drift = calm ? 0 : Math.sin(time * 0.42 + place * 1.7);
     const free = 1 - turn;
     const swing = calm ? 0 : Math.sin(time * 1.3 + place) * 0.03 * rise;
-    const x = MathUtils.lerp(home.x + drift * 0.2 - ahead * 7 * (1 - comes), beamX, across) + swing * long * 0.5;
+    const x = MathUtils.lerp(home.x + drift * 0.14 - ahead * 7 * (1 - comes), beamX, across) + swing * long * 0.5;
     const y = MathUtils.lerp(home.y + (calm ? 0 : Math.sin(time * 0.7 + place) * 0.07), BEAM.y + moored.current.y - 0.28 - long / 2, rise);
     const z = MathUtils.lerp(home.z, BEAM.z, across);
     const before = whole.current!.position.y;
@@ -112,7 +112,7 @@ function Fish({ weight, heaviest, place, count, hangs, moored, spray, onPress }:
       if (y < -0.2) spray.current.bubble(x, y, z);
       else if (t === 1 && wet.current < 3 && Math.floor(wet.current * 11) !== Math.floor((wet.current - pass) * 11)) spray.current.drip(x, y - long / 2, z);
     }
-    label.current!.position.set(MathUtils.lerp(-ahead * (long / 2 + 0.5), 0, turn), MathUtils.lerp(0, -long / 2 - 0.34, turn), 0.1);
+    label.current!.position.set(MathUtils.lerp(-ahead * (long / 2 + 0.12 + (weight > 9 ? 0.43 : 0.3)), 0, turn), MathUtils.lerp(0, -long / 2 - 0.34, turn), 0.1);
     // The line runs from the beam to the mouth.
     const angle = ahead * turn * (Math.PI / 2);
     const mouth = { x: x + Math.cos(angle) * ahead * long * 0.49, y: y + Math.sin(angle) * ahead * long * 0.49 };
@@ -136,7 +136,7 @@ function Fish({ weight, heaviest, place, count, hangs, moored, spray, onPress }:
     <>
       <group ref={whole}>
         <group ref={body}>
-          <mesh geometry={geometry} material={material} scale={long} rotation-y={ahead > 0 ? 0 : Math.PI} castShadow receiveShadow />
+          <mesh layers-mask={BELOW} geometry={geometry} material={material} scale={long} rotation-y={ahead > 0 ? 0 : Math.PI} castShadow receiveShadow />
           <mesh visible={false} onClick={press} position-x={-ahead * 0.35}>
             <boxGeometry args={[long + 0.9, Math.max(0.75, long * 0.4), 0.5]} />
           </mesh>
@@ -194,15 +194,19 @@ function Boat({ order, caught, outcome, moored }: { order: Order; caught: readon
 }
 
 /** Something in the water, in one draw call. */
-function Sunk({ make, extra }: { make: () => BufferGeometry; extra: Extra }) {
+function Sunk({ make, extra, shadow = false }: { make: () => BufferGeometry; extra: Extra; shadow?: boolean }) {
   const geometry = useMemo(() => make(), [make]);
   useEffect(() => () => geometry.dispose(), [geometry]);
-  return <mesh geometry={geometry} castShadow={extra !== SAND} receiveShadow><Surface extra={extra} side={DoubleSide} /></mesh>;
+  return <mesh layers-mask={BELOW} geometry={geometry} castShadow={shadow} receiveShadow><Surface extra={extra} side={DoubleSide} /></mesh>;
 }
 
 function World({ order, trip, caught, outcome, onFish }: Omit<Props, 'label'>) {
   const calm = useReducedMotion();
   const moored = useRef({ x: calm ? 0 : -8, y: 0 });
+  const camera = useThree((state) => state.camera);
+  useLayoutEffect(() => {
+    camera.layers.mask |= BELOW;
+  }, [camera]);
   const spray = useRef<Spray>(null);
   const { pane, crest, far, near } = useMemo(() => ({ pane: new PlaneGeometry(60, 9).translate(0, -4.5, 0), crest: new PlaneGeometry(60, 10).translate(0, -4, 0), far: farWater(), near: nearWater() }), []);
   useEffect(() => () => {
@@ -222,15 +226,15 @@ function World({ order, trip, caught, outcome, onFish }: Omit<Props, 'label'>) {
       <group rotation-y={(FACES * Math.PI) / 180}>
         {/* The surface ends at the front of the picture, and the water is seen from the side below it. */}
         <group position={[0, 0, FRONT - 800]}><Water /></group>
-        <mesh geometry={pane} position={[0, 0, BACK]} material={far} />
+        <mesh layers-mask={BELOW} geometry={pane} position={[0, 0, BACK]} material={far} />
         <Sunk make={sand} extra={SAND} />
-        <Sunk make={reef} extra={SUNK} />
+        <Sunk make={reef} extra={SUNK} shadow />
         <Sunk make={weed} extra={SUNK} />
-        <Sunk make={lost} extra={SUNK} />
+        <Sunk make={lost} extra={SUNK} shadow />
         <Drifting />
         {!calm && <Visitors />}
         <Gulls still={calm} />
-        <mesh geometry={crest} position={[0, 0, FRONT + 0.03]} material={near} renderOrder={2} />
+        <mesh layers-mask={BELOW} geometry={crest} position={[0, 0, FRONT + 0.03]} material={near} renderOrder={2} />
         <Particles ref={spray} />
         <Boat key={trip} order={order} caught={caught} outcome={outcome} moored={moored} />
         {order.fish.map((weight, i) => {

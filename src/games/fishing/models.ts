@@ -86,7 +86,7 @@ function stone(r: number, next: () => number): BufferGeometry {
     const [x, y, z] = [Math.sin(polar) * Math.cos(angle), -Math.cos(polar), Math.sin(polar) * Math.sin(angle)];
     const lump = 1 + 0.17 * Math.sin(x * 2.6 + a) * Math.cos(z * 2.3 + b) + 0.1 * Math.sin(y * 5 + x * 4 + c) + 0.05 * Math.sin(x * 9 + z * 8 + a);
     out.set(x * r * lump, y * r * flat * lump, z * r * lump);
-  }, r > 0.3 ? 14 : 7, r > 0.3 ? 20 : 9);
+  }, r > 0.3 ? 12 : 6, r > 0.3 ? 16 : 8);
 }
 
 /** Five arms that lie on what is below. */
@@ -103,7 +103,7 @@ const ANEMONES = ['#e8dcc6', '#d98a4e', '#c9ced0'];
 /** Sea anemones: a stalk with a soft crown. */
 function anemone(solid: Solid, at: Point, tall: number, colour: string): void {
   solid.add(turned([[0, tall * 0.34], [tall * 0.1, tall * 0.24], [tall * 0.7, tall * 0.2], [tall * 0.8, tall * 0.3], [tall * 0.84, 0]], 12).translate(...at), finish.painted(colour, 0.12));
-  for (let i = 0; i < 16; i += 1) {
+  for (let i = 0; i < 13; i += 1) {
     const turn = i * 2.4;
     const [out, up] = [tall * (0.2 + 0.018 * i), tall * (1.2 - 0.012 * i)];
     solid.add(rod([at[0] + Math.cos(turn) * out * 0.7, at[1] + tall * 0.8, at[2] + Math.sin(turn) * out * 0.7], [at[0] + Math.cos(turn) * out * 1.5, at[1] + up, at[2] + Math.sin(turn) * out * 1.5], tall * 0.03, 3), finish.painted(colour, 0));

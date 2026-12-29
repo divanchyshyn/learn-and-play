@@ -56,8 +56,8 @@ const once = (name: string, make: () => BufferGeometry): BufferGeometry => {
   return geometry;
 };
 export const herringShape = (): BufferGeometry => once('herring', () => build(herring, 10, 8));
-export const orcaShape = (): BufferGeometry => once('orca', () => build(orca, 110, 44));
-export const sealShape = (): BufferGeometry => once('seal', () => build(seal, 64, 28));
+export const orcaShape = (): BufferGeometry => once('orca', () => build(orca, 84, 32));
+export const sealShape = (): BufferGeometry => once('seal', () => build(seal, 48, 22));
 
 /** A lion's mane: a bell with a scalloped edge, frilled arms in the middle and long threads. */
 export const jellyfishShape = (): BufferGeometry => once('jellyfish', () => {
