@@ -122,7 +122,7 @@ export function Visitors() {
 
 const GULLS = [{ r: 6, y: 3.7, z: -13, fast: 0.23, own: 0 }, { r: 8, y: 4.5, z: -18, fast: -0.17, own: 2 }, { r: 5, y: 3.1, z: -15, fast: 0.2, own: 4.4 }] as const;
 /** Gulls in wide rings behind the boat, now with beating wings and now gliding. */
-export function Gulls({ still }: { still: boolean }) {
+export function Gulls() {
   const birds = useRef<Group>(null);
   const materials = useMemo(() => GULLS.map(() => {
     const material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: DoubleSide });
@@ -148,7 +148,6 @@ export function Gulls({ still }: { still: boolean }) {
       bird.rotation.set(-Math.sign(fast) * 0.3, Math.atan2(-Math.cos(turn) * 0.5 * Math.sign(fast), -Math.sin(turn) * 1.5 * Math.sign(fast)), 0, 'YXZ');
     });
   });
-  if (still) return null;
   return <group ref={birds}>{GULLS.map(({ own }, i) => <mesh key={own} geometry={gullShape()} material={materials[i]!.material} scale={1.25} />)}</group>;
 }
 
