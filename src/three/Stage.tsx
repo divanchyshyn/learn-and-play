@@ -2,6 +2,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { WebGLRenderer } from 'three';
+import { useWords } from '../language/useLanguage';
 import { Button } from '../ui/Button';
 import { FrameMeter, pixelRatio, SHARPNESS } from './frameRate';
 import { look } from './look';
@@ -9,9 +10,10 @@ import { Quality } from './quality';
 import { Sky, Sun } from './Sky';
 import { hasWebGL } from './support';
 import styles from './Stage.module.css';
+import { WORDS } from './words';
 
 interface Props {
-  /** What the picture shows, in Norwegian, for those who cannot see it. */
+  /** What the picture shows, in the player's language, for those who cannot see it. */
   label: string;
   children: ReactNode;
   /** Shown instead when the device cannot draw 3D. The game should still be playable with it. */
@@ -65,6 +67,7 @@ function Shown({ onChange }: { onChange: (shown: boolean) => void }) {
  * `position: relative` (`PlayArea` gives both). Leaving the page frees it.
  */
 export function Stage({ label, children, fallback, still = false, shadowReach, onReady }: Props) {
+  const t = useWords(WORDS);
   const [step, setStep] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const [lost, setLost] = useState(false);
@@ -73,7 +76,7 @@ export function Stage({ label, children, fallback, still = false, shadowReach, o
   if (!hasWebGL() || lost) {
     return (
       <div className={styles.fallback} role="group" aria-label={label}>
-        {fallback ?? <p>3D-bildet kan ikke vises her.</p>}
+        {fallback ?? <p>{t.cannotShow}</p>}
         {lost && (
           <Button
             onClick={() => {
@@ -81,7 +84,7 @@ export function Stage({ label, children, fallback, still = false, shadowReach, o
               setLost(false);
             }}
           >
-            Prøv igjen
+            {t.tryAgain}
           </Button>
         )}
       </div>
