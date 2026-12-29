@@ -8,6 +8,7 @@ interface Props {
   laid: number;
   /** The piece that was put in, or null before that. */
   piece: number | null;
+  label: string;
 }
 
 function Pipe({ from, length, colour }: { from: number; length: number; colour?: string }) {
@@ -19,7 +20,7 @@ function Pipe({ from, length, colour }: { from: number; length: number; colour?:
   );
 }
 
-export function Scene({ gap, laid, piece }: Props) {
+export function Scene({ gap, laid, piece, label }: Props) {
   const scale = LENGTH / gap;
   const start = -LENGTH / 2;
   // A piece that is far too long stops at the edge of the picture.
@@ -27,8 +28,8 @@ export function Scene({ gap, laid, piece }: Props) {
   return (
     <Stage
       still
-      label={`Et rør på ${laid} meter i en åpning på ${gap} meter`}
-      fallback={<p>{laid} m + {piece ?? '?'} m av {gap} m</p>}
+      label={label}
+      fallback={<p>{laid} m + {piece ?? '?'} m : {gap} m</p>}
     >
       <FitCamera size={[LENGTH + 2.5, 3.5, 2]} center={[0, 1.2, 0]} around={18} above={16} />
       <mesh position={[0, -0.25, 0]} receiveShadow>

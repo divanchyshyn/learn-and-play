@@ -1,9 +1,14 @@
+import { useWords } from '../language/useLanguage';
 import { buttonClass } from '../ui';
 import { Message } from './Message';
 import { Link } from './router';
+import { WORDS } from './words';
 
-const ToBase = () => <Link to={{ page: 'home' }} className={buttonClass('primary')}>Til basen</Link>;
-
-export const NotFoundPage = () => (
-  <Message title="Her er det tomt" text="Denne siden finnes ikke."><ToBase /></Message>
-);
+export function NotFoundPage() {
+  const t = useWords(WORDS);
+  return (
+    <Message {...t.empty}>
+      <Link to={{ page: 'home' }} className={buttonClass('primary')}>{t.toBase}</Link>
+    </Message>
+  );
+}

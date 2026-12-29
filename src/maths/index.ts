@@ -1,5 +1,6 @@
 export { createRng } from './random';
 export type { Rng } from './random';
+export { englishNumber } from './english';
 export { norwegianNumber } from './norwegian';
 export { calculate, isRight, miss, problemSpeech, problemText } from './problem';
 export type { Operation, Place, Problem } from './problem';

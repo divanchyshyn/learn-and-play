@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { chooseProblems, createRng, emptyMemory, makeProblem, problemOf, skillOf } from '../../maths';
 import { check, codesFor, helpWith, isMet, SKILLS_USED, vaultFor, vaultsFor, VAULTS_PER_LEVEL } from './rules';
-import { clueSpoken, result } from './words';
+import { WORDS } from './words';
+
+const { clueSpoken, result } = WORDS.nb;
 
 describe.each([1, 3, 8])('level %i', (level) => {
   it.each(SKILLS_USED)('%s makes doors with exactly one code, for 1,000 seeds', (skill) => {

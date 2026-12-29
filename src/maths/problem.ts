@@ -1,3 +1,5 @@
+import type { Language, Words } from '../language';
+import { englishNumber } from './english';
 import { norwegianNumber } from './norwegian';
 import type { SkillId } from './skills';
 
@@ -85,26 +87,61 @@ export function problemText(problem: Problem, gap = '?'): string {
   }
 }
 
-const SPOKEN_SIGNS: Partial<Record<Operation, string>> = {
-  plus: 'pluss', minus: 'minus', times: 'ganger', divide: 'delt på', 'estimate-plus': 'pluss', 'estimate-minus': 'minus',
+interface Speech {
+  say: (number: number) => string;
+  what: string;
+  signs: Partial<Record<Operation, string>>;
+  is: string;
+  whatIs: (sum: string) => string;
+  double: (number: string) => string;
+  half: (number: string) => string;
+  round: (number: string, to: number) => string;
+  about: (sum: string) => string;
+}
+
+const SPEECH: Words<Speech> = {
+  nb: {
+    say: norwegianNumber,
+    what: 'hva',
+    signs: { plus: 'pluss', minus: 'minus', times: 'ganger', divide: 'delt på', 'estimate-plus': 'pluss', 'estimate-minus': 'minus' },
+    is: 'er',
+    whatIs: (sum) => `Hva er ${sum}?`,
+    double: (number) => `Hva er det dobbelte av ${number}?`,
+    half: (number) => `Hva er halvparten av ${number}?`,
+    round: (number, to) => `Rund av ${number} til nærmeste ${to === 10 ? 'tier' : 'hundrer'}.`,
+    about: (sum) => `Omtrent hvor mye er ${sum}?`,
+  },
+  en: {
+    say: englishNumber,
+    what: 'what',
+    signs: { plus: 'plus', minus: 'minus', times: 'times', divide: 'divided by', 'estimate-plus': 'plus', 'estimate-minus': 'minus' },
+    is: 'is',
+    whatIs: (sum) => `What is ${sum}?`,
+    double: (number) => `What is double ${number}?`,
+    half: (number) => `What is half of ${number}?`,
+    round: (number, to) => `Round ${number} to the nearest ${to === 10 ? 'ten' : 'hundred'}.`,
+    about: (sum) => `About how much is ${sum}?`,
+  },
 };
 
-/** The question in Norwegian words, for the read-aloud button. */
-export function problemSpeech(problem: Problem): string {
-  const say = (place: Place): string => (place === problem.missing ? 'hva' : norwegianNumber(problem[place]));
+/** The question in words, for the read-aloud button. */
+export function problemSpeech(problem: Problem, language: Language): string {
+  const words = SPEECH[language];
+  const say = (place: Place): string => (place === problem.missing ? words.what : words.say(problem[place]));
   const unit = problem.unit ? ' kroner' : '';
+  const sum = `${say('a')} ${words.signs[problem.operation]} ${say('b')}`;
   switch (problem.operation) {
     case 'double':
-      return `Hva er det dobbelte av ${say('a')}?`;
+      return words.double(say('a'));
     case 'halve':
-      return `Hva er halvparten av ${say('a')}?`;
+      return words.half(say('a'));
     case 'round':
-      return `Rund av ${say('a')} til nærmeste ${problem.b === 10 ? 'tier' : 'hundrer'}.`;
+      return words.round(say('a'), problem.b);
     case 'estimate-plus':
     case 'estimate-minus':
-      return `Omtrent hvor mye er ${say('a')} ${SPOKEN_SIGNS[problem.operation]} ${say('b')}${unit}?`;
+      return words.about(sum + unit);
     default:
-      if (problem.missing === 'c') return `Hva er ${say('a')} ${SPOKEN_SIGNS[problem.operation]} ${say('b')}${unit}?`;
-      return `${say('a')} ${SPOKEN_SIGNS[problem.operation]} ${say('b')} er ${say('c')}${unit}?`.replace(/^./, (first) => first.toUpperCase());
+      if (problem.missing === 'c') return words.whatIs(sum + unit);
+      return `${sum} ${words.is} ${say('c')}${unit}?`.replace(/^./, (first) => first.toUpperCase());
   }
 }

@@ -1,10 +1,14 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { useLanguage, useWords } from '../language/useLanguage';
 import { IconButton } from './Button';
-import { canReadNorwegian, followVoices, speak, stopSpeaking } from './speech';
+import { canRead, followVoices, speak, stopSpeaking } from './speech';
+import { WORDS } from './words';
 
-/** Reads a line aloud. For a problem, pass `problemSpeech(problem)`. It is not there when the browser cannot speak Norwegian. */
+/** Reads a line aloud. For a problem, pass `problemSpeech(problem, language)`. It is not there when the browser cannot speak the language. */
 export function ReadAloud({ text }: { text: string }) {
+  const language = useLanguage();
+  const t = useWords(WORDS);
   useEffect(() => stopSpeaking, [text]);
-  const can = useSyncExternalStore(followVoices, canReadNorwegian);
-  return can ? <IconButton icon="read" label="Les høyt" onClick={() => speak(text)} /> : null;
+  const can = useSyncExternalStore(followVoices, useCallback(() => canRead(language), [language]));
+  return can ? <IconButton icon="read" label={t.read} onClick={() => speak(text, language)} /> : null;
 }

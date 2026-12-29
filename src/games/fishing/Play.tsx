@@ -1,17 +1,19 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import type { GameProps } from '../contract';
+import { useWords } from '../../language/useLanguage';
 import { createRng, problemOf } from '../../maths';
 import { hasWebGL } from '../../three';
 import { Button, GroupRows, MathsHint, noise, play, PlayArea, ReadAloud, tone, useReducedMotion } from '../../ui';
 import { deliver, ordersFor, ORDERS_PER_LEVEL, problemsIn } from './rules';
 import { Scene, WEIGHS } from './Scene';
-import { result, spoken, sumOf, task } from './words';
+import { sumOf, WORDS } from './words';
 import styles from './Play.module.css';
 
 type Weighing = 'no' | 'swings' | 'done';
 
 /** Catch fish that weigh exactly what the harbour asks for, and let the wrong ones go. */
 export default function Play({ level, chooseProblems, solveTask, finishLevel, newSeed }: GameProps) {
+  const t = useWords(WORDS);
   const calm = useReducedMotion() || !hasWebGL();
   const deal = (at: number) => ordersFor((count) => chooseProblems(count), at, createRng(newSeed()));
   const [orders, setOrders] = useState(() => deal(level));
@@ -69,8 +71,8 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     setHint(false);
   };
 
-  const question = task(order);
-  const says = outcome ? result(order, caught, outcome) : question;
+  const question = t.task(order);
+  const says = outcome ? t.result(order, caught, outcome) : question;
   const both = outcome !== null && !right;
   const total = caught.reduce((sum, i) => sum + order.fish[i]!, 0);
 
@@ -83,26 +85,26 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
   };
 
   return (
-    <PlayArea foot={`Nivå ${level}, fangst ${at + 1} av ${ORDERS_PER_LEVEL}`} scene={<Scene order={order} trip={trip} caught={caught} outcome={outcome} onFish={press} label={`En fiskebåt med fisk i sjøen under. ${question}`} />}>
+    <PlayArea foot={t.level(level, at + 1, ORDERS_PER_LEVEL)} scene={<Scene order={order} trip={trip} caught={caught} outcome={outcome} onFish={press} label={t.scene(question)} />}>
       <div className={styles.line}>
         <p>
           <span role="status">{says}</span>
           {both && <><br />{question}</>}
         </p>
-        <ReadAloud text={spoken(both ? `${says} ${question}` : says)} />
+        <ReadAloud text={t.spoken(both ? `${says} ${question}` : says)} />
       </div>
       {right ? (
-        <Button look="primary" onClick={next} autoFocus>Neste</Button>
+        <Button look="primary" onClick={next} autoFocus>{t.next}</Button>
       ) : (
         <>
-          <div className={styles.fish} role="group" aria-label="Fisk">
+          <div className={styles.fish} role="group" aria-label={t.fish}>
             {order.fish.map((weight, i) => (
               <Button key={i} look={caught.includes(i) ? 'primary' : 'plain'} aria-pressed={caught.includes(i)} disabled={weighing === 'swings'} onClick={() => press(i)}>
                 {weight} kg
               </Button>
             ))}
           </div>
-          <output className={styles.sum} aria-label="Fanget">{sumOf(order, caught) || '\u00a0'}</output>
+          <output className={styles.sum} aria-label={t.caught}>{sumOf(order, caught) || '\u00a0'}</output>
           {hint && help()}
           <div className={styles.actions}>
             {!hint && (
@@ -112,7 +114,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
                   setHelped(true);
                 }}
               >
-                Hjelp
+                {t.help}
               </Button>
             )}
             <Button
@@ -123,7 +125,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
                 setWeighing('swings');
               }}
             >
-              Lever fangsten
+              {t.deliver}
             </Button>
           </div>
         </>

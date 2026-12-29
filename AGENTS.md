@@ -32,7 +32,8 @@ and pull requests.
 
 - English for all names in code: folders, routes, files, identifiers, CSS
   classes, storage keys, comments, tests and docs.
-- Norwegian Bokmål for everything a player sees or hears.
+- Everything a player sees or hears is in both Norwegian Bokmål and English, and
+  says the same in both. See "Two languages" in `docs/ARCHITECTURE.md`.
 - Keep a published game address working, or redirect it.
 
 ## Stay static and free
@@ -64,7 +65,7 @@ and pull requests.
 - A game is a folder `src/games/<slug>/` with a `game.ts`. It is found
   automatically. A game changes only its own folder and its own
   `e2e/<slug>.spec.ts`.
-- `src/maths/` makes problems, `src/progress/` keeps and pays, `src/ui/` has the
+- `src/language/` has the two languages, `src/maths/` makes problems, `src/progress/` keeps and pays, `src/ui/` has the
   controls and `src/three/` the 3D scene. Reuse them. Change them only when the
   task says so, because every game depends on them.
 - Rules are pure functions in `rules.ts`, without React and without

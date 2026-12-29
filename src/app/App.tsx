@@ -2,13 +2,15 @@ import { lazy, Suspense, useEffect, useRef } from 'react';
 import type { ComponentType } from 'react';
 import { Base } from '../base/Base';
 import type { Game } from '../games/registry';
+import { useLanguage, useWords } from '../language/useLanguage';
 import { useProgress } from '../progress';
-import { buttonClass, Icon, Purse, SoundSwitch } from '../ui';
+import { buttonClass, Icon, LanguageSwitch, Purse, SoundSwitch } from '../ui';
 import { ErrorBoundary } from './ErrorBoundary';
 import { GameHost } from './GameHost';
 import { NotFoundPage } from './pages';
 import type { Route } from './route';
 import { Link, useRoute } from './router';
+import { WORDS } from './words';
 import styles from './App.module.css';
 
 const GrownUps = lazy(() => import('../grown-ups/GrownUps'));
@@ -43,9 +45,15 @@ function Page({ route, games, DevPage }: Props & { route: Route }) {
 
 export function App({ games, DevPage, DevTool }: Props) {
   const route = useRoute();
+  const language = useLanguage();
+  const t = useWords(WORDS);
   const kroner = useProgress((p) => p.kroner);
   const game = route.page === 'game' ? games.find(({ slug }) => slug === route.slug) : undefined;
   const place = route.page === 'game' ? route.slug : route.page;
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
 
   const main = useRef<HTMLElement>(null);
   const opened = useRef(place);
@@ -59,18 +67,20 @@ export function App({ games, DevPage, DevTool }: Props) {
     <div className={`${styles.app} ${game || route.page === 'workshop' || route.page === 'home' ? styles.playing : ''}`}>
       <header className={styles.bar}>
         {route.page !== 'home' && (
-          <Link to={{ page: 'home' }} className={buttonClass('quiet', true)} aria-label="Til basen" title="Til basen">
+          <Link to={{ page: 'home' }} className={buttonClass('quiet', true)} aria-label={t.toBase} title={t.toBase}>
             <Icon name="back" />
           </Link>
         )}
-        <span className={styles.name}>{game?.title ?? (route.page === 'workshop' ? 'Verkstedet' : 'Lek og lær')}</span>
+        <span className={styles.name}>{game?.title[language] ?? (route.page === 'workshop' ? t.workshop : t.app)}</span>
         {DevTool && <DevTool />}
         <Purse amount={kroner} />
+        {/* Only here, so that the words never change in the middle of a game. */}
+        {route.page === 'home' && <LanguageSwitch />}
         <SoundSwitch />
       </header>
       <main ref={main} className={styles.main} tabIndex={-1}>
         <ErrorBoundary key={place}>
-          <Suspense fallback={<p className={styles.loading} role="status">Henter …</p>}>
+          <Suspense fallback={<p className={styles.loading} role="status">{t.loading}</p>}>
             <Page route={route} games={games} DevPage={DevPage} />
           </Suspense>
         </ErrorBoundary>

@@ -11,6 +11,7 @@ is opened. Nothing is sent anywhere: progress is saved in the browser.
 | `src/vehicles/` | One folder per vehicle, and the contract in `contract.ts` |
 | `src/grown-ups/` | For voksne: topics, what sticks, saving to a file |
 | `src/games/` | One folder per game, and the contract in `contract.ts` |
+| `src/language/` | The two languages, and the hooks that give the words |
 | `src/maths/` | Skills, problems, the memory of what sticks, hints. Pure functions |
 | `src/progress/` | The saved progress: kroner, vehicles, memory, levels |
 | `src/ui/` | Buttons, keypad, number line, blocks, sound, reading aloud |
@@ -29,7 +30,8 @@ change it. The folder name is the address: `/games/<slug>/`.
 | --- | --- |
 | `game.ts` | What the game is called and which skills it uses |
 | `rules.ts` | Every rule and the making of levels, as pure functions |
-| `Play.tsx` | The screen: its state, the controls, the words |
+| `words.ts` | Everything it says, in both languages |
+| `Play.tsx` | The screen: its state and the controls |
 | `Scene.tsx` | What is seen, drawn from props |
 | `rules.test.ts`, `Play.test.tsx` | Tests |
 
@@ -40,8 +42,8 @@ Do not name the component `Game.tsx`: Windows cannot tell it from `game.ts`.
 
    ```ts
    export default defineGame({
-     title: 'Katapulten',
-     goal: 'Treff containeren.',
+     title: { nb: 'Katapulten', en: 'Catapult' },
+     goal: { nb: 'Treff containerne.', en: 'Hit the containers.' },
      order: 10,
      skills: ['table2', 'table5', 'table10'],
      levels: 12,
@@ -80,6 +82,39 @@ A game never touches the saved progress itself. It gets these props:
 `?seed=anything` in the address gives the same numbers on every visit, as long
 as the saved progress is the same.
 
+## Two languages
+
+`Language` is `'nb'` or `'en'`. A name in a definition, such as the title of a
+game, a part or a skill, is a `Text`: `{ nb: 'Brua', en: 'Bridge' }`. All
+other words are in a `words.ts` next to the code that shows them:
+
+```ts
+const nb = {
+  result: (off: number): string => `${off} m for langt.`,
+  next: 'Neste',
+};
+const en: typeof nb = {
+  result: (off) => `${off} m too long.`,
+  next: 'Next',
+};
+export const WORDS = { nb, en };
+```
+
+`typeof nb` makes a missing translation an error in `npm run typecheck`. In a
+component, `const t = useWords(WORDS)` gives the words for now, and
+`useLanguage()` the language itself, both from `src/language/useLanguage.ts`.
+
+- Write whole sentences in each language. Do not put a sentence together from
+  translated pieces: the order and the grammar differ.
+- `spoken` turns signs and units into words for the voice, in each language.
+- Pure functions get the language or the words as an argument. `src/language`
+  itself has no React and no browser in it, so that rules can use it.
+- The choice is `language` in the progress, null until somebody chooses. A file
+  from another device does not change it.
+- Tests run on a Norwegian device. `src/games/english.test.tsx` plays every game in
+  English, and `e2e/language.spec.ts` looks for Norwegian words on every page. Add
+  a new game to both.
+
 ## Maths
 
 A **problem** is one equation, `a (operation) b = c`, with one number missing:
@@ -117,10 +152,10 @@ Working with a problem:
 | `isRight(problem, given)` | Whether an answer counts. When estimating, close is right |
 | `miss(problem, given)` | How far off it is. −8 is 8 too little: show that in the scene |
 | `problemText(problem)` | `7 × 8 = ?` |
-| `problemSpeech(problem)` | `Hva er sju ganger åtte?`, for `ReadAloud` |
-| `norwegianNumber(48)` | `førtiåtte` |
+| `problemSpeech(problem, language)` | `Hva er sju ganger åtte?` or `What is seven times eight?`, for `ReadAloud` |
+| `norwegianNumber(48)`, `englishNumber(48)` | `førtiåtte`, `forty-eight` |
 
-Division is written with a colon, `56 : 7`, as in Norwegian schools.
+Division is written with a colon, `56 : 7`, as in Norwegian schools, in both languages.
 
 **Chance.** `createRng(seed)` gives `next`, `int(min, max)`, `pick`, `shuffle` and
 `chance`. `Math.random` is not allowed; the linter stops it. Pass the generator or
@@ -165,7 +200,7 @@ See them all at `/dev/`.
 | `PlaceBlocks`, `GroupRows` | Hundreds, tens and ones; equal rows for tables |
 | `MathsHint` | The right one of the three above for a problem, without the answer |
 | `Kroner` | An amount with a coin |
-| `ReadAloud` | Put one next to every line of text. It hides when the device has voices but no Norwegian one |
+| `ReadAloud` | Put one next to every line of text. It hides when the device has voices but none for the language |
 | `Dialog` | Render it to open it |
 | `play(name)` | `click`, `clank`, `solved`, `missed`, `coins`. Build your own with `tone` and `noise` |
 | `useReducedMotion()` | True when things should cut instead of move |
@@ -269,7 +304,7 @@ slug is saved in the progress, so it cannot be changed later; the same goes for 
 
 | File | What it has |
 | --- | --- |
-| `vehicle.ts` | `defineVehicle({ title, words, order, parts, load })`: names, what is said when it leaves, and what must be mounted before what. No 3D here: it is part of the first load |
+| `vehicle.ts` | `defineVehicle({ title, words, order, parts, load })`: names in both languages, what is said when it leaves, and what must be mounted before what. No 3D here: it is part of the first load |
 | `model.tsx` | The default export is a `VehicleModel`: the body, the cradle, and a model for each part |
 
 Vehicles are built one at a time, by `order`. x is forwards, y up and z to the

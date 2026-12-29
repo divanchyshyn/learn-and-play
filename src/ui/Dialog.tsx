@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef } from 'react';
 import type { ReactNode } from 'react';
+import { useWords } from '../language/useLanguage';
 import { IconButton } from './Button';
+import { WORDS } from './words';
 import styles from './Dialog.module.css';
 
 interface Props {
@@ -14,6 +16,7 @@ interface Props {
  * close it. Escape, the cross and a press outside it all call `onClose`.
  */
 export function Dialog({ title, onClose, children }: Props) {
+  const t = useWords(WORDS);
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
 
@@ -40,7 +43,7 @@ export function Dialog({ title, onClose, children }: Props) {
       <div className={styles.content}>
         <div className={styles.head}>
           <h2 id={heading}>{title}</h2>
-          <IconButton icon="close" label="Lukk" onClick={onClose} />
+          <IconButton icon="close" label={t.close} onClick={onClose} />
         </div>
         {children}
       </div>

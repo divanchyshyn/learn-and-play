@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { createRng, makeProblem, problemOf, skillOf } from '../../maths';
 import { deliver, ordersFor, ORDERS_PER_LEVEL, problemsIn, SKILLS_USED, toOrder } from './rules';
 import type { Order } from './rules';
-import { result, scaleText, task } from './words';
+import { scaleText, WORDS } from './words';
+
+const { result, task } = WORDS.nb;
 
 /** Every set of fish that fills the order. */
 function answers(order: Order): number[][] {

@@ -117,10 +117,24 @@ describe('writing and saying a problem', () => {
     expect(problemText(makeProblem('money100', createRng(3), 'money100/change'))).toMatch(/^(20|50|100) − \d+ = \? kr$/);
   });
 
+  it.each([
+    [problemOf('times', 7, 8), 'What is seven times eight?'],
+    [problemOf('divide', 56, 7), 'What is fifty-six divided by seven?'],
+    [problemOf('plus', 6, 9, 'b'), 'Six plus what is fifteen?'],
+    [problemOf('minus', 14, 9), 'What is fourteen minus nine?'],
+    [problemOf('double', 8, 2), 'What is double eight?'],
+    [makeProblem('halves', createRng(1), 'half:14'), 'What is half of fourteen?'],
+    [{ ...makeProblem('round100', createRng(1)), a: 47 }, 'Round forty-seven to the nearest ten.'],
+    [{ ...makeProblem('estimate100', createRng(1), 'plus100/estimate'), a: 31, b: 42 }, 'About how much is thirty-one plus forty-two?'],
+    [{ ...problemOf('plus', 6, 9), unit: 'kr' as const }, 'What is six plus nine kroner?'],
+  ])('asks in English: %#', (problem, speech) => {
+    expect(problemSpeech(problem, 'en')).toBe(speech);
+  });
+
   it('asks in Norwegian', () => {
-    expect(problemSpeech(problemOf('times', 7, 8))).toBe('Hva er sju ganger åtte?');
-    expect(problemSpeech(problemOf('plus', 6, 9, 'b'))).toBe('Seks pluss hva er femten?');
-    expect(problemSpeech(makeProblem('halves', createRng(1), 'half:14'))).toBe('Hva er halvparten av fjorten?');
+    expect(problemSpeech(problemOf('times', 7, 8), 'nb')).toBe('Hva er sju ganger åtte?');
+    expect(problemSpeech(problemOf('plus', 6, 9, 'b'), 'nb')).toBe('Seks pluss hva er femten?');
+    expect(problemSpeech(makeProblem('halves', createRng(1), 'half:14'), 'nb')).toBe('Hva er halvparten av fjorten?');
   });
 });
 

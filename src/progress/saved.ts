@@ -1,3 +1,5 @@
+import { isLanguage } from '../language';
+import type { Language } from '../language';
 import { emptyMemory, isSkillId } from '../maths';
 import type { FactMemory, MathsMemory, SkillId, SkillSwitches } from '../maths';
 import { START_KRONER } from './pay';
@@ -25,6 +27,8 @@ export interface Progress {
   /** Skills an adult has turned on or off. */
   switches: SkillSwitches;
   sound: boolean;
+  /** Null until somebody chooses: then it is the language of the device. */
+  language: Language | null;
 }
 
 /**
@@ -39,7 +43,7 @@ type Json = Record<string, unknown>;
 const MIGRATIONS: Readonly<Record<number, (old: Json) => Json>> = {};
 
 export function newProgress(): Progress {
-  return { kroner: START_KRONER, vehicles: {}, memory: emptyMemory(), levels: {}, switches: {}, sound: true };
+  return { kroner: START_KRONER, vehicles: {}, memory: emptyMemory(), levels: {}, switches: {}, sound: true, language: null };
 }
 
 export type Reading =
@@ -135,6 +139,8 @@ function clean(data: Json): { progress: Progress; whole: boolean } {
     levels: record(data.levels, (_, entry) => (isCount(entry) && entry >= 1 ? entry : null)),
     switches: Object.fromEntries(Object.entries(record(data.switches, (_, entry) => (isBoolean(entry) ? entry : null))).filter(([id]) => isSkillId(id))),
     sound: field(data.sound, isBoolean, true),
+    // A language this version does not have is not damage.
+    language: isLanguage(data.language) ? data.language : null,
   };
   return { progress, whole };
 }

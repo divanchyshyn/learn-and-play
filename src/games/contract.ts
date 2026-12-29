@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import type { Text } from '../language';
 import type { Problem, SkillId, Solved } from '../maths';
 import type { Payment } from '../progress';
 
@@ -22,10 +23,10 @@ export interface GameProps {
 }
 
 export interface GameDefinition {
-  /** Norwegian, as on the sign outside. */
-  title: string;
-  /** One short Norwegian sentence that says what to do. It can be read aloud. */
-  goal: string;
+  /** As on the sign outside. */
+  title: Text;
+  /** One short sentence that says what to do. It can be read aloud. */
+  goal: Text;
   /** Lower comes first at the base. */
   order: number;
   /** The skills the game can practise. The player meets those that are open. */

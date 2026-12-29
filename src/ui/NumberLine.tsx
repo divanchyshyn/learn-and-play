@@ -1,4 +1,6 @@
 import type { KeyboardEvent, PointerEvent } from 'react';
+import { useWords } from '../language/useLanguage';
+import { WORDS } from './words';
 import styles from './NumberLine.module.css';
 
 interface Props {
@@ -29,7 +31,8 @@ export function marksBetween(min: number, max: number, step: number): number[] {
   return Array.from({ length: Math.max(0, Math.floor((max - first) / step) + 1) }, (_, i) => first + i * step);
 }
 
-export function NumberLine({ min, max, value = null, onChange, snap = 1, marks, labels, jumps = [], hideValue = false, label = 'Tallinje' }: Props) {
+export function NumberLine({ min, max, value = null, onChange, snap = 1, marks, labels, jumps = [], hideValue = false, label }: Props) {
+  const t = useWords(WORDS);
   const length = max - min;
   const at = (n: number): string => `${((n - min) / length) * 100}%`;
   const numbers = marksBetween(min, max, labels ?? stepFor(length, 10));
@@ -60,7 +63,7 @@ export function NumberLine({ min, max, value = null, onChange, snap = 1, marks, 
     'aria-valuemin': min,
     'aria-valuemax': max,
     'aria-valuenow': value ?? min,
-    'aria-valuetext': value === null ? 'Ikke valgt' : undefined,
+    'aria-valuetext': value === null ? t.notChosen : undefined,
     onKeyDown: press,
     onPointerDown: (event: PointerEvent<HTMLDivElement>) => {
       event.currentTarget.setPointerCapture?.(event.pointerId);
@@ -72,7 +75,7 @@ export function NumberLine({ min, max, value = null, onChange, snap = 1, marks, 
   };
 
   return (
-    <div className={`${styles.line} ${onChange ? styles.slider : ''}`} role="img" aria-label={label} {...slider}>
+    <div className={`${styles.line} ${onChange ? styles.slider : ''}`} role="img" aria-label={label ?? t.line} {...slider}>
       <div className={styles.track}>
         <div className={styles.rail} />
         {small.map((n) => <span key={n} className={styles.tick} style={{ left: at(n) }} />)}

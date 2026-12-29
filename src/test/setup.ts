@@ -1,8 +1,11 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
-import { afterEach } from 'vitest';
+import { afterEach, vi } from 'vitest';
 
 afterEach(cleanup);
+
+// A Norwegian device. The tests of English choose it themselves.
+vi.spyOn(window.navigator, 'language', 'get').mockReturnValue('nb-NO');
 
 // jsdom has no media queries.
 window.matchMedia ??= (query) => ({ matches: false, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList;

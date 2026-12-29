@@ -74,12 +74,12 @@ it('leaves the last vehicle where it is when everything is built', async () => {
   const last = vehicles.at(-1)!;
   progress.store.setState({ vehicles: { ...all, [last.slug]: { ...all[last.slug]!, launched: false } } });
   const { unmount } = render(<Workshop />);
-  await user.click(button(last.words.launch));
-  expect(screen.getByText(last.words.launched)).toBeVisible();
+  await user.click(button(last.words.launch.nb));
+  expect(screen.getByText(last.words.launched.nb)).toBeVisible();
   unmount();
   // From now on it is where they are painted.
   render(<Workshop />);
-  expect(screen.getByText(`${last.title}. Velg en farge.`)).toBeVisible();
+  expect(screen.getByText(`${last.title.nb}. Velg en farge.`)).toBeVisible();
   expect(screen.queryByRole('button', { name: /^Bygg/ })).toBeNull();
 });
 

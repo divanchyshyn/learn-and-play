@@ -3,13 +3,14 @@ import { useEffect, useMemo, useRef } from 'react';
 import type { RefObject } from 'react';
 import { DoubleSide, MathUtils, MeshStandardMaterial } from 'three';
 import type { Group, Mesh } from 'three';
+import { useWords } from '../../language/useLanguage';
 import { FitCamera, Glow, Hills, Model, Sign, Stage, Water } from '../../three';
 import type { Lamp } from '../../three';
 import { useReducedMotion } from '../../ui';
 import { fishOf, lengthOf } from './fish';
 import { BEAM, BOARD, boat, DISPLAY, distance, floor, FRONT, lineShape } from './models';
 import type { Order, Outcome } from './rules';
-import { scaleText, sign, sumOf } from './words';
+import { scaleText, sumOf, WORDS } from './words';
 import styles from './Play.module.css';
 
 /** The picture looks away from the evening sun, so that it shines on the boat and the fish. */
@@ -147,6 +148,7 @@ const RED = lamps('#ff8a5c');
 function Boat({ order, caught, outcome, moored }: { order: Order; caught: readonly number[]; outcome: Outcome | null; moored: Moored }) {
   const calm = useReducedMotion();
   const invalidate = useThree((state) => state.invalidate);
+  const { sign } = useWords(WORDS);
   const hull = useRef<Group>(null);
   const done = useRef(0);
   const right = outcome?.kind === 'right';
@@ -209,6 +211,7 @@ function World({ order, trip, caught, outcome, onFish }: Omit<Props, 'label'>) {
 export function Scene(props: Props) {
   const { label, ...rest } = props;
   const calm = useReducedMotion();
+  const { sign } = useWords(WORDS);
   const fallback = <p className={styles.plain}>{sign(rest.order)}<br />{sumOf(rest.order, rest.caught) || '–'}</p>;
   return (
     <Stage label={label} still={calm} shadowReach={8} fallback={fallback}>

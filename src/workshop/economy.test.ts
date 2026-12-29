@@ -112,7 +112,7 @@ describe('a player who only earns from solved problems', () => {
 });
 
 const topics: [string, readonly SkillId[]][] = [
-  ...(Object.keys(TOPICS) as TopicId[]).map((topic): [string, SkillId[]] => [TOPICS[topic], SKILLS.filter((skill) => skill.topic === topic).map(({ id }) => id)]),
+  ...(Object.keys(TOPICS) as TopicId[]).map((topic): [string, SkillId[]] => [TOPICS[topic].en, SKILLS.filter((skill) => skill.topic === topic).map(({ id }) => id)]),
   ['everything', SKILL_IDS],
 ];
 

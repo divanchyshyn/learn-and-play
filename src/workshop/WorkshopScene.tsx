@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { Box3, Euler, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import type { BufferAttribute, Group } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { useLanguage, useWords } from '../language/useLanguage';
 import { Crane, CRANE_AT, FitCamera, Harbour, launchPose, Model, moored, Shade, slipHeight, slipTilt, Stage, StillShadows } from '../three';
 import type { Point, Pose } from '../three';
 import { aimCrane } from '../three/harbour/Crane';
@@ -13,6 +14,7 @@ import type { Paint } from '../vehicles/paints';
 import type { VehicleEntry } from '../vehicles/registry';
 import { builtAt, buildRigging, riggingOf } from '../vehicles/rigging';
 import { InPose, useVehicle, VehicleBody } from '../vehicles/VehicleScene';
+import { WORDS } from './words';
 
 const LAUNCH_SECONDS = 15;
 
@@ -211,10 +213,13 @@ function Yard({ vehicle, mounted, paint, part, latest, step, berth, onMounted, o
 export default function WorkshopScene(props: Props) {
   const calm = useReducedMotion();
   const { vehicle, mounted, paint, part, step } = props;
-  const nameOf = useCallback((id: string) => vehicle.parts.find((entry) => entry.id === id)?.name ?? id, [vehicle]);
+  const language = useLanguage();
+  const t = useWords(WORDS);
+  const { title, words, parts } = vehicle;
+  const nameOf = (id: string): string => parts.find((entry) => entry.id === id)?.name[language] ?? id;
   const label = step === 'afloat'
-    ? `${vehicle.words.launched}${paint ? ` Fargen er ${paint.name.toLowerCase()}.` : ''}`
-    : `${vehicle.title} på slippen. ${mounted.length > 0 ? `Montert: ${mounted.map(nameOf).join(', ')}.` : vehicle.words.bare}${part ? ` I krana: ${nameOf(part)}.` : ''}`;
+    ? [words.launched[language], ...(paint ? [t.colour(paint.name[language])] : [])].join(' ')
+    : [t.onSlip(title[language]), mounted.length > 0 ? t.mounted(mounted.map(nameOf)) : words.bare[language], ...(part ? [t.inCrane(nameOf(part))] : [])].join(' ');
   return (
     <Stage label={label} shadowReach={26} still={calm} onReady={props.onReady}>
       <Harbour />

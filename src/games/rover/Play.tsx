@@ -1,25 +1,27 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import type { GameProps } from '../contract';
+import { useWords } from '../../language/useLanguage';
 import { createRng } from '../../maths';
 import { hasWebGL } from '../../three';
 import { Button, noise, play, PlayArea, ReadAloud, tone, useReducedMotion } from '../../ui';
 import { drive, extend, neighbours, yardsFor, YARDS_PER_LEVEL } from './rules';
 import { Scene } from './Scene';
-import { countAlong, result, sumOf, task, tileName } from './words';
+import { countAlong, sumOf, WORDS } from './words';
 import styles from './Play.module.css';
 
 /** Time on each tile. */
 const STEP_MS = 520;
 
 const ARROWS = [
-  { key: 'ArrowUp', sign: '↑', name: 'Opp', x: 0, y: -1 },
-  { key: 'ArrowLeft', sign: '←', name: 'Venstre', x: -1, y: 0 },
-  { key: 'ArrowDown', sign: '↓', name: 'Ned', x: 0, y: 1 },
-  { key: 'ArrowRight', sign: '→', name: 'Høyre', x: 1, y: 0 },
+  { key: 'ArrowUp', sign: '↑', name: 'up', x: 0, y: -1 },
+  { key: 'ArrowLeft', sign: '←', name: 'left', x: -1, y: 0 },
+  { key: 'ArrowDown', sign: '↓', name: 'down', x: 0, y: 1 },
+  { key: 'ArrowRight', sign: '→', name: 'right', x: 1, y: 0 },
 ] as const;
 
 /** Plan a way across the yard, so that the battery is exactly right at the station. */
 export default function Play({ level, chooseProblems, solveTask, finishLevel, newSeed }: GameProps) {
+  const t = useWords(WORDS);
   const calm = useReducedMotion() || !hasWebGL();
   const deal = (at: number) => yardsFor(chooseProblems, at, createRng(newSeed()));
   const [yards, setYards] = useState(() => deal(level));
@@ -111,20 +113,20 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     return () => document.removeEventListener('keydown', listen);
   }, []);
 
-  const question = task(yard);
-  const says = done ? result(trip) : question;
+  const question = t.task(yard);
+  const says = done ? t.result(trip) : question;
   const both = done && !solved;
   const arrow = ({ sign, name, x, y }: (typeof ARROWS)[number]) => {
     const tile = beside(x, y);
     return (
-      <Button key={name} aria-label={tile === null ? name : `${name}: ${tileName(yard, tile)}`} disabled={driving || tile === null} onClick={() => plan(tile!)}>
+      <Button key={name} aria-label={tile === null ? t[name] : `${t[name]}: ${t.tileName(yard, tile)}`} disabled={driving || tile === null} onClick={() => plan(tile!)}>
         <span className={styles.arrow}>{sign}</span>
       </Button>
     );
   };
 
   return (
-    <PlayArea foot={`Nivå ${level}, tur ${at + 1} av ${YARDS_PER_LEVEL}`} scene={<Scene yard={yard} path={path} step={step ?? 0} charge={trip.charges[step ?? 0]!} solved={solved} onTile={plan} label={`En rover på kaia. ${question}`} />}>
+    <PlayArea foot={t.level(level, at + 1, YARDS_PER_LEVEL)} scene={<Scene yard={yard} path={path} step={step ?? 0} charge={trip.charges[step ?? 0]!} solved={solved} onTile={plan} label={t.scene(question)} />}>
       <div className={styles.line}>
         <p>
           <span role="status">{says}</span>
@@ -132,12 +134,12 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
         </p>
         <ReadAloud text={both ? `${says} ${question}` : says} />
       </div>
-      <output className={styles.sum} aria-label="Turen">{sumOf(yard, path)}{solved && ` = ${yard.goal}`}</output>
-      {hint && !solved && <p className={styles.count}>{countAlong(yard, path)}</p>}
+      <output className={styles.sum} aria-label={t.trip}>{sumOf(yard, path)}{solved && ` = ${yard.goal}`}</output>
+      {hint && !solved && <p className={styles.count}>{countAlong(yard, path, t.show)}</p>}
       {solved ? (
-        <Button look="primary" onClick={next} autoFocus>Neste</Button>
+        <Button look="primary" onClick={next} autoFocus>{t.next}</Button>
       ) : (
-        <div className={styles.pad} role="group" aria-label="Planlegg turen">
+        <div className={styles.pad} role="group" aria-label={t.plan}>
           <Button
             disabled={hint}
             onClick={() => {
@@ -145,10 +147,10 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
               setHelped(true);
             }}
           >
-            Hjelp
+            {t.help}
           </Button>
           {arrow(ARROWS[0])}
-          <Button look="primary" disabled={!ready || driving || done} onClick={go}>Kjør</Button>
+          <Button look="primary" disabled={!ready || driving || done} onClick={go}>{t.go}</Button>
           {ARROWS.slice(1).map(arrow)}
         </div>
       )}

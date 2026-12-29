@@ -1,17 +1,19 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import type { GameProps } from '../contract';
+import { useWords } from '../../language/useLanguage';
 import { createRng } from '../../maths';
 import { Button, MathsHint, noise, play, PlayArea, ReadAloud, tone } from '../../ui';
 import { check, helpWith, vaultsFor, VAULTS_PER_LEVEL } from './rules';
 import type { Vault } from './rules';
 import { Scene } from './Scene';
-import { clueSpoken, clueText, LETTERS, result, TASK } from './words';
+import { LETTERS, WORDS } from './words';
 import styles from './Play.module.css';
 
 const closed = (vault: Vault): number[] => vault.code.map(() => 0);
 
 /** Find the one code that all the clues are true for. */
 export default function Play({ level, chooseProblems, solveTask, finishLevel, newSeed }: GameProps) {
+  const t = useWords(WORDS);
   const deal = (at: number) => vaultsFor(chooseProblems, at, createRng(newSeed()));
   const [vaults, setVaults] = useState(() => deal(level));
   const [at, setAt] = useState(0);
@@ -86,41 +88,41 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
 
   // One clue at a time: the first with a sum that did not light.
   const helped = hint && !open ? vault.clues.findIndex((clue, i) => !knows[i] && helpWith(clue, code)) : -1;
-  const says = met ? result(met, vault, code) : TASK;
+  const says = met ? t.result(met, vault, code) : t.task;
   return (
     <PlayArea
-      foot={`Nivå ${level}, dør ${at + 1} av ${VAULTS_PER_LEVEL}`}
-      scene={<Scene code={code} met={met} lamps={vault.clues.length} open={open} onTurn={(place) => turn(place, code[place]! + 1)} label={`En ståldør med kodelås. Hjulene viser ${code.join(', ')}.`} />}
+      foot={t.level(level, at + 1, VAULTS_PER_LEVEL)}
+      scene={<Scene code={code} met={met} lamps={vault.clues.length} open={open} onTurn={(place) => turn(place, code[place]! + 1)} label={t.scene(code)} />}
     >
       <div className={styles.line}>
         <p role="status">{says}</p>
-        <ReadAloud text={open ? says : `${says} ${vault.clues.map(clueSpoken).join(' ')}`} />
+        <ReadAloud text={open ? says : `${says} ${vault.clues.map(t.clueSpoken).join(' ')}`} />
       </div>
-      <ul className={styles.clues} aria-label="Ledetråder">
+      <ul className={styles.clues} aria-label={t.clues}>
         {vault.clues.map((clue, i) => (
           <li key={i} className={styles.clue} data-helped={i === helped}>
-            <span className={styles.lamp} data-lit={met?.[i] ?? false} role="img" aria-label={met ? (met[i] ? 'Lyser' : 'Lyser ikke') : 'Ikke prøvd'} />
-            {clueText(clue)}
+            <span className={styles.lamp} data-lit={met?.[i] ?? false} role="img" aria-label={met ? (met[i] ? t.lit : t.dark) : t.untried} />
+            {t.clue(clue)}
           </li>
         ))}
       </ul>
       {helped >= 0 && <MathsHint problem={helpWith(vault.clues[helped]!, code)!} />}
       {open ? (
-        <Button look="primary" onClick={next} autoFocus>Neste</Button>
+        <Button look="primary" onClick={next} autoFocus>{t.next}</Button>
       ) : (
         <div className={styles.lock}>
           <div className={styles.dials}>
             {code.map((digit, i) => (
-              <div key={i} className={styles.dial} role="group" aria-label={`Hjul ${LETTERS[i]}`} data-next={i === dial}>
-                <Button aria-label="Opp" onClick={() => turn(i, digit + 1)}>▲</Button>
+              <div key={i} className={styles.dial} role="group" aria-label={t.dial(LETTERS[i]!)} data-next={i === dial}>
+                <Button aria-label={t.up} onClick={() => turn(i, digit + 1)}>▲</Button>
                 <span className={styles.shown}><small>{LETTERS[i]}</small><output>{digit}</output></span>
-                <Button aria-label="Ned" onClick={() => turn(i, digit - 1)}>▼</Button>
+                <Button aria-label={t.down} onClick={() => turn(i, digit - 1)}>▼</Button>
               </div>
             ))}
           </div>
           <div className={styles.actions}>
-            <Button disabled={hint || !vault.clues.some((clue) => helpWith(clue, code))} onClick={() => setHint(true)}>Hjelp</Button>
-            <Button look="primary" disabled={met !== null} onClick={attempt}>Åpne</Button>
+            <Button disabled={hint || !vault.clues.some((clue) => helpWith(clue, code))} onClick={() => setHint(true)}>{t.help}</Button>
+            <Button look="primary" disabled={met !== null} onClick={attempt}>{t.open}</Button>
           </div>
         </div>
       )}
