@@ -1,8 +1,8 @@
 import type { BufferGeometry } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { container, finish, paint, placed, QUAY, Solid } from '../three';
+import { container, finish, fishingBoat, paint, placed, QUAY, Solid } from '../three';
 import type { Point } from '../three';
-import { bar, beam, box, cable, lattice, panel, pipe, rod, skin, turned } from '../three/shapes';
+import { bar, beam, box, cable, lattice, pipe, rod, skin, turned } from '../three/shapes';
 
 /** One place in the harbour: what stands there, where its sign is, and what can be pressed. */
 export interface Place {
@@ -106,33 +106,6 @@ function vault(): BufferGeometry {
   return solid.build();
 }
 
-/** An open fishing boat with a small wheelhouse. It lies in the water: `at` is on the surface, and the bow points at +z. */
-function fishing(): BufferGeometry {
-  const solid = new Solid();
-  const half = (u: number): number => 1.15 * Math.min(1, Math.sqrt(Math.max(0, 1 - ((u - 0.35) / 0.66) ** 3)) || 0) * (u < 0.35 ? 0.86 + u * 0.4 : 1);
-  const rim = (u: number): number => 0.85 + 0.6 * Math.max(0, u - 0.3) ** 2;
-  const side = (sign: number) => skin((u, v, out) => {
-    const across = half(u) * v ** 0.45;
-    const y = -0.5 + (rim(u) + 0.5) * v;
-    out.set(across * (sign > 0 ? 1 : -1), y, -3 + u * 6);
-  }, 24, 10);
-  const flip = (geometry: BufferGeometry): BufferGeometry => {
-    geometry.setIndex([...geometry.index!.array].reverse());
-    geometry.computeVertexNormals();
-    return geometry;
-  };
-  solid.add(flip(side(1)), white).add(side(-1), white).add(side(1), white).add(flip(side(-1)), white);
-  solid.add(panel([[-1, 0.25, 2], [-1.05, 0.25, -2.95], [1.05, 0.25, -2.95], [1, 0.25, 2]].reverse() as unknown as [Point, Point, Point, Point], 0.04), finish.timber);
-  solid.add(panel([[-0.95, -0.4, -2.98], [-0.95, 0.85, -2.98], [0.95, 0.85, -2.98], [0.95, -0.4, -2.98]], 0.05), white);
-  for (const s of [-1, 1]) solid.add(cable(Array.from({ length: 10 }, (_, i): Point => [half(i / 9) * s, rim(i / 9) + 0.02, -3 + (i / 9) * 6]), 0.06, 30, 6), finish.painted('#2f5f7c', 0.5));
-  solid.add(box(1.25, 1.5, 1.3, 0.06).translate(0, 1.1, 0.6), white).add(box(1.45, 0.08, 1.6, 0.03).translate(0, 1.9, 0.6), red);
-  solid.add(box(1.28, 0.45, 1.33, 0.03).translate(0, 1.45, 0.6), finish.glass);
-  solid.add(rod([0, 1.9, 0.3], [0, 3.5, 0.2], 0.04), white).add(rod([0, 3.2, 0.2], [0, 1.9, -2.6], 0.02, 5), steel);
-  solid.add(turned([[-0.3, 0.32], [0.3, 0.32]], 16).rotateZ(Math.PI / 2).translate(0, 0.75, -1.3), finish.rope);
-  for (const x of [-0.6, 0.5]) solid.add(box(0.6, 0.35, 0.45, 0.03).translate(x, 0.45, -2.4), finish.painted('#b4551f', 0.4));
-  return solid.build();
-}
-
 /** A yard-sized board of squares on the ground, with a steel ladder and a hose laid across it. */
 function snakesAndLadders(): BufferGeometry {
   const solid = new Solid();
@@ -161,7 +134,7 @@ const PLACES: Record<string, Place> = {
   bridge: { at: [-9, QUAY, 9.5], make: bridge, sign: [1.7, 0, 3.6], press: { size: [23, 5, 6], middle: [-11, 1, 0] } },
   rover: { at: [0.5, QUAY, 17], make: rover, sign: [1.2, 0, 4], press: { size: [6.4, 3, 6.4], middle: [0, 1.4, 0] } },
   vault: { at: [15, QUAY, 5.5], make: () => vault().rotateY(-0.5), sign: [-3.8, 0, 2], press: { size: [5.4, 4.6, 5.4], middle: [0, 2.2, 0] } },
-  fishing: { at: [-12.4, 0, -6], make: () => fishing().scale(1.35, 1.35, 1.35), sign: [4.6, QUAY, 2.4], press: { size: [4, 5, 9], middle: [0, 2, 0] } },
+  fishing: { at: [-12.4, 0, -6], make: () => fishingBoat().rotateY(-Math.PI / 2).scale(1.3, 1.3, 1.3), sign: [4.6, QUAY, 2.4], press: { size: [4, 5, 9], middle: [0, 2, 0] } },
   'snakes-and-ladders': { at: [10.5, QUAY, 17], make: snakesAndLadders, sign: [0, 0, 4.8], press: { size: [7.4, 1.4, 7.4], middle: [0, 0.6, 0] } },
 };
 

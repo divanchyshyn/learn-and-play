@@ -8,7 +8,7 @@ import type { Point } from '../../three';
  * the fish: the nose is at x = 0.5, the end of the tail at -0.5, y points up and
  * z to its right.
  */
-interface Species {
+export interface Species {
   /** Along the fish: where, half the width, and how far it reaches up and down. */
   body: readonly (readonly [at: number, half: number, up: number, down: number])[];
   /** The skin. `high` runs from -1 under the belly to 1 along the back. */
@@ -18,7 +18,7 @@ interface Species {
 }
 
 /** The front and the back edge, from the root to the tip. */
-interface Fin {
+export interface Fin {
   lead: readonly [Point, Point, Point];
   trail: readonly [Point, Point, Point];
   colour: string;
@@ -33,8 +33,8 @@ const colourOf = (colour: string | Color): Color => {
   known.set(colour, found);
   return found;
 };
-const mix = (a: string | Color, b: string | Color, share: number): Color => colourOf(a).clone().lerp(colourOf(b), Math.min(1, Math.max(0, share)));
-const step = (from: number, to: number, value: number): number => {
+export const mix = (a: string | Color, b: string | Color, share: number): Color => colourOf(a).clone().lerp(colourOf(b), Math.min(1, Math.max(0, share)));
+export const step = (from: number, to: number, value: number): number => {
   const t = Math.min(1, Math.max(0, (value - from) / (to - from)));
   return t * t * (3 - 2 * t);
 };
@@ -43,7 +43,7 @@ const chance = (x: number, y: number): number => {
   return s - Math.floor(s);
 };
 /** Soft blotches, 0 to 1, about one for every unit. */
-function blotches(x: number, y: number): number {
+export function blotches(x: number, y: number): number {
   const [i, j] = [Math.floor(x), Math.floor(y)];
   const [s, t] = [step(0, 1, x - i), step(0, 1, y - j)];
   const row = (k: number): number => chance(i, k) * (1 - s) + chance(i + 1, k) * s;
@@ -55,7 +55,7 @@ const gill = (x: number, high: number, at: number): number =>
   (1 - step(0.004, 0.012, Math.abs(x - at - 0.05 * (high + 0.1) ** 2))) * (1 - step(0.45, 0.62, Math.abs(high + 0.1)));
 
 /** An upright fin in the middle: where it starts and ends, how high the back is there, and its tip. */
-const sail = (at: readonly [number, number], root: readonly [number, number], [x, y]: readonly [number, number], colour: string): Fin => ({
+export const sail = (at: readonly [number, number], root: readonly [number, number], [x, y]: readonly [number, number], colour: string): Fin => ({
   lead: [[at[0], root[0], 0], [at[0] + (x - at[0]) * 0.42, root[0] + (y - root[0]) * 0.62, 0], [x, y, 0]],
   trail: [[at[1], root[1], 0], [at[1] + (x - at[1]) * 0.55, root[1] + (y - root[1]) * 0.42, 0], [x, y, 0]],
   colour,
@@ -66,7 +66,7 @@ const tail = (root: number, notch: number, [x, y]: readonly [number, number], st
   trail: [[notch, 0, 0], [notch + (x - notch) * 0.35, side * y * 0.5, 0], [x, side * y, 0]],
   colour,
 }));
-const breast = (x: number, y: number, z: number, long: number, colour: string): Fin => ({
+export const breast = (x: number, y: number, z: number, long: number, colour: string): Fin => ({
   lead: [[x, y, z], [x - long * 0.45, y - long * 0.05, z + long * 0.38], [x - long, y - long * 0.3, z + long * 0.5]],
   trail: [[x - 0.012, y - long * 0.32, z], [x - long * 0.5, y - long * 0.4, z + long * 0.3], [x - long, y - long * 0.3, z + long * 0.5]],
   pair: true,
@@ -191,11 +191,10 @@ const curve = ([a, b, c]: Fin['lead'], t: number, axis: 0 | 1 | 2): number => {
   return a[axis] * (1 - t) ** 2 + middle * 2 * t * (1 - t) + c[axis] * t * t;
 };
 
-const RINGS = 72;
-const AROUND = 28;
-
-/** One fish, one metre long, with its colours in the corners. */
-function build({ body, paint, fins, eye }: Species): BufferGeometry {
+/** One animal, one metre long, with its colours in the corners. Few rings make a small one that is far away. */
+export function build({ body, paint, fins, eye }: Species, rings = 56, around = 22): BufferGeometry {
+  const far = rings < 20;
+  const [along, across] = far ? [3, 2] : [7, 5];
   const [first, last] = [body[0]![0], body.at(-1)![0]];
   const trunk = skin((u, v, out) => {
     const x = first + (last - first) * u;
@@ -203,23 +202,23 @@ function build({ body, paint, fins, eye }: Species): BufferGeometry {
     const [up, down] = [between(body, x, 2), between(body, x, 3)];
     // From the belly and round, so that the seam is under it.
     out.set(x, (up - down) / 2 - (Math.cos(angle) * (up + down)) / 2, Math.sin(angle) * between(body, x, 1));
-  }, RINGS, AROUND);
-  coloured(trunk, (i) => paint(first + (last - first) * (Math.floor(i / (AROUND + 1)) / RINGS), -Math.cos(((i % (AROUND + 1)) / AROUND) * Math.PI * 2)));
+  }, rings, around);
+  coloured(trunk, (i) => paint(first + (last - first) * (Math.floor(i / (around + 1)) / rings), -Math.cos(((i % (around + 1)) / around) * Math.PI * 2)));
   const pieces = [trunk];
   for (const { lead, trail, colour, pair } of fins) {
     for (const side of pair ? [1, -1] : [1]) {
       const fin = skin((u, v, out) => {
         const at = (axis: 0 | 1 | 2): number => curve(trail, u, axis) * (1 - v) + curve(lead, u, axis) * v;
         out.set(at(0), at(1), at(2) * side);
-      }, 7, 5);
+      }, along, across);
       // Lighter towards the edge, where it is thin, and with rays.
-      pieces.push(coloured(fin, (i) => mix(colour, '#d8d2bd', (Math.floor(i / 6) / 7) * 0.25 + (i % 2) * 0.08)));
+      pieces.push(coloured(fin, (i) => mix(colour, '#d8d2bd', (Math.floor(i / (across + 1)) / along) * 0.25 + (i % 2) * 0.08)));
     }
   }
   const ball = (radius: number, [x, y, z]: Point, colour: string): BufferGeometry => coloured(skin((u, v, out) => {
     const [polar, angle] = [u * Math.PI, v * Math.PI * 2];
     out.set(x - Math.cos(polar) * radius, y - Math.cos(angle) * Math.sin(polar) * radius, z + Math.sin(angle) * Math.sin(polar) * radius);
-  }, 8, 10), () => colourOf(colour));
+  }, far ? 3 : 8, far ? 5 : 10), () => colourOf(colour));
   for (const side of [1, -1]) {
     const [x, y, z] = eye.at;
     pieces.push(ball(eye.radius, [x, y, z * side], eye.ring), ball(eye.radius * 0.78, [x + eye.radius * 0.06, y, (z + eye.radius * 0.36) * side], '#050506'));
@@ -239,5 +238,5 @@ export function fishOf(weight: number, place: number): BufferGeometry {
   return made;
 }
 
-/** Metres. Eight times the weight is twice the length. Where all are small they are drawn a third larger, as water does. */
-export const lengthOf = (weight: number, heaviest: number): number => (heaviest <= 25 ? 0.6 : 0.43) * Math.cbrt(weight);
+/** Metres. Eight times the weight is twice the length. The heaviest one is as long as there is room for. */
+export const lengthOf = (weight: number, heaviest: number): number => Math.min(0.72, 1.75 / Math.cbrt(heaviest)) * Math.cbrt(weight);

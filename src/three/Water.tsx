@@ -107,7 +107,11 @@ export function Water({ size = 1600, sharpness = 512 }: { size?: number; sharpne
     const mirror = made.onBeforeRender;
     let frame = 0;
     made.onBeforeRender = (...args) => {
-      if (frame % every.current === 0 || frame < 3) mirror.apply(made, args);
+      if (frame % every.current === 0 || frame < 3) {
+        // It copies the camera with its layers. What a game puts in another layer, such as the bottom of the sea, is not mirrored.
+        made.getReflectionCamera(args[2]).layers.set(0);
+        mirror.apply(made, args);
+      }
       frame += 1;
     };
     return made;
