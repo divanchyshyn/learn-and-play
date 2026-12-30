@@ -170,15 +170,3 @@ export function crawler(colour: string): BufferGeometry {
   for (const x of [-0.08, 0.08]) solid.add(turned([[0, 0.028], [0.03, 0.028], [0.035, 0]], 10).rotateX(-Math.PI / 2 + 0.3).translate(x, 0.225, 0.17), finish.bronze);
   return solid.build();
 }
-
-/** The way as it was counted: a chalk line with a dot for each jump. */
-export function trail(points: readonly Point[]): BufferGeometry {
-  const solid = new Solid();
-  const chalk = finish.painted('#ff7a1a', 0);
-  points.forEach((point, i) => {
-    const last = i === points.length - 1;
-    solid.add(turned([[-0.02, 0], [-0.02, last ? 0.2 : 0.1], [0.02, last ? 0.2 : 0.1], [0.02, 0]], 20).rotateX(Math.PI / 2).translate(...point), last ? finish.painted('#1d8a55', 0) : chalk);
-    if (i > 0) solid.add(beam(points[i - 1]!, point, 0.055, 0.02), chalk);
-  });
-  return solid.build();
-}

@@ -39,7 +39,6 @@ const nb = {
   lever: (by: number): string => `${by < 0 ? 'Minus' : 'Pluss'} ${Math.abs(by)}`,
   winch: 'Vinsj',
   winchAt: 'Vinsjen',
-  help: 'Hjelp',
   fire: 'Skyt',
   next: 'Neste',
 };
@@ -78,7 +77,6 @@ const en: typeof nb = {
   lever: (by) => `${by < 0 ? 'Minus' : 'Plus'} ${Math.abs(by)}`,
   winch: 'Winch',
   winchAt: 'The winch',
-  help: 'Help',
   fire: 'Fire',
   next: 'Next',
 };

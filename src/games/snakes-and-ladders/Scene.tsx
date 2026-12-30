@@ -6,7 +6,7 @@ import type { Group, MeshBasicMaterial } from 'three';
 import { FitCamera, Hills, Model, Quay, Stage, StillShadows, Water } from '../../three';
 import type { Point } from '../../three';
 import { useReducedMotion } from '../../ui';
-import { boardPicture, boardTop, crawler, FOOT, links, middleOf, QUAY_TOP, ship, tall, trail } from './models';
+import { boardPicture, boardTop, crawler, FOOT, links, middleOf, QUAY_TOP, ship, tall } from './models';
 import { placeAt, seconds } from './motion';
 import { WIDE } from './rules';
 import type { Board, Link, Way } from './rules';
@@ -31,8 +31,6 @@ interface Props {
   who: Player;
   /** The move that is being made, if any. */
   move: Move | null;
-  /** The way as it was counted, shown after a miss. */
-  shown: Way | null;
   /** A square that is pressed once and not yet chosen. */
   marked: number | null;
   /** `small` when the squares are smaller than a finger, so that it is easy to hit the wrong one. */
@@ -97,7 +95,7 @@ function Crawler({ board, square, player, active, move }: { board: Board; square
   );
 }
 
-function World({ board, at, who, move, shown, marked, onSquare }: Omit<Props, 'label'>) {
+function World({ board, at, who, move, marked, onSquare }: Omit<Props, 'label'>) {
   const { size } = board;
   const makeShip = useCallback(() => ship(size), [size]);
   const makeLinks = useCallback(() => links(size, board.links), [size, board]);
@@ -106,10 +104,6 @@ function World({ board, at, who, move, shown, marked, onSquare }: Omit<Props, 'l
     squares.dispose();
     numbers.dispose();
   }, [squares, numbers]);
-  const makeTrail = useCallback(() => trail((shown?.stops ?? []).map((square): Point => {
-    const [x, y] = middleOf(size, square);
-    return [x, y - (size === 20 ? 0.25 : 0.1), 0.42];
-  })), [shown, size]);
   const high = boardTop(size) - FOOT;
   const middle = FOOT + high / 2;
 
@@ -148,7 +142,6 @@ function World({ board, at, who, move, shown, marked, onSquare }: Omit<Props, 'l
             <meshBasicMaterial map={ring()} transparent color="#0f4d63" depthWrite={false} />
           </mesh>
         )}
-        {shown && <Model make={makeTrail} castShadow={false} />}
         {([0, 1] as const).map((player) => (
           <Crawler key={player} board={board} square={at[player]} player={player} active={who === player && !move} move={move} />
         ))}
@@ -158,7 +151,7 @@ function World({ board, at, who, move, shown, marked, onSquare }: Omit<Props, 'l
 }
 
 /** The board as text, for devices without 3D. */
-function Map({ board, at, shown }: Pick<Props, 'board' | 'at' | 'shown'>) {
+function Map({ board, at }: Pick<Props, 'board' | 'at'>) {
   const rows = Array.from({ length: board.size / WIDE }, (_, i) => board.size / WIDE - 1 - i);
   return (
     <div className={styles.map}>
@@ -166,7 +159,7 @@ function Map({ board, at, shown }: Pick<Props, 'board' | 'at' | 'shown'>) {
         const square = row * WIDE + column + 1;
         const link = board.links.find(({ from }) => from === square);
         return (
-          <span key={square} data-shown={shown?.stops.includes(square)} data-yellow={at[0] === square} data-blue={at[1] === square}>
+          <span key={square} data-yellow={at[0] === square} data-blue={at[1] === square}>
             {square}{link && <small>{link.to > square ? '↑' : '↓'}{link.to}</small>}
           </span>
         );

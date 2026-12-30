@@ -6,7 +6,7 @@ import { hasWebGL } from '../../three';
 import { Button, noise, play, PlayArea, ReadAloud, tone, useReducedMotion } from '../../ui';
 import { drive, extend, neighbours, yardsFor, YARDS_PER_LEVEL } from './rules';
 import { Scene } from './Scene';
-import { countAlong, sumOf, WORDS } from './words';
+import { sumOf, WORDS } from './words';
 import styles from './Play.module.css';
 
 /** Time on each tile. */
@@ -30,8 +30,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
   const [path, setPath] = useState<readonly number[]>([yard.start]);
   /** Null while planning, otherwise where on the path the rover is. */
   const [step, setStep] = useState<number | null>(null);
-  const [helped, setHelped] = useState(false);
-  const [hint, setHint] = useState(false);
+  const [missed, setMissed] = useState(false);
 
   const trip = drive(yard, path);
   const last = trip.charges.length - 1;
@@ -51,12 +50,12 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     noise({ frequency: 260, duration: 0.3, volume: 0.1, sharpness: 2 });
     if (now < last) return;
     if (trip.off !== 0) {
-      setHelped(true);
+      setMissed(true);
       play('missed');
       return;
     }
     play('solved');
-    solveTask(trip.problems.map((problem) => ({ problem, firstTry: !helped })));
+    solveTask(trip.problems.map((problem) => ({ problem, firstTry: !missed })));
   });
   useEffect(() => {
     if (!driving) return;
@@ -93,8 +92,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     }
     setPath([following.start]);
     setStep(null);
-    setHelped(false);
-    setHint(false);
+    setMissed(false);
   };
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
@@ -135,20 +133,10 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
         <ReadAloud text={both ? `${says} ${question}` : says} />
       </div>
       <output className={styles.sum} aria-label={t.trip}>{sumOf(yard, path)}{solved && ` = ${yard.goal}`}</output>
-      {hint && !solved && <p className={styles.count}>{countAlong(yard, path, t.show)}</p>}
       {solved ? (
         <Button look="primary" onClick={next} autoFocus>{t.next}</Button>
       ) : (
         <div className={styles.pad} role="group" aria-label={t.plan}>
-          <Button
-            disabled={hint}
-            onClick={() => {
-              setHint(true);
-              setHelped(true);
-            }}
-          >
-            {t.help}
-          </Button>
           {arrow(ARROWS[0])}
           <Button look="primary" disabled={!ready || driving || done} onClick={go}>{t.go}</Button>
           {ARROWS.slice(1).map(arrow)}

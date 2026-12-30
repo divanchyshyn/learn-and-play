@@ -94,7 +94,7 @@ it('Snakes and ladders', async () => {
   await userEvent.click(screen.getAllByRole('button', { name: `Plus ${die}` })[0]!);
   await userEvent.keyboard(String(die + 3));
   await press('Done');
-  expect(screen.getByText(`${die + 3} is 2 too much. Follow the trail.`)).toBeVisible();
+  expect(screen.getByText(`${die + 3} is 2 too much.`)).toBeVisible();
   await userEvent.keyboard(String(die + 1));
   await press('Done');
   expect(await screen.findByText(new RegExp(`^Yellow: 1 \\+ ${die} = ${die + 1}\\.`))).toBeVisible();

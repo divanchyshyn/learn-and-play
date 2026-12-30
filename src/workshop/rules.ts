@@ -35,7 +35,7 @@ export interface Bill extends Offer {
   way: 'exact' | 'rest' | 'change';
   given: number;
   target: number;
-  /** The sums in it, for the memory and the hints. */
+  /** The sums in it, for the memory. */
   problems: readonly Problem[];
 }
 

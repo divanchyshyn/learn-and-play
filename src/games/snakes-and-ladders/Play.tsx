@@ -34,8 +34,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
   const [use, setUse] = useState<Use>(NOTHING);
   const [move, setMove] = useState<Move | null>(null);
   const [wrong, setWrong] = useState<number | null>(null);
-  const [helped, setHelped] = useState(false);
-  const [shows, setShows] = useState(false);
+  const [missed, setMissed] = useState(false);
   const [typed, setTyped] = useState<number | null>(null);
   /** It was marked on the board, where one more press chooses it. */
   const [pressed, setPressed] = useState(false);
@@ -53,8 +52,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
   const clear = () => {
     setUse(NOTHING);
     setWrong(null);
-    setHelped(false);
-    setShows(false);
+    setMissed(false);
     setTyped(null);
     setPressed(false);
   };
@@ -75,7 +73,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     setAt(move.who === 0 ? [end, at[1]] : [at[0], end]);
     setMove(null);
     // The memory and the money belong to the player of this device, who is yellow.
-    if (move.who === 0) solveTask(problemsIn(move.way).map((problem) => ({ problem, firstTry: !helped })));
+    if (move.who === 0) solveTask(problemsIn(move.way).map((problem) => ({ problem, firstTry: !missed })));
     clear();
     if (end === board.size) play('solved');
     else {
@@ -110,13 +108,11 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     if (square === way.stops.at(-1)) {
       play('clank');
       setWrong(null);
-      setShows(false);
       go(way);
     } else {
       play('missed');
       setWrong(square);
-      setHelped(true);
-      setShows(true);
+      setMissed(true);
     }
   };
 
@@ -137,7 +133,6 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     play('click');
     setUse(next);
     setWrong(null);
-    setShows(false);
     setTyped(null);
     setPressed(false);
   };
@@ -201,7 +196,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
   };
 
   return (
-    <PlayArea foot={t.level(level, two ? who : null)} scene={<Scene board={board} at={at} who={who} move={move} shown={shows ? way : null} marked={pressed ? typed : null} onSquare={touch} label={t.scene(board.size, at)} />}>
+    <PlayArea foot={t.level(level, two ? who : null)} scene={<Scene board={board} at={at} who={who} move={move} marked={pressed ? typed : null} onSquare={touch} label={t.scene(board.size, at)} />}>
       <div className={styles.line}>
         <p>
           {last && <span className={styles.last}>{last}</span>}{last && question && <br />}
@@ -233,14 +228,6 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
           </div>
           <output className={styles.sum} aria-label={t.sum}>{way ? `${way.text} = ${move ? move.way.stops.at(-1) : typed ?? '?'}` : from}</output>
           {flat && !machine && <Keypad value={typed} onChange={setTyped} onSubmit={press} maxDigits={3} showValue={false} disabled={!way} />}
-          <div className={styles.actions}>
-            <Button disabled={!mine || !way || shows} onClick={() => {
-              setShows(true);
-              setHelped(true);
-            }}>
-              {t.help}
-            </Button>
-          </div>
         </>
       )}
     </PlayArea>

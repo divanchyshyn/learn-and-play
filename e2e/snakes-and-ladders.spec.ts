@@ -18,7 +18,7 @@ test('misses a square, finds the right one, and gets the turn back from the comp
     await page.getByRole('button', { name: 'Klar' }).click();
   };
   await press(from + add + 1);
-  await expect(page.getByText(`${from + add + 1} er 1 for mye. Følg sporet.`)).toBeVisible();
+  await expect(page.getByText(`${from + add + 1} er 1 for mye.`)).toBeVisible();
   await expectGoodLayout(page);
   await press(from + add);
   await expect(page.getByText(/^Blå: 1 /)).toBeVisible();

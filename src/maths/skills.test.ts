@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculate, createRng, hintFor, isRight, makeProblem, miss, problemOf, problemSpeech, problemText, SKILL_IDS, SKILLS, skillOf } from '.';
+import { calculate, createRng, isRight, makeProblem, miss, problemOf, problemSpeech, problemText, SKILL_IDS, SKILLS, skillOf } from '.';
 import type { Operation, Place, Problem, SkillId } from '.';
 
 const SEEDS = 1000;
@@ -135,23 +135,6 @@ describe('writing and saying a problem', () => {
     expect(problemSpeech(problemOf('times', 7, 8), 'nb')).toBe('Hva er sju ganger åtte?');
     expect(problemSpeech(problemOf('plus', 6, 9, 'b'), 'nb')).toBe('Seks pluss hva er femten?');
     expect(problemSpeech(makeProblem('halves', createRng(1), 'half:14'), 'nb')).toBe('Hva er halvparten av fjorten?');
-  });
-});
-
-describe('hints', () => {
-  it('fits every problem inside its picture', () => {
-    for (const { id } of SKILLS) {
-      for (let seed = 0; seed < 100; seed += 1) {
-        const hint = hintFor(makeProblem(id, createRng(seed)));
-        if (hint.kind === 'line') {
-          expect(hint.min).toBeLessThan(hint.max);
-          expect(Math.min(hint.from, hint.to)).toBeGreaterThanOrEqual(hint.min);
-          expect(Math.max(hint.from, hint.to)).toBeLessThanOrEqual(hint.max);
-        } else if (hint.kind === 'rows') {
-          expect(Math.max(hint.rows, hint.columns)).toBeLessThanOrEqual(10);
-        }
-      }
-    }
   });
 });
 

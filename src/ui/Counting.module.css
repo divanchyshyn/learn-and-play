@@ -77,15 +77,3 @@
 .row:nth-child(5):not(:last-child) {
   margin-bottom: 0.5rem;
 }
-
-.sum {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.sign {
-  font-size: var(--text-number);
-  line-height: 1;
-}

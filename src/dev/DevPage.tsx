@@ -5,7 +5,7 @@ import { useLanguage } from '../language/useLanguage';
 import { createRng, isSkillId, makeProblem, openSkills, problemSpeech, problemText, skillOf, skillProgress, SKILLS } from '../maths';
 import type { SkillId } from '../maths';
 import { progress, useProgress } from '../progress';
-import { Button, buttonClass, Dialog, GroupRows, IconButton, Keypad, Kroner, MathsHint, NumberLine, PlaceBlocks, play, ReadAloud } from '../ui';
+import { Button, buttonClass, Dialog, GroupRows, IconButton, Keypad, Kroner, NumberLine, PlaceBlocks, play, ReadAloud } from '../ui';
 import styles from './DevPage.module.css';
 
 const TestScene = lazy(() => import('./TestScene'));
@@ -35,7 +35,6 @@ function Maths() {
         <ReadAloud text={problemSpeech(problem, language)} />
       </div>
       <p>{problemText(problem)} ({problem.fact})</p>
-      <MathsHint problem={problem} />
     </>
   );
 }
@@ -123,7 +122,7 @@ export function DevPage() {
         <PlaceBlocks value={246} />
         <GroupRows rows={7} columns={8} />
       </Part>
-      <Part name="Problems and hints">
+      <Part name="Problems">
         <Maths />
       </Part>
       <Part name="Progress">

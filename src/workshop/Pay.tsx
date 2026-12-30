@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useLanguage, useWords } from '../language/useLanguage';
 import { Button, play, ReadAloud } from '../ui';
 import type { PartDefinition } from '../vehicles/contract';
-import { Help } from './Help';
 import { Money } from './Money';
 import { COUNTER, isCoin, moneyFor, offBy, totalOf } from './rules';
 import type { Bill, Money as Value } from './rules';
@@ -15,7 +14,7 @@ interface Props {
   bill: Bill;
   purse: number;
   skills: readonly SkillId[];
-  /** `firstTry` is false after a mistake or a hint. */
+  /** `firstTry` is false after a mistake. */
   onPaid: (firstTry: boolean) => void;
   onBack: () => void;
 }
@@ -26,8 +25,7 @@ export function Pay({ part, bill, purse, skills, onPaid, onBack }: Props) {
   const t = useWords(WORDS);
   const [laid, setLaid] = useState<readonly Value[]>([]);
   const [off, setOff] = useState<number | null>(null);
-  const [helped, setHelped] = useState(false);
-  const [hint, setHint] = useState(false);
+  const [missed, setMissed] = useState(false);
   const { made } = bill;
   const name = part.name[language];
 
@@ -39,9 +37,9 @@ export function Pay({ part, bill, purse, skills, onPaid, onBack }: Props) {
   const pay = () => {
     const by = offBy(bill, laid);
     setOff(by);
-    if (by === 0) onPaid(!helped);
+    if (by === 0) onPaid(!missed);
     else {
-      setHelped(true);
+      setMissed(true);
       play('missed');
     }
   };
@@ -57,7 +55,7 @@ export function Pay({ part, bill, purse, skills, onPaid, onBack }: Props) {
   const limit = bill.way === 'change' ? bill.given : purse;
 
   return (
-    <div className={`${styles.pay} ${hint ? styles.helped : ''}`}>
+    <div className={styles.pay}>
       <dl className={styles.bill}>
         {lines.map(([what, price]) => (
           <div key={what} style={{ display: 'contents' }}>
@@ -71,14 +69,12 @@ export function Pay({ part, bill, purse, skills, onPaid, onBack }: Props) {
         <ReadAloud text={read} />
       </p>
       <div className={styles.counter} role="group" aria-label={t.counter}>
-        {hint && <p className={styles.total}>{t.onCounter(totalOf(laid))}</p>}
         {laid.map((value, i) => (
           <button key={i} type="button" className={`${styles.laid} ${isCoin(value) ? '' : styles.note}`} aria-label={t.takeBack(value)} onClick={() => change(laid.filter((_, k) => k !== i))}>
             <Money value={value} />
           </button>
         ))}
       </div>
-      {hint && <Help problems={bill.problems} />}
       <div className={styles.purse} role="group" aria-label={t.money}>
         {moneyFor(bill, purse, skills).map((value) => (
           <button
@@ -95,16 +91,6 @@ export function Pay({ part, bill, purse, skills, onPaid, onBack }: Props) {
       </div>
       <div className={styles.row}>
         <Button onClick={onBack}>{t.back}</Button>
-        {!hint && (
-          <Button
-            onClick={() => {
-              setHint(true);
-              setHelped(true);
-            }}
-          >
-            {t.help}
-          </Button>
-        )}
         <Button look="primary" disabled={laid.length === 0} onClick={pay}>{t.pay}</Button>
       </div>
     </div>

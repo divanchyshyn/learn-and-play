@@ -1,9 +1,9 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import type { GameProps } from '../contract';
 import { useWords } from '../../language/useLanguage';
-import { createRng, problemOf } from '../../maths';
+import { createRng } from '../../maths';
 import { hasWebGL } from '../../three';
-import { Button, GroupRows, MathsHint, play, PlayArea, ReadAloud, tone, useReducedMotion } from '../../ui';
+import { Button, play, PlayArea, ReadAloud, tone, useReducedMotion } from '../../ui';
 import { BRIDGES_PER_LEVEL, bridgesFor, build, MOST_EQUAL, problemsIn } from './rules';
 import type { Bridge, Choice } from './rules';
 import { LAYS, Scene } from './Scene';
@@ -27,8 +27,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
   const [choice, setChoice] = useState<Choice>(() => nothing(bridge));
   const [laid, setLaid] = useState<Laid | null>(null);
   const [arrived, setArrived] = useState(false);
-  const [helped, setHelped] = useState(false);
-  const [hint, setHint] = useState(false);
+  const [missed, setMissed] = useState(false);
 
   const busy = laid !== null && !arrived;
   const fits = arrived && laid!.off === 0;
@@ -36,14 +35,14 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
   const arrive = useEffectEvent(() => {
     setArrived(true);
     if (laid!.off !== 0) {
-      setHelped(true);
+      setMissed(true);
       play('missed');
       return;
     }
     play('clank');
     play('solved');
     tone({ frequency: 62, to: 88, delay: 0.3, duration: 2.4, shape: 'sawtooth', volume: 0.05 });
-    solveTask(problemsIn(bridge, laid!.choice).map((problem) => ({ problem, firstTry: !helped })));
+    solveTask(problemsIn(bridge, laid!.choice).map((problem) => ({ problem, firstTry: !missed })));
   });
   const id = laid?.id;
   useEffect(() => {
@@ -77,18 +76,12 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     setChoice(nothing(following));
     setLaid(null);
     setArrived(false);
-    setHelped(false);
-    setHint(false);
+    setMissed(false);
   };
 
   const question = t.task(bridge);
   const says = arrived ? t.result(bridge, laid!.choice, laid!) : question;
   const both = arrived && !fits;
-  const now = build(bridge, choice);
-  // What is chosen and what is left on a number line, or the equal beams as rows to count.
-  const help = !hint || isEmpty(choice) ? null
-    : 'count' in choice ? <GroupRows rows={choice.count} columns={choice.length} />
-    : now.off < 0 ? <MathsHint problem={problemOf('plus', now.total, -now.off, 'b')} /> : null;
 
   return (
     <PlayArea foot={t.level(level, at + 1, BRIDGES_PER_LEVEL)} scene={<Scene bridge={bridge} laid={laid} arrived={arrived} label={t.scene(question)} />}>
@@ -132,19 +125,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
           ) : (
             <output className={styles.sum} aria-label={t.chosen}>{sumOf(bridge, choice) || '\u00a0'}</output>
           )}
-          {help}
           <div className={styles.actions}>
-            {!hint && (
-              <Button
-                disabled={isEmpty(choice)}
-                onClick={() => {
-                  setHint(true);
-                  setHelped(true);
-                }}
-              >
-                {t.help}
-              </Button>
-            )}
             <Button look="primary" disabled={busy || isEmpty(choice) || laid !== null} onClick={lay}>{t.lay}</Button>
           </div>
         </>

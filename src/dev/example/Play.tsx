@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { GameProps } from '../../games/contract';
 import { useWords } from '../../language/useLanguage';
-import { Button, Keypad, MathsHint, play, PlayArea, ReadAloud } from '../../ui';
+import { Button, Keypad, play, PlayArea, ReadAloud } from '../../ui';
 import { offBy, PIPES_PER_LEVEL, toPipe } from './rules';
 import type { Pipe } from './rules';
 import { Scene } from './Scene';
@@ -16,8 +16,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel }: 
   const [at, setAt] = useState(0);
   const [typed, setTyped] = useState<number | null>(null);
   const [placed, setPlaced] = useState<number | null>(null);
-  const [helped, setHelped] = useState(false);
-  const [hint, setHint] = useState(false);
+  const [missed, setMissed] = useState(false);
 
   const pipe = pipes[at]!;
   const off = placed === null ? null : offBy(pipe, placed);
@@ -25,13 +24,13 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel }: 
   const place = (piece: number) => {
     setPlaced(piece);
     if (offBy(pipe, piece) !== 0) {
-      setHelped(true);
+      setMissed(true);
       setTyped(null);
       play('missed');
       return;
     }
     play('clank');
-    solveTask([{ problem: pipe.problem, firstTry: !helped }]);
+    solveTask([{ problem: pipe.problem, firstTry: !missed }]);
     play('coins');
   };
 
@@ -44,8 +43,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel }: 
     }
     setTyped(null);
     setPlaced(null);
-    setHelped(false);
-    setHint(false);
+    setMissed(false);
   };
 
   const says = off === null ? t.task(pipe.gap, pipe.laid) : t.result(off);
@@ -56,23 +54,10 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel }: 
         <span role="status">{says}</span>
         <ReadAloud text={t.spoken(says)} />
       </p>
-      {hint && <MathsHint problem={pipe.problem} />}
       {off === 0 ? (
         <Button look="primary" onClick={next} autoFocus>{t.next}</Button>
       ) : (
-        <>
-          <Keypad value={typed} onChange={setTyped} onSubmit={place} maxDigits={3} unit="m" />
-          {!hint && (
-            <Button
-              onClick={() => {
-                setHint(true);
-                setHelped(true);
-              }}
-            >
-              {t.help}
-            </Button>
-          )}
-        </>
+        <Keypad value={typed} onChange={setTyped} onSubmit={place} maxDigits={3} unit="m" />
       )}
       <p className={styles.level}>{t.level(level)}</p>
     </PlayArea>

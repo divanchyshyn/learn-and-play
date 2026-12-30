@@ -36,7 +36,6 @@ const nb = {
   fewer: 'Én mindre',
   more: 'Én til',
   chosen: 'Valgt',
-  help: 'Hjelp',
   lay: 'Legg brua',
   next: 'Neste',
 };
@@ -66,7 +65,6 @@ const en: typeof nb = {
   fewer: 'One fewer',
   more: 'One more',
   chosen: 'Chosen',
-  help: 'Help',
   lay: 'Lay the bridge',
   next: 'Next',
 };

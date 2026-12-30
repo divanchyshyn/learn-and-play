@@ -35,9 +35,9 @@ function played(storage: SaveStorage | null = memoryStorage()) {
 
 describe('pay', () => {
   it('pays the same with and without mistakes', () => {
-    const [clean, helped] = [true, false].map((firstTry) => createProgress(null).solveTask([{ problem: sum, firstTry }]).kroner);
+    const [clean, missed] = [true, false].map((firstTry) => createProgress(null).solveTask([{ problem: sum, firstTry }]).kroner);
     expect(clean).toBe(PAY.to20);
-    expect(helped).toBe(clean);
+    expect(missed).toBe(clean);
   });
 
   it('pays for every problem in a task, from the shared table', () => {

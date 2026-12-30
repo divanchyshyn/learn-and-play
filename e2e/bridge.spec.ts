@@ -16,7 +16,6 @@ test('lays a bridge that is too short, then one that fits', async ({ page, baseU
   await beams.nth(first).click();
   await page.getByRole('button', { name: 'Legg brua' }).click();
   await expect(page.getByText(`Brua er ${lengths[first]} m. ${lengths[second]} m for kort.`)).toBeVisible();
-  await page.getByRole('button', { name: 'Hjelp' }).click();
   await expectGoodLayout(page);
   await beams.nth(second).focus();
   await page.keyboard.press('Enter');

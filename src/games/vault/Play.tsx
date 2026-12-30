@@ -2,8 +2,8 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import type { GameProps } from '../contract';
 import { useWords } from '../../language/useLanguage';
 import { createRng } from '../../maths';
-import { Button, MathsHint, noise, play, PlayArea, ReadAloud, tone } from '../../ui';
-import { check, helpWith, vaultsFor, VAULTS_PER_LEVEL } from './rules';
+import { Button, noise, play, PlayArea, ReadAloud, tone } from '../../ui';
+import { check, vaultsFor, VAULTS_PER_LEVEL } from './rules';
 import type { Vault } from './rules';
 import { Scene } from './Scene';
 import { LETTERS, WORDS } from './words';
@@ -23,9 +23,6 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
   const [dial, setDial] = useState(0);
   const [met, setMet] = useState<readonly boolean[] | null>(null);
   const [tries, setTries] = useState(0);
-  /** Which clues the last try met. The lamps go out when a dial is turned, but the help still knows. */
-  const [knows, setKnows] = useState<readonly boolean[]>([]);
-  const [hint, setHint] = useState(false);
 
   const open = met !== null && met.every(Boolean);
 
@@ -39,7 +36,6 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     if (open || met) return;
     const lit = check(vault, code);
     setMet(lit);
-    setKnows(lit);
     setTries(tries + 1);
     setDial(0);
     if (!lit.every(Boolean)) {
@@ -49,7 +45,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     play('clank');
     tone({ frequency: 70, to: 55, delay: 0.7, duration: 1.4, shape: 'triangle', volume: 0.15 });
     play('solved');
-    solveTask(vault.problems.map((problem) => ({ problem, firstTry: tries === 0 && !hint })));
+    solveTask(vault.problems.map((problem) => ({ problem, firstTry: tries === 0 })));
   };
   const next = () => {
     let following = vaults[at + 1];
@@ -65,8 +61,6 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     setDial(0);
     setMet(null);
     setTries(0);
-    setKnows([]);
-    setHint(false);
   };
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
@@ -86,8 +80,6 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     return () => document.removeEventListener('keydown', listen);
   }, []);
 
-  // One clue at a time: the first with a sum that did not light.
-  const helped = hint && !open ? vault.clues.findIndex((clue, i) => !knows[i] && helpWith(clue, code)) : -1;
   const says = met ? t.result(met, vault, code) : t.task;
   return (
     <PlayArea
@@ -100,13 +92,12 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
       </div>
       <ul className={styles.clues} aria-label={t.clues}>
         {vault.clues.map((clue, i) => (
-          <li key={i} className={styles.clue} data-helped={i === helped}>
+          <li key={i} className={styles.clue}>
             <span className={styles.lamp} data-lit={met?.[i] ?? false} role="img" aria-label={met ? (met[i] ? t.lit : t.dark) : t.untried} />
             {t.clue(clue)}
           </li>
         ))}
       </ul>
-      {helped >= 0 && <MathsHint problem={helpWith(vault.clues[helped]!, code)!} />}
       {open ? (
         <Button look="primary" onClick={next} autoFocus>{t.next}</Button>
       ) : (
@@ -120,10 +111,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
               </div>
             ))}
           </div>
-          <div className={styles.actions}>
-            <Button disabled={hint || !vault.clues.some((clue) => helpWith(clue, code))} onClick={() => setHint(true)}>{t.help}</Button>
-            <Button look="primary" disabled={met !== null} onClick={attempt}>{t.open}</Button>
-          </div>
+          <Button look="primary" disabled={met !== null} onClick={attempt}>{t.open}</Button>
         </div>
       )}
     </PlayArea>

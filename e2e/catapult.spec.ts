@@ -19,7 +19,6 @@ test('shoots too short, then hits the containers', async ({ page, baseURL }) => 
   await page.keyboard.press('0');
   await page.getByRole('button', { name: 'Skyt' }).click();
   await expect(page.getByText(`Skuddet landet på ${held} m. ${target - held} m for kort.`)).toBeVisible();
-  await page.getByRole('button', { name: 'Hjelp' }).click();
   await expectGoodLayout(page);
   for (const digit of String(target - held)) await page.getByRole('button', { name: digit, exact: true }).click();
   await page.getByRole('button', { name: 'Skyt' }).click();

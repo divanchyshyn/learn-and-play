@@ -6,11 +6,6 @@
   font-weight: 500;
 }
 
-.count {
-  color: var(--ink-soft);
-  font-size: var(--text-small);
-}
-
 .sum {
   min-height: 1.3em;
   font-size: 1.5rem;
@@ -29,6 +24,11 @@
 
 .pad button {
   min-height: 3.25rem;
+}
+
+/* Up stands above down. */
+.pad button:first-child {
+  grid-column: 2;
 }
 
 .arrow {

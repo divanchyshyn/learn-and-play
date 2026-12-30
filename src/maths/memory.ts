@@ -24,7 +24,7 @@ export type SkillSwitches = Readonly<Partial<Record<SkillId, boolean>>>;
 
 export interface Solved {
   problem: Problem;
-  /** Solved without a mistake or a hint. Only decides what is practised next, never what is paid. */
+  /** Solved without a mistake. Only decides what is practised next, never what is paid. */
   firstTry: boolean;
 }
 

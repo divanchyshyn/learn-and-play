@@ -40,7 +40,7 @@ it('shows how far off a wrong square is, and lets two players race to the last o
     if (turn === 0) {
       await userEvent.keyboard(String(end + 2));
       await userEvent.click(screen.getByRole('button', { name: 'Klar' }));
-      expect(screen.getByText(`${end + 2} er 2 for mye. Følg sporet.`)).toBeVisible();
+      expect(screen.getByText(`${end + 2} er 2 for mye.`)).toBeVisible();
       expect(solveTask).not.toHaveBeenCalled();
     }
     for (const digit of String(end)) await userEvent.click(screen.getByRole('button', { name: digit }));

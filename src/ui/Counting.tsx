@@ -1,7 +1,4 @@
 import { useWords } from '../language/useLanguage';
-import { hintFor } from '../maths';
-import type { Problem } from '../maths';
-import { NumberLine } from './NumberLine';
 import { WORDS } from './words';
 import styles from './Counting.module.css';
 
@@ -34,26 +31,4 @@ export function GroupRows({ rows, columns }: { rows: number; columns: number }) 
       ))}
     </div>
   );
-}
-
-/** The picture that helps with a problem, without giving the answer. */
-export function MathsHint({ problem }: { problem: Problem }) {
-  const hint = hintFor(problem);
-  switch (hint.kind) {
-    case 'line':
-      return <NumberLine min={hint.min} max={hint.max} jumps={hint.from === hint.to ? [] : [hint]} value={hint.from === hint.to ? hint.from : null} />;
-    case 'rows':
-      return <GroupRows rows={hint.rows} columns={hint.columns} />;
-    case 'blocks':
-      return (
-        <div className={styles.sum}>
-          {hint.numbers.map((number, i) => (
-            <div key={i} className={styles.sum}>
-              {i > 0 && <span className={styles.sign}>{hint.sign}</span>}
-              <PlaceBlocks value={number} />
-            </div>
-          ))}
-        </div>
-      );
-  }
 }

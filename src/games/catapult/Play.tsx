@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import type { GameProps } from '../contract';
 import { useWords } from '../../language/useLanguage';
 import { hasWebGL } from '../../three';
-import { Button, Keypad, MathsHint, noise, play, PlayArea, ReadAloud, tone, useReducedMotion } from '../../ui';
+import { Button, Keypad, noise, play, PlayArea, ReadAloud, tone, useReducedMotion } from '../../ui';
 import { LANDS, SWING } from './motion';
 import { land, levers, SHOTS_PER_LEVEL, shotsFor } from './rules';
 import { Scene } from './Scene';
@@ -20,8 +20,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel }: 
   const [typed, setTyped] = useState<number | null>(null);
   const [fired, setFired] = useState<Fired | null>(null);
   const [landed, setLanded] = useState(false);
-  const [helped, setHelped] = useState(false);
-  const [hint, setHint] = useState(false);
+  const [missed, setMissed] = useState(false);
 
   const shot = shots[at]!;
   const steps = levers(shot);
@@ -33,13 +32,13 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel }: 
     setTyped(null);
     noise({ frequency: 500, duration: 0.7, volume: 0.3, sharpness: 0.4 });
     if (!fired!.hit) {
-      setHelped(true);
+      setMissed(true);
       play('missed');
       return;
     }
     play('clank');
     play('solved');
-    solveTask([{ problem: shot.problem, firstTry: !helped }]);
+    solveTask([{ problem: shot.problem, firstTry: !missed }]);
   });
   const id = fired?.id;
   useEffect(() => {
@@ -74,8 +73,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel }: 
     setTyped(null);
     setFired(null);
     setLanded(false);
-    setHelped(false);
-    setHint(false);
+    setMissed(false);
   };
 
   const question = t.task(shot);
@@ -95,26 +93,11 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel }: 
         </p>
         <ReadAloud text={t.spoken(both ? `${says} ${question}` : says)} />
       </div>
-      {hint && !hit && <MathsHint problem={shot.problem} />}
       {hit ? (
         <Button look="primary" onClick={next} autoFocus>{t.next}</Button>
-      ) : (
-        <>
-          {steps
-            ? <Winch value={typed ?? 0} levers={steps} onChange={set} onFire={() => fire(typed ?? 0)} disabled={flying} />
-            : <Keypad value={typed} onChange={set} onSubmit={fire} maxDigits={2} unit={shot.kind === 'turns' ? t.turns : 'm'} submitLabel={t.fire} disabled={flying} />}
-          {!hint && (
-            <Button
-              onClick={() => {
-                setHint(true);
-                setHelped(true);
-              }}
-            >
-              {t.help}
-            </Button>
-          )}
-        </>
-      )}
+      ) : steps
+        ? <Winch value={typed ?? 0} levers={steps} onChange={set} onFire={() => fire(typed ?? 0)} disabled={flying} />
+        : <Keypad value={typed} onChange={set} onSubmit={fire} maxDigits={2} unit={shot.kind === 'turns' ? t.turns : 'm'} submitLabel={t.fire} disabled={flying} />}
     </PlayArea>
   );
 }
