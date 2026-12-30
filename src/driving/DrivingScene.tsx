@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import type { RefObject } from 'react';
+import { MathUtils } from 'three';
 import type { Group } from 'three';
 import { useLanguage, useWords } from '../language/useLanguage';
 import { ChaseCamera, Crane, CRANE_AT, Harbour, Model, moored, Stage, StillShadows, Wake } from '../three';
@@ -12,11 +13,13 @@ import type { Drive, Helm, VehicleModel } from '../vehicles/contract';
 import { Afloat, Building } from '../vehicles/HarbourScene';
 import type { InBuild, InHarbour } from '../vehicles/inHarbour';
 import { InPose, useVehicle, VehicleBody } from '../vehicles/VehicleScene';
+import { bedAt } from './bed';
 import { along } from './floating';
 import { ROCKS, yard } from './models';
 import { Balloon, Barge, Eagle, Lamp, Seals, Wreck } from './PlacesScene';
 import { advance } from './trip';
 import type { Trip } from './trip';
+import { UnderWater } from './UnderScene';
 import { WORDS } from './words';
 import type { Place, Round } from './world';
 
@@ -89,13 +92,18 @@ function Fjord({ trip, others, building, found, towed, berth, ...sailing }: Prop
   const dock = useMemo(() => () => simplify(model.dock!(), FAR), [model]);
   const followed = () => {
     const { hull, level } = trip.current;
-    return { x: hull.x, y: level.y, z: hull.z, heading: hull.heading, moves: Math.abs(along(hull)) > 0.6 };
+    const moves = Math.abs(along(hull)) > 0.6;
+    if (!dives) return { x: hull.x, y: level.y, z: hull.z, heading: hull.heading, moves };
+    // The camera follows it down before all of it is under water, so that it never disappears.
+    return { x: hull.x, y: level.y, z: hull.z, heading: hull.heading, moves, most: MathUtils.lerp(20, -0.8, MathUtils.smoothstep(-level.y, 0.4, 3)), leastAt: (x: number, z: number) => bedAt(x, z) + 1.4 };
   };
+  const dry = useRef<Group>(null);
   const { wake, view } = drive;
+  const dives = drive.flies?.keel !== undefined;
   const stern = () => {
     const { hull, level } = trip.current;
     const back = wake!.stern;
-    return { x: hull.x + Math.sin(hull.heading) * back, z: hull.z + Math.cos(hull.heading) * back, heading: hull.heading, speed: level.y > 0.4 ? 0 : along(hull) / drive.topSpeed };
+    return { x: hull.x + Math.sin(hull.heading) * back, z: hull.z + Math.cos(hull.heading) * back, heading: hull.heading, speed: Math.abs(level.y) > 0.4 ? 0 : along(hull) / drive.topSpeed };
   };
   return (
     <>
@@ -103,15 +111,18 @@ function Fjord({ trip, others, building, found, towed, berth, ...sailing }: Prop
       <ChaseCamera key={`camera ${towed}`} follow={followed} {...view} stiff={calm} />
       {wake && <Wake key={`wake ${towed}`} follow={stern} wide={wake.wide} />}
       <StillShadows moving every={2} />
-      <Harbour />
-      <Crane at={CRANE_AT} hook={[3, 15, -9]} />
-      <Model make={yard} />
+      <group ref={dry}>
+        <Harbour />
+        <Crane at={CRANE_AT} hook={[3, 15, -9]} />
+        <Model make={yard} />
+        <Balloon trip={trip} />
+      </group>
       {ROCKS.map((make, i) => <Model key={i} make={make} />)}
       <Barge trip={trip} />
       <Seals trip={trip} />
       <Wreck />
       {sailing.vehicle.drives!.places.includes('nest') && <Eagle trip={trip} />}
-      <Balloon trip={trip} />
+      {dives && <UnderWater trip={trip} dry={dry} />}
       {model.dock && <InPose {...moored(berth, model.waterline)}><Model make={dock} /></InPose>}
       <Lamp lit={found.includes('lighthouse')} />
       {building && <Building {...building} />}

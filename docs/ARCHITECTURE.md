@@ -368,7 +368,8 @@ The address is `/drive/<slug>/`. A vehicle can be taken out when `vehicle.ts` ha
 
 `tugboat/sail.ts` is the example for what floats, and `drone/fly.ts` for what flies. Parts that move, such as rotors,
 are drawn by `running.Live` in the model. `seaplane/fly.ts` is both: `flies.floats` makes it a boat when it is
-down, and `flies.looks` tells it in time what it has to climb over. Everything that moves is a pure function, run in steps
+down, and `flies.looks` tells it in time what it has to climb over.
+`submarine/sail.ts` goes the other way: with `flies.keel` its heights are below 0, and `bed.ts` says how deep it can go. Everything that moves is a pure function, run in steps
 of 1/60 s (`trip.ts`), so that it is the same on every device and can be tested without a
 picture. A heading of 0 is towards the player (+z), and a quarter turn is to +x.
 
@@ -376,6 +377,8 @@ picture. A heading of 0 is towards the player (+z), and a quarter turn is to +x.
 | --- | --- |
 | `world.ts` | What is in the way, and where the places are, as seen from above |
 | `ground.ts` | How high the skerries are, for what lands on them |
+| `bed.ts` | How deep the fjord is, everywhere |
+| `UnderScene.tsx`, `sunken.ts` | The fjord under water, only drawn while the camera is down there: light, bed, plants, fish, and what lies on the bed. The bed is made around the camera as it moves |
 | `floating.ts` | Gliding, bumping into what stands still, and two hulls that push each other |
 | `trip.ts` | One trip: the boat, the barge, time, and fuel that is used |
 | `rules.ts` | What a litre lasts and costs. The bill is made by the Workshop |

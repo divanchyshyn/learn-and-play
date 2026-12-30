@@ -1,5 +1,6 @@
 import type { Drive, Helm } from '../vehicles/contract';
 import { ADRIFT, BARGE, drift } from './barge';
+import { bedAt } from './bed';
 import { kept, parted, roundsOf } from './floating';
 import type { Hull } from './floating';
 import { rockAt } from './ground';
@@ -68,7 +69,7 @@ const isAdrift = ({ vx, vz, spin }: Hull): boolean => Math.hypot(vx, vz) > 0.002
 const STILL: Helm = { turn: 0, throttle: 0 };
 
 /** `rests` is how high it stands at its berth. */
-export const newTrip = (hull: Hull, rests = 0): Trip => ({ hull, level: { y: rests, vy: 0, floor: rests }, home: hull, barge: ADRIFT, time: 0, rest: 0, burnt: 0, power: null });
+export const newTrip = (hull: Hull, rests = 0): Trip => ({ hull: { ...hull }, level: { y: rests, vy: 0, floor: rests }, home: { ...hull }, barge: ADRIFT, time: 0, rest: 0, burnt: 0, power: null });
 
 /** This close to what is below it, it stands on it. */
 export const hasLanded = ({ level: { y, floor } }: Pick<Trip, 'level'>): boolean => y - floor < 0.05;
@@ -114,14 +115,15 @@ export function advance(trip: Trip, drive: Drive, helm: Helm, there: readonly Ro
       }
     }
     // On the water it is a boat.
-    const y = flies && !(flies.floats && trip.level.y < 1) ? trip.level.y : undefined;
+    const y = flies && flies.keel === undefined && !(flies.floats && trip.level.y < 1) ? trip.level.y : undefined;
     const own = kept(hull, drive.shape, around, y);
     trip.hull = own.hull;
     bump = Math.max(bump, own.bump);
     if (flies) {
       const { x, z } = trip.hull;
       const widest = Math.max(...drive.shape.fenders.map(({ radius }) => radius));
-      const floor = y === undefined ? flies.least : Math.max(flies.least, rockAt(x, z), floorAt(x, z, y, widest, around));
+      // What dives is among walls as a boat is, at every depth.
+      const floor = flies.keel !== undefined ? Math.min(0, bedAt(x, z) + flies.keel) : y === undefined ? flies.least : Math.max(flies.least, rockAt(x, z), floorAt(x, z, y, widest, around));
       let { needs } = trip.level;
       if (flies.looks && Math.floor(trip.time / LOOKS.every) !== Math.floor((trip.time - STEP) / LOOKS.every)) needs = overAll(trip.hull, flies.looks.metres, flies.looks.slope, widest, around);
       const next = flies.rise({ ...trip.level, floor, needs }, trip.hull, now, STEP);
@@ -132,7 +134,7 @@ export function advance(trip: Trip, drive: Drive, helm: Helm, there: readonly Ro
       }
       trip.level = next;
     }
-    const rests = effort === 0 && flies && (hasLanded(trip) || (flies.floats && !fuelled));
+    const rests = effort === 0 && flies && (hasLanded(trip) || flies.keel !== undefined || (flies.floats && !fuelled));
     trip.power = (fuelled || flies) && !rests ? effort : null;
   }
   return { bump, place: touched ? 'barge' : placeAt(trip.hull.x, trip.hull.z, trip.level.y) };

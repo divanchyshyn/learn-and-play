@@ -31,6 +31,9 @@ export const STACK = { x: -30, z: -196, radius: 8.5, top: 38 } as const;
 /** A hot-air balloon that stays high over the fjord. `y` is the bottom of the basket. */
 export const BALLOON = { x: -128, z: -96, y: 68, radius: 9, tall: 27 } as const;
 
+/** What lies on the bed of the fjord. */
+export const SUNK = { plane: { x: 48, z: -160, heading: 0.7 }, chest: { x: -72, z: -104, heading: 2.2 } } as const;
+
 /** Skerries, with the lighthouse on the first. */
 export const SKERRIES: readonly Round[] = [
   { x: -96, z: -150, radius: 11 },
@@ -45,7 +48,7 @@ const wreckRounds: readonly Round[] = [-11, -4, 3, 10].map((ahead) => ({ x: WREC
 const ROUNDS: readonly Round[] = [...SKERRIES, STACK, ...wreckRounds];
 
 /** What there is to find on a trip. The names are saved in the progress, so they never change. */
-export const PLACES = ['lighthouse', 'seals', 'wreck', 'barge', 'nest', 'balloon'] as const;
+export const PLACES = ['lighthouse', 'seals', 'wreck', 'barge', 'nest', 'balloon', 'plane', 'chest'] as const;
 export type Place = (typeof PLACES)[number];
 /** Those that are found by coming this close, and at the right height. The barge has to be touched. */
 const NEAR: readonly (Round & { place: Place; from?: number })[] = [
@@ -54,6 +57,8 @@ const NEAR: readonly (Round & { place: Place; from?: number })[] = [
   { place: 'wreck', x: WRECK.x, z: WRECK.z, radius: 44 },
   { place: 'nest', ...STACK, radius: 24, from: STACK.top - 6, top: Infinity },
   { place: 'balloon', x: BALLOON.x, z: BALLOON.z, radius: 48, from: BALLOON.y - 14, top: Infinity },
+  { place: 'plane', ...SUNK.plane, radius: 26, from: -Infinity, top: -8 },
+  { place: 'chest', ...SUNK.chest, radius: 22, from: -Infinity, top: -8 },
 ];
 /** From higher up than this, what is on the sea is too far away to be seen well. */
 const SIGHT = 45;

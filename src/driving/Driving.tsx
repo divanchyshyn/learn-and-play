@@ -85,7 +85,7 @@ export default function Driving({ vehicle }: { vehicle: VehicleEntry }) {
   };
   const lift = (to: number) => {
     helm.current.lift = to;
-    if (to > 0) setAway(true);
+    if (to !== 0) setAway(true);
   };
   const stop = () => {
     shift(STOP);
@@ -179,7 +179,7 @@ export default function Driving({ vehicle }: { vehicle: VehicleEntry }) {
           <Button aria-label={t.next} onClick={() => turnTo(1)}>→</Button>
         </div>
       )}
-      {ready && !pumping && <Controls gear={gear} onGear={shift} onTurn={(turn) => { helm.current.turn = turn; }} onLift={drives.lever ? lift : undefined} />}
+      {ready && !pumping && <Controls gear={gear} onGear={shift} onTurn={(turn) => { helm.current.turn = turn; }} onLift={drives.lever ? lift : undefined} lever={drives.lever} />}
       {pumping && (
         <div className={styles.pump}>
           <Pump vehicle={vehicle} onBack={empty ? undefined : () => setBuying(false)} onTow={away && !dark ? () => setDark(true) : undefined} onFilled={() => setBuying(false)} />

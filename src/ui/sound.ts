@@ -79,7 +79,7 @@ export interface Engine {
   stop: () => void;
 }
 
-export type EngineKind = 'diesel' | 'rotors' | 'radial';
+export type EngineKind = 'diesel' | 'rotors' | 'radial' | 'electric';
 
 /** Firings in one round of the engine, before it repeats itself. */
 const CYLINDERS = 6;
@@ -185,6 +185,38 @@ export function radialRound(rate: number): Float32Array<ArrayBuffer> {
   return data;
 }
 
+/**
+ * An electric motor heard through the hull: water that rushes past and gurgles, with a soft beat from the propeller.
+ * Eight seconds long, so that nobody hears it come round.
+ */
+export function electricRound(rate: number): Float32Array<ArrayBuffer> {
+  const { next } = createRng('electric');
+  const data = new Float32Array(rate * 8);
+  const grit = Array.from(data, () => next() * 2 - 1);
+  const swells = [3, 5, 8, 13].map((times) => ({ times, at: next() * 6 }));
+  let [low, soft] = [0, 0];
+  for (let i = 0; i < data.length * 2; i += 1) {
+    const at = i % data.length;
+    const t = (at / data.length) * Math.PI * 2;
+    soft += (grit[at]! - soft) * 0.07;
+    low += (soft - low) * 0.011;
+    const swell = swells.reduce((sum, one) => sum + Math.sin(t * one.times + one.at), 0) / swells.length;
+    const beat = Math.max(0, Math.sin(t * 27 + Math.sin(t * 2))) ** 2;
+    data[at] = (soft - low) * (1.3 + 0.7 * swell + 0.8 * beat);
+  }
+  // Bubbles, each a short tone that rises.
+  for (let bubble = 0; bubble < 26; bubble += 1) {
+    const start = Math.floor(next() * data.length);
+    const [tone, long, loud] = [260 + next() * 420, 0.04 + next() * 0.06, 0.05 + next() * 0.07];
+    for (let i = 0; i < rate * long; i += 1) {
+      const t = i / rate;
+      const at = (start + i) % data.length;
+      data[at] = data[at]! + Math.sin(2 * Math.PI * tone * t * (1 + (t / long) * 0.7)) * Math.sin((t / long) * Math.PI) ** 2 * loud;
+    }
+  }
+  return data;
+}
+
 interface Voice {
   round: (rate: number) => Float32Array<ArrayBuffer>;
   /** At rest and at full power: how fast the round is played, up to which tone it is heard, and how loud it is. */
@@ -195,6 +227,7 @@ interface Voice {
 const VOICES: Readonly<Record<EngineKind, Voice>> = {
   diesel: { round: dieselRound, pace: [1, 1.75], tone: [700, 1300], volume: [0.13, 0.2] },
   radial: { round: radialRound, pace: [0.8, 1.9], tone: [800, 1500], volume: [0.13, 0.2] },
+  electric: { round: electricRound, pace: [0.75, 1.15], tone: [420, 900], volume: [0.2, 0.34] },
   rotors: { round: rotorRound, pace: [0.92, 1.2], tone: [900, 1700], volume: [0.2, 0.32] },
 };
 
