@@ -82,10 +82,6 @@
   font-size: 0.625rem;
 }
 
-.map [data-shown='true'] {
-  outline: 2px solid #b4551f;
-}
-
 .map [data-yellow='true'] {
   background: #ffd766;
 }

@@ -35,7 +35,6 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
   const [move, setMove] = useState<Move | null>(null);
   const [wrong, setWrong] = useState<number | null>(null);
   const [missed, setMissed] = useState(false);
-  const [shows, setShows] = useState(false);
   const [typed, setTyped] = useState<number | null>(null);
   /** It was marked on the board, where one more press chooses it. */
   const [pressed, setPressed] = useState(false);
@@ -54,7 +53,6 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     setUse(NOTHING);
     setWrong(null);
     setMissed(false);
-    setShows(false);
     setTyped(null);
     setPressed(false);
   };
@@ -110,13 +108,11 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     if (square === way.stops.at(-1)) {
       play('clank');
       setWrong(null);
-      setShows(false);
       go(way);
     } else {
       play('missed');
       setWrong(square);
       setMissed(true);
-      setShows(true);
     }
   };
 
@@ -137,7 +133,6 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     play('click');
     setUse(next);
     setWrong(null);
-    setShows(false);
     setTyped(null);
     setPressed(false);
   };
@@ -201,7 +196,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
   };
 
   return (
-    <PlayArea foot={t.level(level, two ? who : null)} scene={<Scene board={board} at={at} who={who} move={move} shown={shows ? way : null} marked={pressed ? typed : null} onSquare={touch} label={t.scene(board.size, at)} />}>
+    <PlayArea foot={t.level(level, two ? who : null)} scene={<Scene board={board} at={at} who={who} move={move} marked={pressed ? typed : null} onSquare={touch} label={t.scene(board.size, at)} />}>
       <div className={styles.line}>
         <p>
           {last && <span className={styles.last}>{last}</span>}{last && question && <br />}

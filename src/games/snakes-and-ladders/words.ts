@@ -16,7 +16,7 @@ const nb = {
   /** The square that was pressed is not where the dice lead. */
   missed: (square: number, way: Way): string => {
     const off = square - way.stops.at(-1)!;
-    return `${square} er ${Math.abs(off)} for ${off < 0 ? 'lite' : 'mye'}. Følg sporet.`;
+    return `${square} er ${Math.abs(off)} for ${off < 0 ? 'lite' : 'mye'}.`;
   },
   /** On a small board the first press only marks. */
   marks: (square: number): string => `Rute ${square}? Trykk en gang til.`,
@@ -45,7 +45,7 @@ const en: typeof nb = {
   },
   missed: (square, way) => {
     const off = square - way.stops.at(-1)!;
-    return `${square} is ${Math.abs(off)} too ${off < 0 ? 'little' : 'much'}. Follow the trail.`;
+    return `${square} is ${Math.abs(off)} too ${off < 0 ? 'little' : 'much'}.`;
   },
   marks: (square) => `Square ${square}? Press once more.`,
   won: (who, two) => (two ? `${NAMES.en[who]} is there first!` : who === 0 ? 'You are there first!' : 'Blue got there first. Try another round.'),
