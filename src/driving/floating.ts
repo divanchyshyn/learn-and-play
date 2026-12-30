@@ -65,7 +65,7 @@ function nudged(hull: Hull, ahead: number, dx: number, dz: number): Hull {
 }
 
 /** Clear of everything that stands still. `bump` is how hard it hit, in metres per second. `y` is given for what flies. */
-export function kept(hull: Hull, { fenders }: HullShape, there: readonly Round[] = [], y?: number): { hull: Hull; bump: number } {
+export function kept(hull: Hull, { fenders }: HullShape, there: readonly Round[] = [], y?: number, far?: (angle: number) => number): { hull: Hull; bump: number } {
   let now = hull;
   let bump = 0;
   // The stern may be pushed in when the bow is pushed out, so both are asked more than once.
@@ -73,11 +73,11 @@ export function kept(hull: Hull, { fenders }: HullShape, there: readonly Round[]
     let clear = true;
     for (const { ahead, radius } of fenders) {
       const [x, z] = fenderAt(now, ahead);
-      const push = pushOff(x, z, radius, there, y);
+      const push = pushOff(x, z, radius, there, y, far);
       if (!push || Math.hypot(push.x, push.z) < 1e-6) continue;
       clear = false;
-      const far = Math.hypot(push.x, push.z);
-      bump = Math.max(bump, -(now.vx * push.x + now.vz * push.z) / far);
+      const long = Math.hypot(push.x, push.z);
+      bump = Math.max(bump, -(now.vx * push.x + now.vz * push.z) / long);
       now = nudged(now, ahead, push.x, push.z);
     }
     if (clear) break;

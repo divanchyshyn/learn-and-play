@@ -2,50 +2,19 @@ import { useEffect, useMemo } from 'react';
 import { AdditiveBlending, BufferAttribute, MeshStandardMaterial, Points, PointsMaterial, BufferGeometry } from 'three';
 import { createRng } from '../../maths';
 import { skin } from '../shapes';
-import { cragTexture, glowTexture, noiseTexture, tilingNoise } from '../textures';
+import { cragTexture, glowTexture, noiseTexture } from '../textures';
+import { INLAND, mountainAt } from './land';
 import { shore } from './places';
-
-const SIZE = 128;
-
-/** Reads noise that repeats between its points, on a curve through them, so that peaks stay sharp and slopes have no creases. */
-function reader(noise: Float32Array): (x: number, y: number) => number {
-  const curve = (f: number) => [((2 - f) * f - 1) * f / 2, ((3 * f - 5) * f * f + 2) / 2, ((4 - 3 * f) * f + 1) * f / 2, (f - 1) * f * f / 2] as const;
-  return (x, y) => {
-    const [a, b] = [Math.floor(x), Math.floor(y)];
-    const [across, down] = [curve(x - a), curve(y - b)];
-    let sum = 0;
-    for (let j = 0; j < 4; j += 1) {
-      const row = ((b + j - 1) & (SIZE - 1)) * SIZE;
-      for (let i = 0; i < 4; i += 1) sum += noise[row + ((a + i - 1) & (SIZE - 1))]! * across[i]! * down[j]!;
-    }
-    // The curve can swing a little below zero.
-    return Math.max(0, sum);
-  };
-}
 
 /** Mountains around a fjord. Their colours are in `GROUND`. */
 function land(): BufferGeometry {
-  const broad = reader(tilingNoise(SIZE, 5, 5, 'hills', true));
-  const sharp = reader(tilingNoise(SIZE, 9, 3, 'gullies', true));
-  const height = (angle: number, v: number): number => {
-    const far = shore(angle) + v * 620;
-    const [x, z] = [Math.cos(angle) * far, -Math.sin(angle) * far];
-    // The fjord opens to the sea in one direction.
-    const opening = 1 - 0.8 * Math.exp(-(((angle - 1.95) / 0.22) ** 2));
-    const rise = Math.min(1, v * 3.2) ** 0.8;
-    const mountain = broad(x * 0.11 + 40, z * 0.11) ** 1.7 * Math.min(1, 0.35 + v * 1.3);
-    // Ridges and side valleys. They bend with the mountain, and are deepest high up.
-    const bend = mountain * 24;
-    const gullies = (sharp(x * 0.17 + bend, z * 0.17 - bend) - 0.55) * (10 + 70 * mountain);
-    return -2 + rise * (14 + 165 * mountain + gullies * Math.min(1, v * 6)) * opening;
-  };
   const [around, out] = [420, 36];
   const geometry = skin((u, t, at) => {
     const angle = Math.PI * 2 * (1 - u);
     // The rows are closest at the front, where the slopes are seen best.
     const v = t ** 1.4;
-    const far = shore(angle) + v * 620;
-    at.set(Math.cos(angle) * far, height(angle, v), -Math.sin(angle) * far);
+    const far = shore(angle) + v * INLAND;
+    at.set(Math.cos(angle) * far, mountainAt(angle, v), -Math.sin(angle) * far);
   }, around, out);
 
   // How much lower each place is than the land around it. Less of the sky reaches down there.

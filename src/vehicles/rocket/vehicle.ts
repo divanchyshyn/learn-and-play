@@ -10,6 +10,16 @@ export default defineVehicle({
   },
   paint: 'white',
   order: 50,
+  drives: {
+    name: { nb: 'Rakettdrivstoff', en: 'Rocket fuel' },
+    unit: { one: { nb: 'fat', en: 'barrel' }, many: { nb: 'fat', en: 'barrels' } },
+    empty: { nb: 'Tanken er tom. Raketten lander med reserven.', en: 'The tank is empty. The rocket lands on its reserve.' },
+    home: { nb: 'Hjem nå', en: 'Home now' },
+    engine: 'rocket',
+    places: ['lighthouse', 'nest', 'balloon', 'summit', 'clouds'],
+    lever: 'height',
+    rests: 1.3,
+  },
   parts: [
     {
       id: 'engine',

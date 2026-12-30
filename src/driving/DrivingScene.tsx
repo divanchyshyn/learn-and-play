@@ -6,6 +6,7 @@ import type { Group } from 'three';
 import { useLanguage, useWords } from '../language/useLanguage';
 import { ChaseCamera, Crane, CRANE_AT, Harbour, Model, moored, Stage, StillShadows, Wake } from '../three';
 import type { Point } from '../three';
+import { landAt } from '../three/harbour/land';
 import { simplify } from '../three/simplify';
 import { fuelIn, progress } from '../progress';
 import { useReducedMotion } from '../ui';
@@ -19,6 +20,7 @@ import { ROCKS, yard } from './models';
 import { Balloon, Barge, Eagle, Lamp, Seals, Wreck } from './PlacesScene';
 import { advance } from './trip';
 import type { Trip } from './trip';
+import { CloudSea, Summit } from './HighScene';
 import { UnderWater } from './UnderScene';
 import { WORDS } from './words';
 import type { Place, Round } from './world';
@@ -93,6 +95,8 @@ function Fjord({ trip, others, building, found, towed, berth, ...sailing }: Prop
   const followed = () => {
     const { hull, level } = trip.current;
     const moves = Math.abs(along(hull)) > 0.6;
+    // Behind it there may be a mountain.
+    if (drive.flies?.over) return { x: hull.x, y: level.y, z: hull.z, heading: hull.heading, moves, leastAt: (x: number, z: number) => landAt(x, z) + 5 };
     if (!dives) return { x: hull.x, y: level.y, z: hull.z, heading: hull.heading, moves };
     // The camera follows it down before all of it is under water, so that it never disappears.
     return { x: hull.x, y: level.y, z: hull.z, heading: hull.heading, moves, most: MathUtils.lerp(20, -0.8, MathUtils.smoothstep(-level.y, 0.4, 3)), leastAt: (x: number, z: number) => bedAt(x, z) + 1.4 };
@@ -122,6 +126,8 @@ function Fjord({ trip, others, building, found, towed, berth, ...sailing }: Prop
       <Seals trip={trip} />
       <Wreck />
       {sailing.vehicle.drives!.places.includes('nest') && <Eagle trip={trip} />}
+      {sailing.vehicle.drives!.places.includes('summit') && <Summit />}
+      {sailing.vehicle.drives!.places.includes('clouds') && <CloudSea />}
       {dives && <UnderWater trip={trip} dry={dry} />}
       {model.dock && <InPose {...moored(berth, model.waterline)}><Model make={dock} /></InPose>}
       <Lamp lit={found.includes('lighthouse')} />

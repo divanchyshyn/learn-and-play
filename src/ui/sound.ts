@@ -79,7 +79,7 @@ export interface Engine {
   stop: () => void;
 }
 
-export type EngineKind = 'diesel' | 'rotors' | 'radial' | 'electric';
+export type EngineKind = 'diesel' | 'rotors' | 'radial' | 'electric' | 'rocket';
 
 /** Firings in one round of the engine, before it repeats itself. */
 const CYLINDERS = 6;
@@ -217,6 +217,35 @@ export function electricRound(rate: number): Float32Array<ArrayBuffer> {
   return data;
 }
 
+/** A rocket heard from a good way off: a deep, torn rumble that rolls, with crackles in it. Seven seconds long. */
+export function rocketRound(rate: number): Float32Array<ArrayBuffer> {
+  const { next } = createRng('rocket');
+  const data = new Float32Array(rate * 7);
+  const grit = Array.from(data, () => next() * 2 - 1);
+  const rolls = [4, 7, 11, 19, 31].map((times) => ({ times, at: next() * 6 }));
+  let [soft, low, deep] = [0, 0, 0];
+  for (let i = 0; i < data.length * 2; i += 1) {
+    const at = i % data.length;
+    const t = (at / data.length) * Math.PI * 2;
+    soft += (grit[at]! - soft) * 0.05;
+    low += (soft - low) * 0.02;
+    deep += (low - deep) * 0.002;
+    const roll = rolls.reduce((sum, one) => sum + Math.sin(t * one.times + one.at), 0) / rolls.length;
+    data[at] = (low - deep) * (3.4 + 2 * roll) + (soft - low) * (0.35 + 0.25 * roll);
+  }
+  for (let crackle = 0; crackle < 90; crackle += 1) {
+    const start = Math.floor(next() * data.length);
+    const loud = 0.05 + next() * 0.13;
+    let torn = 0;
+    for (let i = 0; i < rate * 0.05; i += 1) {
+      const at = (start + i) % data.length;
+      torn += (next() * 2 - 1 - torn) * 0.2;
+      data[at] = data[at]! + torn * loud * Math.min(1, i / (rate * 0.002)) * Math.exp((-i / rate) * 70);
+    }
+  }
+  return data;
+}
+
 interface Voice {
   round: (rate: number) => Float32Array<ArrayBuffer>;
   /** At rest and at full power: how fast the round is played, up to which tone it is heard, and how loud it is. */
@@ -228,6 +257,7 @@ const VOICES: Readonly<Record<EngineKind, Voice>> = {
   diesel: { round: dieselRound, pace: [1, 1.75], tone: [700, 1300], volume: [0.13, 0.2] },
   radial: { round: radialRound, pace: [0.8, 1.9], tone: [800, 1500], volume: [0.13, 0.2] },
   electric: { round: electricRound, pace: [0.75, 1.15], tone: [420, 900], volume: [0.2, 0.34] },
+  rocket: { round: rocketRound, pace: [0.85, 1.15], tone: [320, 1500], volume: [0.02, 0.42] },
   rotors: { round: rotorRound, pace: [0.92, 1.2], tone: [900, 1700], volume: [0.2, 0.32] },
 };
 

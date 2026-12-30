@@ -90,6 +90,11 @@ export function ChaseCamera({ follow, back, up, ahead, stiff = false }: Props) {
   const heading = useRef<number | null>(null);
   const target = useRef(new Vector3());
   const above = Math.atan2(up, back);
+  // What the mirror of the sea leaves out: foam, beams of light and clouds.
+  useEffect(() => {
+    camera.layers.enable(1);
+    return () => camera.layers.disable(1);
+  }, [camera]);
   const looking = useLooking(LOWEST - above, HIGHEST - above);
   useFrame((_, delta) => {
     const { x, y, z, heading: goal, moves = true, most = Infinity, leastAt } = follow();

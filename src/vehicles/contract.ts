@@ -119,6 +119,8 @@ export interface Helm {
   turn: number;
   /** −1 is back, 0 is stop, 1 is full. */
   throttle: number;
+  /** The same to its left, for what balances on its engine. The player has no lever for it. */
+  aside?: number;
   /** −1 is down, 1 is up, and 0 stays where it is. */
   lift?: number;
 }
@@ -138,6 +140,10 @@ export interface Flies {
   keel?: number;
   /** It cannot stop in the air: so many metres ahead it looks for what it has to get over, and how steeply it climbs. */
   looks?: { metres: number; slope: number };
+  /** It flies over the mountains, and always this many metres above everything until it lands. */
+  over?: number;
+  /** Its computer: what it does of what it is asked to do. */
+  guides?: (trip: Trip, helm: Helm) => Helm;
   /** What it does by itself when it has nothing left to run on. This is free. */
   alone: (trip: Trip) => Helm;
 }

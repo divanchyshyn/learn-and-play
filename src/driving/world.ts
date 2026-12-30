@@ -24,6 +24,14 @@ interface Block {
 const SHALLOWS = 45;
 /** The edge of the fjord in this direction. */
 export const edge = (angle: number): number => shore(angle) - SHALLOWS;
+/** And how far in over the mountains something can go that flies above them. */
+export const inland = (angle: number): number => shore(angle) + 290;
+
+/** A landing pad on top of a mountain, straight across the fjord. `top` is its deck. */
+export const SUMMIT = { x: 60, z: -445, radius: 9, top: 115.6 } as const;
+/** From here one looks down on the clouds, and here they lie. */
+const ABOVE = 215;
+export const CLOUDS_AT = 165;
 
 /** A rock that stands straight up from the sea. Only what flies can get to the nest on top of it. */
 export const STACK = { x: -30, z: -196, radius: 8.5, top: 38 } as const;
@@ -48,7 +56,7 @@ const wreckRounds: readonly Round[] = [-11, -4, 3, 10].map((ahead) => ({ x: WREC
 const ROUNDS: readonly Round[] = [...SKERRIES, STACK, ...wreckRounds];
 
 /** What there is to find on a trip. The names are saved in the progress, so they never change. */
-export const PLACES = ['lighthouse', 'seals', 'wreck', 'barge', 'nest', 'balloon', 'plane', 'chest'] as const;
+export const PLACES = ['lighthouse', 'seals', 'wreck', 'barge', 'nest', 'balloon', 'plane', 'chest', 'summit', 'clouds'] as const;
 export type Place = (typeof PLACES)[number];
 /** Those that are found by coming this close, and at the right height. The barge has to be touched. */
 const NEAR: readonly (Round & { place: Place; from?: number })[] = [
@@ -59,6 +67,8 @@ const NEAR: readonly (Round & { place: Place; from?: number })[] = [
   { place: 'balloon', x: BALLOON.x, z: BALLOON.z, radius: 48, from: BALLOON.y - 14, top: Infinity },
   { place: 'plane', ...SUNK.plane, radius: 26, from: -Infinity, top: -8 },
   { place: 'chest', ...SUNK.chest, radius: 22, from: -Infinity, top: -8 },
+  { place: 'summit', ...SUMMIT, radius: 26, from: SUMMIT.top - 5, top: SUMMIT.top + 12 },
+  { place: 'clouds', x: 0, z: 0, radius: Infinity, from: ABOVE, top: Infinity },
 ];
 /** From higher up than this, what is on the sea is too far away to be seen well. */
 const SIGHT = 45;
@@ -95,6 +105,7 @@ const FLOWN_BLOCKS: readonly Block[] = [
 const FLOWN_ROUNDS: readonly Round[] = [
   { x: BALLOON.x, z: BALLOON.z, radius: BALLOON.radius, foot: BALLOON.y, top: BALLOON.y + BALLOON.tall },
   STACK,
+  SUMMIT,
   { x: SKERRIES[0]!.x, z: SKERRIES[0]!.z, radius: 2.6, top: 20 },
   ...wreckRounds.map((round) => ({ ...round, top: 9.5 })),
   // The crane, and its jib as it stands when nobody uses it.
@@ -147,9 +158,9 @@ export interface Push {
 /**
  * How far something round has to be moved to be clear of quays, skerries and
  * shore, and of what else is `there`. Nothing when it is clear. `y` is how high
- * something that flies is: it goes over what is lower.
+ * something that flies is: it goes over what is lower. `far` is the edge of where it can go.
  */
-export function pushOff(x: number, z: number, radius: number, there: readonly Round[] = [], y?: number): Push | null {
+export function pushOff(x: number, z: number, radius: number, there: readonly Round[] = [], y?: number, far = edge): Push | null {
   const [blocks, rounds] = y === undefined ? [BLOCKS, ROUNDS] : [FLOWN_BLOCKS, FLOWN_ROUNDS];
   let [toX, toZ] = [x, z];
   // One push may lead into the next thing, as in a corner.
@@ -159,11 +170,11 @@ export function pushOff(x: number, z: number, radius: number, there: readonly Ro
       if (!isWall(block, y)) continue;
       const [nearX, nearZ] = [Math.max(block.x[0], Math.min(block.x[1], toX)), Math.max(block.z[0], Math.min(block.z[1], toZ))];
       const [dx, dz] = [toX - nearX, toZ - nearZ];
-      const far = Math.hypot(dx, dz);
-      if (far >= radius) continue;
-      if (far > 0) {
-        toX = nearX + (dx / far) * radius;
-        toZ = nearZ + (dz / far) * radius;
+      const away = Math.hypot(dx, dz);
+      if (away >= radius) continue;
+      if (away > 0) {
+        toX = nearX + (dx / away) * radius;
+        toZ = nearZ + (dz / away) * radius;
       } else {
         // The middle is inside: out by the shortest way.
         const ways = [[block.x[0] - radius, toZ], [block.x[1] + radius, toZ], [toX, block.z[0] - radius], [toX, block.z[1] + radius]] as const;
@@ -174,14 +185,14 @@ export function pushOff(x: number, z: number, radius: number, there: readonly Ro
       for (const one of list) {
         if (!isWall(one, y)) continue;
         const [dx, dz] = [toX - one.x, toZ - one.z];
-        const far = Math.hypot(dx, dz) || 0.001;
-        if (far >= radius + one.radius) continue;
-        toX = one.x + (dx / far) * (radius + one.radius);
-        toZ = one.z + (dz / far) * (radius + one.radius);
+        const away = Math.hypot(dx, dz) || 0.001;
+        if (away >= radius + one.radius) continue;
+        toX = one.x + (dx / away) * (radius + one.radius);
+        toZ = one.z + (dz / away) * (radius + one.radius);
       }
     }
     const out = Math.hypot(toX, toZ);
-    const most = edge(Math.atan2(-toZ, toX)) - radius;
+    const most = far(Math.atan2(-toZ, toX)) - radius;
     if (out > most) {
       toX *= most / out;
       toZ *= most / out;
