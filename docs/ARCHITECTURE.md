@@ -300,7 +300,7 @@ light through the waves in `src/games/fishing/sea.ts`. For many equal things tha
 
 A phone should manage 30 frames a second: stay below about 60 draw calls and
 200,000 triangles, and create nothing inside `useFrame`. On a phone screen the
-heaviest pages have 53 calls (Katapulten) and 160,000 triangles (the base with all
+heaviest pages have 53 calls (Katapulten) and 175,000 triangles (the base with all
 the vehicles). On a wide screen that base has 68 calls.
 
 ## A new vehicle
