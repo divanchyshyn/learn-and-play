@@ -24,6 +24,16 @@ export interface PartDefinition {
   work?: Text;
 }
 
+/** What a vehicle runs on, and what is said about it. */
+export interface Energy {
+  /** `Diesel`. */
+  name: Text;
+  /** One of them, and more: `liter`, `litres`. It lasts ten seconds at full speed. */
+  unit: { one: Text; many: Text };
+  /** `Tanken er tom.` */
+  empty: Text;
+}
+
 export interface VehicleDefinition {
   /** `Slepebåten`, and with the article in English too: `The tugboat`. */
   title: Text;
@@ -44,7 +54,7 @@ export interface VehicleDefinition {
   order: number;
   parts: readonly PartDefinition[];
   /** The player can take it out when it is launched. Then the model has a `drive`. */
-  drives?: boolean;
+  drives?: Energy;
   /** The 3D model, loaded with the scene: `() => import('./model')`. */
   load: () => Promise<{ default: VehicleModel }>;
 }
@@ -106,8 +116,6 @@ export interface Drive {
   view: { back: number; up: number; ahead: number };
   /** Where the foam behind it begins, and half its width there. */
   wake: { stern: number; wide: number };
-  /** The note of its engine, in hertz. */
-  hum: number;
 }
 
 /**

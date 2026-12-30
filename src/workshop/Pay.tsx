@@ -17,10 +17,12 @@ interface Props {
   /** `firstTry` is false after a mistake. */
   onPaid: (firstTry: boolean) => void;
   onBack: () => void;
+  /** The price of one, when it is sold by something else than the piece. */
+  each?: (price: number) => string;
 }
 
 /** Paying is the maths: the right amount has to be laid on the counter. A wrong one shows how much is missing. */
-export function Pay({ part, bill, purse, skills, onPaid, onBack }: Props) {
+export function Pay({ part, bill, purse, skills, onPaid, onBack, each }: Props) {
   const language = useLanguage();
   const t = useWords(WORDS);
   const [laid, setLaid] = useState<readonly Value[]>([]);
@@ -46,7 +48,7 @@ export function Pay({ part, bill, purse, skills, onPaid, onBack }: Props) {
 
   const lines: [string, string][] =
     made.kind === 'sum' ? [[name, `${made.part} kr`], [part.work?.[language] ?? t.mounting, `${made.fitting} kr`]]
-    : made.kind === 'several' ? [[`${made.count} ${part.pieces.name[language]}`, t.each(made.each)]]
+    : made.kind === 'several' ? [[`${made.count} ${part.pieces.name[language]}`, (each ?? t.each)(made.each)]]
     : made.kind === 'less' ? [[name, `${made.full} kr`], [t.discount, `−${made.off} kr`]]
     : [[name, `${bill.price} kr`]];
   const ask = t.asks(bill);

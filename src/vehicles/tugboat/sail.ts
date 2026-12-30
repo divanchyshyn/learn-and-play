@@ -39,4 +39,4 @@ export function lies(hull: Hull, time: number, calm: boolean): Pose {
   };
 }
 
-export const drive: Drive = { shape, step: sail, pose: lies, topSpeed: TOP_SPEED, view: { back: 37, up: 14, ahead: 12 }, wake: { stern: -8, wide: 3.2 }, hum: 46 };
+export const drive: Drive = { shape, step: sail, pose: lies, topSpeed: TOP_SPEED, view: { back: 37, up: 14, ahead: 12 }, wake: { stern: -8, wide: 3.2 } };

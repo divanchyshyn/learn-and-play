@@ -26,6 +26,24 @@ export const SKERRIES: readonly Round[] = [
   { x: 118, z: -128, radius: 7 },
 ];
 
+/** An old coaster that ran up on the last of them. Its stern is under water. */
+export const WRECK = { x: 98, z: -124, heading: 1.77 } as const;
+const wreckRounds: readonly Round[] = [-11, -4, 3, 10].map((ahead) => ({ x: WRECK.x + Math.sin(WRECK.heading) * ahead, z: WRECK.z + Math.cos(WRECK.heading) * ahead, radius: 4.6 }));
+/** Everything round that never moves. */
+const ROUNDS: readonly Round[] = [...SKERRIES, ...wreckRounds];
+
+/** What there is to find on a trip. The names are saved in the progress, so they never change. */
+export const PLACES = ['lighthouse', 'seals', 'wreck', 'barge'] as const;
+export type Place = (typeof PLACES)[number];
+/** Those that are found by coming this close. The barge has to be touched. */
+const NEAR: readonly (Round & { place: Place })[] = [
+  { place: 'lighthouse', ...SKERRIES[0]!, radius: 46 },
+  { place: 'seals', ...SKERRIES[1]!, radius: 38 },
+  { place: 'wreck', x: WRECK.x, z: WRECK.z, radius: 44 },
+];
+/** The place that is here, if there is one. */
+export const placeAt = (x: number, z: number): Place | null => NEAR.find((one) => Math.hypot(x - one.x, z - one.z) < one.radius)?.place ?? null;
+
 /** The slip goes on under the sea, and is in the way for as long as the keel would touch it. */
 const DRAUGHT = 2.2;
 const slipReaches = slipTop - (slipHeight(slipTop) + DRAUGHT) / ((slipHeight(slipTop) - slipHeight(slipTop - 12)) / 12);
@@ -59,7 +77,7 @@ export function pushOff(x: number, z: number, radius: number, there: readonly Ro
         [toX, toZ] = ways.reduce((best, way) => (Math.hypot(way[0] - toX, way[1] - toZ) < Math.hypot(best[0] - toX, best[1] - toZ) ? way : best));
       }
     }
-    for (const list of [SKERRIES, there]) {
+    for (const list of [ROUNDS, there]) {
       for (const one of list) {
         const [dx, dz] = [toX - one.x, toZ - one.z];
         const far = Math.hypot(dx, dz) || 0.001;

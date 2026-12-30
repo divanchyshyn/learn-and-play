@@ -5,7 +5,7 @@ import { AdditiveBlending, BufferAttribute, BufferGeometry, DoubleSide, MathUtil
 import type { Group, InstancedMesh, Mesh } from 'three';
 import { createRng } from '../../maths';
 import { glowTexture } from '../../three/textures';
-import { gullShape, herringShape, jellyfishShape, sealShape } from './animals';
+import { gullShape, herringShape, jellyfishShape, sealShape } from '../../three/life/animals';
 import { FLOOR } from './models';
 import { BELOW, clock, swimmer } from './sea';
 import { visitsAt } from './visits';

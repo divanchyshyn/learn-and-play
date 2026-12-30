@@ -1,6 +1,6 @@
 import type { BufferGeometry } from 'three';
-import { finish, Solid } from '../../three';
-import { rod, skin, turned } from '../../three/shapes';
+import { rod, skin, turned } from '../shapes';
+import { finish, Solid } from '../solid';
 import { blotches, breast, build, mix, sail, step } from './fish';
 import type { Species } from './fish';
 

@@ -108,12 +108,14 @@ export default function Workshop({ vehicles = allVehicles }: { vehicles?: readon
 
   const controls = () => {
     const more = vehicles[next];
+    const trip = is3D && vehicle.drives;
     if (painting) return <Painting key={painting} state={state} vehicles={launched} vehicle={vehicle} onTurnTo={setAtPaint} building={more} onBuild={build} />;
     if (step === 'afloat') {
       return (
         <>
           <Line text={vehicle.words.launched[language]} />
-          <Link to={{ page: 'home' }} className={buttonClass('primary')}>{toBase}</Link>
+          {trip && <Link to={{ page: 'drive', slug: vehicle.slug }} className={buttonClass('primary')}>{t.trip}</Link>}
+          <Link to={{ page: 'home' }} className={buttonClass(trip ? undefined : 'primary')}>{toBase}</Link>
           {more ? <Button onClick={build}>{t.build(more.title[language])}</Button> : <Button onClick={() => paint(vehicle.slug)}>{t.choosePaint}</Button>}
         </>
       );

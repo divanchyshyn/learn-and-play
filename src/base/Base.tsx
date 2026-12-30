@@ -40,6 +40,7 @@ export function Base({ games }: { games: readonly Game[] }) {
               activities={activities}
               pointed={pointed}
               onOpen={open}
+              onTrip={(slug) => navigate({ page: 'drive', slug })}
               building={building}
               afloat={afloat}
             />

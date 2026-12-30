@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry, Color } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { skin } from '../../three/shapes';
-import type { Point } from '../../three';
+import { skin } from '../shapes';
+import type { Point } from '../shapes';
 
 /**
  * Fish built from cross-sections and fins. Everything is measured in lengths of

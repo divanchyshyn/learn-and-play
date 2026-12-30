@@ -22,6 +22,31 @@ A launched vehicle can be painted in five other colours. Paint costs a little mo
 than a part, about three minutes of play, and is there to be earned after the last
 vehicle too. A colour that is bought can be put on again for free.
 
+## Ut på tur
+
+A launched vehicle can be taken out. The tugboat is the first; the others follow. The
+player steers freely in the fjord, with a rudder for the left thumb and a throttle for
+the right one, or the arrow keys. Pulling the picture looks around. Quays, skerries and
+the shore stop the boat softly: nothing breaks.
+
+**Fuel is what limits it.** The first tank is free and lasts two minutes at full speed.
+After that fuel is bought, and a minute at full speed costs about what a minute of
+the games pays. The player chooses how many litres, sees `7 liter à 4 kr`, and lays the
+money without being told the sum. Before the tables are open the whole price is shown.
+The price changes only when fuel is bought, never while the player saves for it.
+
+- Fuel falls with the throttle, never with the clock. Lying still is free, and slow
+  goes further. What is left is kept.
+- When the tank is empty the engine stops. Then the player buys more on the spot, is
+  towed home for free, or goes to the games to earn. Nobody gets stuck.
+- There are places to find: a lighthouse that lights up and stays lit, seals, a
+  wreck, and a loose barge that can be pushed. They are remembered, and pay nothing.
+
+A trip is a reward and not a game, so the rules below about maths every 20 seconds do
+not apply to it. There are no tasks, points, races or damage out there.
+
+A trip needs 3D. On a device without it, it is not offered.
+
 ## Two languages
 
 The app is in Norwegian Bokmål and English: text, signs, reading aloud, and what
@@ -39,7 +64,8 @@ is always Norwegian, because the site has one manifest.
    from four.
 3. **A mistake shows its own result**: the shot lands 8 m short, the bridge
    lacks 4 m. Then try again, free.
-4. Rewards come from solved tasks, never speed. Nothing earned is ever lost.
+4. Rewards come from solved tasks, never speed. Nothing earned is ever lost: fuel is
+   used only by driving.
 5. A new maths decision at least every 20 seconds or so.
 6. Almost no text. Every line can be read aloud.
 7. Realistic materials, light and proportions. No emoji, mascots or toy shapes.

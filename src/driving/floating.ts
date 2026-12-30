@@ -39,6 +39,12 @@ export function glide(hull: Hull, { drag }: HullShape, push: number, turn: numbe
   return { x: hull.x + vx * seconds, z: hull.z + vz * seconds, heading, vx, vz, spin };
 }
 
+/** Its fenders where they are now, as things that are in the way of others. */
+export const roundsOf = (hull: Hull, { fenders }: HullShape): Round[] => fenders.map(({ ahead, radius }) => {
+  const [x, z] = fenderAt(hull, ahead);
+  return { x, z, radius };
+});
+
 const fenderAt = (hull: Hull, ahead: number): readonly [number, number] => [hull.x + Math.sin(hull.heading) * ahead, hull.z + Math.cos(hull.heading) * ahead];
 
 /** Moved by `dx` and `dz` at a place on it: it stops going that way, and turns off. */

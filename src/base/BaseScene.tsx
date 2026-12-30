@@ -2,10 +2,11 @@ import { useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLanguage, useWords } from '../language/useLanguage';
-import { Crane, CRANE_AT, FitCamera, Harbour, Model, Sign, Stage, StillShadows } from '../three';
+import { Crane, CRANE_AT, FitCamera, Harbour, Model, moored, Sign, Stage, StillShadows } from '../three';
 import { useReducedMotion } from '../ui';
 import { Afloat, Building } from '../vehicles/HarbourScene';
 import type { InBuild, InHarbour } from '../vehicles/inHarbour';
+import { InPose, useVehicle } from '../vehicles/VehicleScene';
 import { buildPlaces, placesFor, SIGN, SIGN_COLOURS, SIGN_TURN } from './places';
 import { WORDS } from './words';
 
@@ -19,6 +20,8 @@ interface Props {
   /** The one its link points at right now. */
   pointed?: string | null;
   onOpen: (slug: string) => void;
+  /** A finished vehicle that can be taken out was pressed. */
+  onTrip: (slug: string) => void;
   /** The vehicle on the slip, if one is left to build. */
   building: InBuild | null;
   afloat: readonly InHarbour[];
@@ -77,6 +80,38 @@ function View() {
   );
 }
 
+function useHand(): (over: boolean) => void {
+  useEffect(() => () => {
+    document.body.style.cursor = '';
+  }, []);
+  return (over) => {
+    document.body.style.cursor = over ? 'pointer' : '';
+  };
+}
+
+/** Something at its berth that can be pressed. The box is a little larger than it is, for a finger. */
+function Waiting({ entry, onTrip }: { entry: InHarbour; onTrip: (slug: string) => void }) {
+  const { size: [long, high, wide], waterline } = useVehicle(entry.vehicle);
+  const hand = useHand();
+  return (
+    <InPose {...moored(entry.berth, waterline)}>
+      <mesh
+        position={[0, high / 2, 0]}
+        onClick={(event) => {
+          event.stopPropagation();
+          // A pull that ends here is not a press.
+          if (event.delta < 8) onTrip(entry.vehicle.slug);
+        }}
+        onPointerOver={() => hand(true)}
+        onPointerOut={() => hand(false)}
+      >
+        <boxGeometry args={[long + 2, high + 2, wide + 3]} />
+        <meshBasicMaterial colorWrite={false} depthWrite={false} />
+      </mesh>
+    </InPose>
+  );
+}
+
 function Places({ activities, pointed, onOpen }: Pick<Props, 'activities' | 'pointed' | 'onOpen'>) {
   const [hovered, setHovered] = useState<string | null>(null);
   const slugs = activities.map(({ slug }) => slug).join(' ');
@@ -129,7 +164,7 @@ function Places({ activities, pointed, onOpen }: Pick<Props, 'activities' | 'poi
 }
 
 /** The harbour, where every activity is a place that can be pressed. The page has the same places as links. */
-export default function BaseScene({ activities, pointed, onOpen, building, afloat }: Props) {
+export default function BaseScene({ activities, pointed, onOpen, onTrip, building, afloat }: Props) {
   const calm = useReducedMotion();
   const language = useLanguage();
   const label = useWords(WORDS).scene(building && building.vehicle.title[language], afloat.map(({ vehicle }) => vehicle.words.launched[language]));
@@ -141,6 +176,7 @@ export default function BaseScene({ activities, pointed, onOpen, building, afloa
       <Crane at={CRANE_AT} hook={[3, 15, -9]} />
       {building && <Building {...building} />}
       {afloat.map((entry) => <Afloat key={entry.vehicle.slug} {...entry} />)}
+      {afloat.filter(({ vehicle }) => vehicle.drives).map((entry) => <Waiting key={entry.vehicle.slug} entry={entry} onTrip={onTrip} />)}
       <Places activities={activities} pointed={pointed} onOpen={onOpen} />
     </Stage>
   );

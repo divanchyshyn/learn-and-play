@@ -135,3 +135,196 @@
     height: 10.5rem;
   }
 }
+
+/* While it is towed home. */
+.scene::after {
+  position: absolute;
+  inset: 0;
+  background: #0b1418;
+  opacity: 0;
+  transition: opacity 450ms;
+  content: '';
+  pointer-events: none;
+}
+
+.scene[data-dark='true']::after {
+  opacity: 1;
+}
+
+.top {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  pointer-events: none;
+}
+
+.gauge {
+  display: grid;
+  gap: 5px;
+  align-content: center;
+  width: 8.5rem;
+  min-height: 3.25rem;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--key-side);
+  border-radius: var(--radius);
+  background: var(--key);
+  box-shadow: var(--key-high);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.gauge:hover {
+  background: var(--key-lit);
+}
+
+.tank {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  height: 9px;
+  border-radius: 5px;
+  background: var(--display);
+  box-shadow: var(--display-edge);
+}
+
+.level,
+.more {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--on-display);
+}
+
+.more {
+  opacity: 0.4;
+}
+
+.tank[data-low='true'] .level {
+  background: var(--missed);
+}
+
+.found {
+  display: flex;
+  gap: var(--space-1);
+  margin: 0 0 0 auto;
+  padding: var(--space-1);
+  border-radius: 1.5rem;
+  background: rgb(12 22 27 / 55%);
+  list-style: none;
+}
+
+.found li {
+  width: 2.1rem;
+  height: 2.1rem;
+  border: 1.5px dashed rgb(255 255 255 / 45%);
+  border-radius: 50%;
+}
+
+.found li[data-known='true'] {
+  border: 1.5px solid var(--brass);
+  background: var(--display);
+}
+
+.found svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 4px;
+  fill: none;
+  stroke: var(--on-display);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.news {
+  position: absolute;
+  inset: 4.75rem var(--space-3) auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: fit-content;
+  margin: 0 auto;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--seam);
+  border-radius: var(--radius);
+  background: var(--panel);
+  font-weight: 500;
+}
+
+/* Where the Workshop has its controls: below, and at the side on wider screens. */
+.pump {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: safe center;
+  justify-items: center;
+  gap: var(--space-3);
+  max-height: 100%;
+  padding: var(--space-3);
+  overflow-y: auto;
+  border-top: 1px solid var(--seam);
+  background: var(--panel);
+  box-shadow: inset 0 1px 0 var(--shine);
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  font-weight: 500;
+}
+
+.pump > .tank {
+  width: min(100%, 20rem);
+  height: 14px;
+  border-radius: 7px;
+}
+
+.amount {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.price {
+  flex: 0 1 11rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+@media (min-aspect-ratio: 1/1) {
+  .pump {
+    inset: 0 0 0 auto;
+    width: clamp(17rem, 33%, 24rem);
+    border-top: 0;
+    border-left: 1px solid var(--seam);
+    box-shadow: inset 1px 0 0 var(--shine);
+  }
+
+  .top:has(~ .pump) {
+    right: clamp(17rem, 33%, 24rem);
+  }
+}
