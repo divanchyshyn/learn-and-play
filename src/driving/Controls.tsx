@@ -19,23 +19,33 @@ const LEFT = ['ArrowLeft', 'a', 'A'];
 const RIGHT = ['ArrowRight', 'd', 'D'];
 const UP = ['ArrowUp', 'w', 'W'];
 const DOWN = ['ArrowDown', 's', 'S'];
+const HIGHER = ['e', 'E'];
+const LOWER = ['q', 'Q'];
 
 interface Props {
   gear: number;
   onGear: (gear: number) => void;
   /** Called with every small movement, so it must not draw the page again. */
   onTurn: (turn: Helm['turn']) => void;
+  /** The lever for up and down, for vehicles that have one. */
+  onLift?: (lift: number) => void;
 }
 
-/** A rudder for the left thumb, which goes back to the middle by itself, and a throttle for the right one. The arrow keys do the same. */
-export function Controls({ gear, onGear, onTurn }: Props) {
+/** A rudder for the left thumb, which goes back to the middle by itself, and a throttle for the right one. The arrow keys do the same.
+ * What can go up and down has one more lever, which goes back to level by itself: E and Q. */
+export function Controls({ gear, onGear, onTurn, onLift }: Props) {
   const t = useWords(WORDS);
   const [turn, setTurn] = useState(0);
+  const [lift, setLift] = useState(0);
   const held = useRef(new Set<string>());
 
   const steer = (to: number) => {
     setTurn(to);
     onTurn(to);
+  };
+  const raise = (to: number) => {
+    setLift(to);
+    onLift?.(to);
   };
   const shift = (to: number) => {
     const next = Math.max(0, Math.min(GEARS.length - 1, to));
@@ -43,7 +53,9 @@ export function Controls({ gear, onGear, onTurn }: Props) {
     play('click');
     onGear(next);
   };
-  const steerByKeys = () => steer(Number(RIGHT.some((key) => held.current.has(key))) - Number(LEFT.some((key) => held.current.has(key))));
+  const holds = (keys: readonly string[]): number => Number(keys.some((key) => held.current.has(key)));
+  const steerByKeys = () => steer(holds(RIGHT) - holds(LEFT));
+  const raiseByKeys = () => raise(holds(HIGHER) - holds(LOWER));
 
   const down = useEffectEvent((event: KeyboardEvent) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -52,17 +64,24 @@ export function Controls({ gear, onGear, onTurn }: Props) {
       if (event.repeat) return;
       held.current.add(event.key);
       steerByKeys();
+    } else if (onLift && (HIGHER.includes(event.key) || LOWER.includes(event.key))) {
+      if (event.repeat) return;
+      held.current.add(event.key);
+      raiseByKeys();
     } else if (UP.includes(event.key) || DOWN.includes(event.key)) {
       event.preventDefault();
       if (!event.repeat) shift(gear + (UP.includes(event.key) ? 1 : -1));
     }
   });
   const up = useEffectEvent((event: KeyboardEvent) => {
-    if (held.current.delete(event.key)) steerByKeys();
+    if (!held.current.delete(event.key)) return;
+    if (HIGHER.includes(event.key) || LOWER.includes(event.key)) raiseByKeys();
+    else steerByKeys();
   });
   const letGo = useEffectEvent(() => {
     held.current.clear();
     steer(0);
+    if (onLift) raise(0);
   });
   useEffect(() => {
     const [onDown, onUp, onBlur] = [(event: KeyboardEvent) => down(event), (event: KeyboardEvent) => up(event), () => letGo()];
@@ -90,6 +109,14 @@ export function Controls({ gear, onGear, onTurn }: Props) {
     const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
     move((event.clientX - left) / width, 1 - (event.clientY - top) / height);
   };
+  /** When the lever itself has the focus, the arrow keys move it instead of the throttle. */
+  const raiseByArrow = (event: Press) => {
+    const way = Number(event.key === 'ArrowUp') - Number(event.key === 'ArrowDown');
+    if (way === 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    raise(event.type === 'keydown' ? way : 0);
+  };
   /** Home and End come on top of the arrow keys, which are heard everywhere. */
   const ends = (event: Press) => {
     if (event.key === 'Home') shift(0);
@@ -116,6 +143,30 @@ export function Controls({ gear, onGear, onTurn }: Props) {
         </svg>
         <span className={styles.knob} style={{ left: `${50 + turn * 34}%` }} />
       </div>
+      {onLift && (
+        <div
+          className={styles.lift}
+          role="slider"
+          tabIndex={0}
+          aria-orientation="vertical"
+          aria-label={t.lift}
+          aria-valuemin={-100}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(lift * 100)}
+          aria-valuetext={lift < -0.05 ? t.lifts.down : lift > 0.05 ? t.lifts.up : t.lifts.none}
+          onKeyDown={raiseByArrow}
+          onKeyUp={raiseByArrow}
+          onBlur={() => raise(0)}
+          {...drag((_, high) => raise(Math.max(-1, Math.min(1, (high - 0.5) / 0.32))))}
+          onPointerUp={() => raise(0)}
+          onPointerCancel={() => raise(0)}
+        >
+          <svg className={styles.ways} viewBox="0 0 30 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+            <path d="m8 13 7-7 7 7M8 87l7 7 7-7" />
+          </svg>
+          <span className={styles.knob} style={{ top: `${50 - lift * 30}%` }} />
+        </div>
+      )}
       <div
         className={styles.throttle}
         role="slider"

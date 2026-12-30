@@ -1,13 +1,18 @@
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import type { BufferGeometry, Group, MeshBasicMaterial } from 'three';
-import { DoubleSide } from 'three';
+import { DoubleSide, MathUtils } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Model } from '../../three/Model';
 import type { Point } from '../../three/shapes';
 import type { VehicleModel } from '../contract';
 import { Painted } from '../repaint';
 import { flight, speedAt, turnedAt } from './flight';
+import { drive } from './fly';
+import { hasLanded } from '../../driving/trip';
+import type { Trip } from '../../driving/trip';
+import { useReducedMotion } from '../../ui/useReducedMotion';
+import { Beam } from './Beam';
 import {
   ANTENNA, antenna, ARM_TOPS, arms, battery, BATTERY_TOPS, bellyAt, body, camera, CAMERA_TOP, autopilot, cover, COVER_TOPS, cradle, DECK, float,
   gear, GEAR_TOPS, LIGHT_TOPS, LIGHTS, lights, loudspeaker, motors, parachute, PARACHUTE_TOP, RESTS, ROTOR, rotor, SEARCH_LAMPS, SEARCH_TOPS, searchlights, SPEAKER, TIPS, winch,
@@ -26,13 +31,13 @@ const HUBS: readonly Point[] = TIPS.map(([x, , z]) => [x, ROTOR.y, z]);
 const rotors = (): BufferGeometry => mergeGeometries(HUBS.map((hub, i) => rotor(RESTS[i]!.way).rotateY(RESTS[i]!.turn).translate(...hub)));
 const [left, right] = [() => rotor(1), () => rotor(-1)];
 
-/** The rotors while it flies, with the grey disc that is seen when they are fast. */
-function Rotors({ time }: { time: () => number }) {
+/** The rotors while it flies, with the grey disc that is seen when they are fast. `turned` is in radians. */
+function Spinning({ turned, speedOf }: { turned: (delta: number) => number; speedOf: () => number }) {
   const hubs = useRef<(Group | null)[]>([]);
   const discs = useRef<(MeshBasicMaterial | null)[]>([]);
-  useFrame(() => {
-    const turn = turnedAt(time()) * HALF_TURNS * Math.PI;
-    const speed = speedAt(time());
+  useFrame((_, delta) => {
+    const turn = turned(delta);
+    const speed = speedOf();
     RESTS.forEach(({ way, turn: rest }, i) => {
       hubs.current[i]!.rotation.y = rest + way * turn;
       discs.current[i]!.opacity = 0.2 * speed;
@@ -48,6 +53,31 @@ function Rotors({ time }: { time: () => number }) {
       </mesh>
     </group>
   ));
+}
+
+function Rotors({ time }: { time: () => number }) {
+  return <Spinning turned={() => turnedAt(time()) * HALF_TURNS * Math.PI} speedOf={() => speedAt(time())} />;
+}
+
+/** Radians a second when it hovers. Real ones are so fast that they seem to stand still. */
+const HOVERS = 21;
+function Live({ trip }: { trip: () => Trip }) {
+  const calm = useReducedMotion();
+  const now = useRef({ speed: 0, turned: 0 });
+  const turned = (delta: number): number => {
+    const seconds = Math.min(delta, 0.1);
+    const { power } = trip();
+    const goal = power === null || hasLanded(trip()) && power === 0 ? 0 : 0.85 + 0.15 * power;
+    now.current.speed = MathUtils.damp(now.current.speed, goal, goal ? 3 : 1.2, seconds);
+    if (!calm) now.current.turned += now.current.speed * HOVERS * seconds;
+    return now.current.turned;
+  };
+  return (
+    <>
+      <Spinning turned={turned} speedOf={() => now.current.speed} />
+      <Beam trip={trip} />
+    </>
+  );
 }
 
 const above = { around: 55, above: 36 };
@@ -77,7 +107,8 @@ export default {
     rotors: { make: rotors, hangs: HUBS.map(([x, y, z]): Point => [x, y + 0.12, z]), beam: true, view: { ...above, size: 8.5 } },
     lights: { make: lights, hangs: LIGHT_TOPS, beam: true, view: { ...above, above: 24, size: 8.5 }, lamps: LIGHTS },
   },
-  running: { parts: ['rotors'], Look: Rotors },
+  running: { parts: ['rotors'], Look: Rotors, Live },
+  drive,
   launch: {
     seconds: SECONDS,
     pose: flight,

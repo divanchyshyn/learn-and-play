@@ -96,7 +96,7 @@ export function Pump({ vehicle, onBack, onTow, onFilled }: Props) {
       )}
       <div className={styles.row}>
         {onBack && <Button onClick={onBack}>{t.back}</Button>}
-        {!onBack && onTow && <Button onClick={onTow}>{t.tow}</Button>}
+        {!onBack && onTow && <Button onClick={onTow}>{energy.home[language]}</Button>}
         {poor && <Link to={{ page: 'home' }} className={buttonClass('primary')}>{t.earn}</Link>}
         {now && !poor && <Button look="primary" onClick={buy}>{t.buy}</Button>}
       </div>

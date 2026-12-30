@@ -1,23 +1,30 @@
-import { BERTHS, QUAYS, shore, slipHeight, slipTop } from '../three/harbour/places';
+import { createRng } from '../maths';
+import { BERTHS, BUILD_AT, CRANE_AT, QUAY, QUAYS, SHED_AT, shore, slipHeight, slipTop } from '../three/harbour/places';
 
-/** Where a boat can go in the fjord, seen from above: x to the right, z towards the player, in metres. */
+/** Where a vehicle can go in the fjord, seen from above: x to the right, z towards the player, in metres. */
 
 /** Something round that is in the way. */
 export interface Round {
   x: number;
   z: number;
   radius: number;
+  /** How high above the sea it ends, for what flies. Left out when nothing can fly over it. */
+  top?: number;
 }
 
 interface Block {
   x: readonly [number, number];
   z: readonly [number, number];
+  top?: number;
 }
 
 /** Boats turn here, before the mountains come so close that they look like a drawing. */
 const SHALLOWS = 45;
 /** The edge of the fjord in this direction. */
 export const edge = (angle: number): number => shore(angle) - SHALLOWS;
+
+/** A rock that stands straight up from the sea. Only what flies can get to the nest on top of it. */
+export const STACK = { x: -30, z: -196, radius: 8.5, top: 38 } as const;
 
 /** Skerries, with the lighthouse on the first. */
 export const SKERRIES: readonly Round[] = [
@@ -30,24 +37,80 @@ export const SKERRIES: readonly Round[] = [
 export const WRECK = { x: 98, z: -124, heading: 1.77 } as const;
 const wreckRounds: readonly Round[] = [-11, -4, 3, 10].map((ahead) => ({ x: WRECK.x + Math.sin(WRECK.heading) * ahead, z: WRECK.z + Math.cos(WRECK.heading) * ahead, radius: 4.6 }));
 /** Everything round that never moves. */
-const ROUNDS: readonly Round[] = [...SKERRIES, ...wreckRounds];
+const ROUNDS: readonly Round[] = [...SKERRIES, STACK, ...wreckRounds];
 
 /** What there is to find on a trip. The names are saved in the progress, so they never change. */
-export const PLACES = ['lighthouse', 'seals', 'wreck', 'barge'] as const;
+export const PLACES = ['lighthouse', 'seals', 'wreck', 'barge', 'nest'] as const;
 export type Place = (typeof PLACES)[number];
-/** Those that are found by coming this close. The barge has to be touched. */
-const NEAR: readonly (Round & { place: Place })[] = [
+/** Those that are found by coming this close, and at the right height. The barge has to be touched. */
+const NEAR: readonly (Round & { place: Place; from?: number })[] = [
   { place: 'lighthouse', ...SKERRIES[0]!, radius: 46 },
   { place: 'seals', ...SKERRIES[1]!, radius: 38 },
   { place: 'wreck', x: WRECK.x, z: WRECK.z, radius: 44 },
+  { place: 'nest', ...STACK, radius: 24, from: STACK.top - 6, top: Infinity },
 ];
+/** From higher up than this, what is on the sea is too far away to be seen well. */
+const SIGHT = 45;
 /** The place that is here, if there is one. */
-export const placeAt = (x: number, z: number): Place | null => NEAR.find((one) => Math.hypot(x - one.x, z - one.z) < one.radius)?.place ?? null;
+export const placeAt = (x: number, z: number, y = 0): Place | null =>
+  NEAR.find(({ from = -5, top = SIGHT, ...one }) => y >= from && y <= top && Math.hypot(x - one.x, z - one.z) < one.radius)?.place ?? null;
 
 /** The slip goes on under the sea, and is in the way for as long as the keel would touch it. */
 const DRAUGHT = 2.2;
 const slipReaches = slipTop - (slipHeight(slipTop) + DRAUGHT) / ((slipHeight(slipTop) - slipHeight(slipTop - 12)) / 12);
 const BLOCKS: readonly Block[] = [...QUAYS, { x: [-5, 5], z: [slipReaches, slipTop] }];
+
+/** Containers on the quay behind the crane, drawn by `yard`. */
+export const STACKS: readonly { x: number; z: number; layers: readonly { colour: number; aside: number; turn: number }[] }[] = (() => {
+  const rng = createRng('stacks');
+  return [46, 53, 60, 72, 79].flatMap((x) => [-8, -5, 8, 11, 14, 30, 33].map((z) => (
+    { x, z, layers: Array.from({ length: rng.int(0, 3) }, () => ({ colour: rng.pick([0, 1, 2, 3, 4]), aside: rng.next() * 0.12, turn: rng.next() * 0.8 })) }
+  )));
+})();
+const LAYER = 2.59;
+const RIDGE = 8.4;
+const boxes = (x: number, z: number, layers: number, long = 3.1, wide = 1.3): Block => ({ x: [x - long, x + long], z: [z - wide, z + wide], top: QUAY + layers * LAYER });
+const [SHED_X, , SHED_Z] = SHED_AT;
+const [CRANE_X, , CRANE_Z] = CRANE_AT;
+/** What is in the way of something that flies, with how high it is. Skerries are low, and it follows them: see `ground.ts`. */
+const FLOWN_BLOCKS: readonly Block[] = [
+  ...QUAYS.map((quay) => ({ ...quay, top: QUAY })),
+  { x: [SHED_X, SHED_X + 16], z: [SHED_Z - 5.5, SHED_Z + 5.5], top: QUAY + RIDGE },
+  // The two sheds further in.
+  { x: [24.5, 35.5], z: [22, 38], top: QUAY + RIDGE }, { x: [-2, 14], z: [56.5, 67.5], top: QUAY + RIDGE },
+  ...STACKS.filter(({ layers }) => layers.length > 0).map(({ x, z, layers }) => boxes(x, z, layers.length)),
+  boxes(27.1, 11, 2), boxes(27.4, 14.2, 1), boxes(35, 12, 1, 1.3, 3.1),
+];
+const FLOWN_ROUNDS: readonly Round[] = [
+  STACK,
+  { x: SKERRIES[0]!.x, z: SKERRIES[0]!.z, radius: 2.6, top: 20 },
+  ...wreckRounds.map((round) => ({ ...round, top: 9.5 })),
+  // The crane, and its jib as it stands when nobody uses it.
+  { x: CRANE_X, z: CRANE_Z, radius: 4, top: 18 },
+  ...[[3, 15.5], [6, 21.5], [9.5, 29.5]].map(([out, top]) => ({ x: CRANE_X - out! * 0.98, z: CRANE_Z - out! * 0.21, radius: 1.6, top })),
+  { x: 7, z: 1.5, radius: 0.6, top: 11.2 }, { x: 19, z: 12, radius: 0.6, top: 11.2 },
+];
+/** It gets over an edge that is no higher than this. */
+const STEP_UP = 0.6;
+/** Without `y` it is asked for something that floats, and then everything is too high. */
+const isWall = ({ top = Infinity }: { top?: number }, y?: number): boolean => y === undefined || y < top - STEP_UP;
+
+/** How high the highest thing is that is under something this wide, whose lower side is at `y`. */
+export function floorAt(x: number, z: number, y: number, radius: number, there: readonly Round[] = []): number {
+  let high = -Infinity;
+  for (const one of FLOWN_BLOCKS) {
+    if (one.top! <= high || isWall(one, y)) continue;
+    if (Math.hypot(x - Math.max(one.x[0], Math.min(one.x[1], x)), z - Math.max(one.z[0], Math.min(one.z[1], z))) < radius) high = one.top!;
+  }
+  for (const list of [FLOWN_ROUNDS, there]) {
+    for (const one of list) {
+      if (one.top === undefined || one.top <= high || isWall(one, y)) continue;
+      if (Math.hypot(x - one.x, z - one.z) < radius + one.radius) high = one.top;
+    }
+  }
+  // The slip is a slope between the quays.
+  return Math.abs(x) < 5 && z < slipTop ? Math.max(high, slipHeight(z)) : high;
+}
 
 export interface Push {
   x: number;
@@ -56,14 +119,17 @@ export interface Push {
 
 /**
  * How far something round has to be moved to be clear of quays, skerries and
- * shore, and of what else is `there`. Nothing when it is clear.
+ * shore, and of what else is `there`. Nothing when it is clear. `y` is how high
+ * something that flies is: it goes over what is lower.
  */
-export function pushOff(x: number, z: number, radius: number, there: readonly Round[] = []): Push | null {
+export function pushOff(x: number, z: number, radius: number, there: readonly Round[] = [], y?: number): Push | null {
+  const [blocks, rounds] = y === undefined ? [BLOCKS, ROUNDS] : [FLOWN_BLOCKS, FLOWN_ROUNDS];
   let [toX, toZ] = [x, z];
   // One push may lead into the next thing, as in a corner.
   for (let round = 0; round < 4; round += 1) {
     const [beforeX, beforeZ] = [toX, toZ];
-    for (const block of BLOCKS) {
+    for (const block of blocks) {
+      if (!isWall(block, y)) continue;
       const [nearX, nearZ] = [Math.max(block.x[0], Math.min(block.x[1], toX)), Math.max(block.z[0], Math.min(block.z[1], toZ))];
       const [dx, dz] = [toX - nearX, toZ - nearZ];
       const far = Math.hypot(dx, dz);
@@ -77,8 +143,9 @@ export function pushOff(x: number, z: number, radius: number, there: readonly Ro
         [toX, toZ] = ways.reduce((best, way) => (Math.hypot(way[0] - toX, way[1] - toZ) < Math.hypot(best[0] - toX, best[1] - toZ) ? way : best));
       }
     }
-    for (const list of [ROUNDS, there]) {
+    for (const list of [rounds, there]) {
       for (const one of list) {
+        if (!isWall(one, y)) continue;
         const [dx, dz] = [toX - one.x, toZ - one.z];
         const far = Math.hypot(dx, dz) || 0.001;
         if (far >= radius + one.radius) continue;
@@ -97,8 +164,12 @@ export function pushOff(x: number, z: number, radius: number, there: readonly Ro
   return toX === x && toZ === z ? null : { x: toX - x, z: toZ - z };
 }
 
+/** Higher than the mast of the tugboat and the nose of the rocket. */
+const TALLEST = 13.5;
 /** The other vehicles at their berths. */
 export const mooredAt = (berth: number, long: number): Round => {
   const { x, z } = BERTHS[berth % BERTHS.length]!;
-  return { x, z, radius: long / 2 };
+  return { x, z, radius: long / 2, top: TALLEST };
 };
+/** What is being built on the slip. */
+export const ON_SLIP: Round = { x: 0, z: BUILD_AT, radius: 4, top: TALLEST };

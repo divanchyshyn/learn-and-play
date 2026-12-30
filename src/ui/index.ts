@@ -9,7 +9,7 @@ export { Dialog } from './Dialog';
 export { PlayArea } from './PlayArea';
 export { ReadAloud } from './ReadAloud';
 export { speak } from './speech';
-export { diesel, noise, play, tone } from './sound';
+export { engineOf, noise, play, tone } from './sound';
 export type { Engine, SoundName, Tone } from './sound';
 export { LanguageSwitch } from './LanguageSwitch';
 export { SoundSwitch } from './SoundSwitch';

@@ -114,7 +114,7 @@ test('takes no press before the harbour is in the picture', async ({ page }) => 
 });
 
 interface Out {
-  trip: { current: { hull: { x: number; z: number; heading: number; vx: number; vz: number; spin: number }; burnt: number } };
+  trip: { current: { level: { y: number; floor: number }; hull: { x: number; z: number; heading: number; vx: number; vz: number; spin: number }; burnt: number } };
 }
 
 for (const { locale, says } of [
@@ -171,3 +171,69 @@ for (const { locale, says } of [
     });
   });
 }
+
+for (const { locale, says } of [
+  { locale: 'nb-NO', says: { go: 'Ut på tur', gauge: /^Strøm: 12 kWh/, lift: 'Høyde', found: /^Du fant ørnereiret\./, empty: /^Batteriet er tomt\. Autopiloten flyr hjem\./, home: 'Hjem nå', buy: 'Kjøp' } },
+  { locale: 'en-GB', says: { go: 'Go for a trip', gauge: /^Power: 12 kWh/, lift: 'Height', found: /^You found the eagle’s nest\./, empty: /^The battery is empty\. The autopilot flies home\./, home: 'Home now', buy: 'Buy' } },
+]) {
+  test.describe(locale, () => {
+    test.use({ locale });
+
+    test('flies the drone up, finds the nest, and lets the autopilot fly home', async ({ page }) => {
+      test.slow();
+      const problems = watch(page, demo);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(demo);
+      for (let i = 0; i < 2; i += 1) await page.getByRole('button', { name: /finished vehicle/ }).click();
+      await page.getByRole('link', { name: says.go }).click();
+      await expect(page.getByRole('button', { name: says.gauge })).toBeVisible({ timeout: 60_000 });
+      await expectGoodLayout(page);
+      const trip = () => page.evaluate(() => (window as unknown as Out).trip.current);
+      const berth = (await trip()).hull;
+
+      const lever = page.getByRole('slider', { name: says.lift });
+      await page.keyboard.down('e');
+      await expect(lever).toHaveAttribute('aria-valuenow', '100');
+      await expect.poll(async () => (await trip()).level.y, { timeout: 30_000 }).toBeGreaterThan(4);
+      await page.keyboard.up('e');
+      await expect(lever).toHaveAttribute('aria-valuenow', '0');
+
+      await page.evaluate(() => {
+        const { hull, level } = (window as unknown as Out).trip.current;
+        Object.assign(hull, { x: -26, z: -180 });
+        level.y = 45;
+      });
+      await expect(page.getByText(says.found)).toBeVisible({ timeout: 20_000 });
+      await page.evaluate(() => {
+        (window as unknown as Out).trip.current.burnt = 12_000;
+      });
+      await expect(page.getByText(says.empty)).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByRole('button', { name: says.buy, exact: true })).toBeVisible();
+      await expectGoodLayout(page);
+      // It is on its way by itself.
+      const { z } = (await trip()).hull;
+      await expect.poll(async () => (await trip()).hull.z, { timeout: 30_000 }).toBeGreaterThan(z + 3);
+      await page.getByRole('button', { name: says.home }).click();
+      await expect.poll(async () => (await trip()).hull.x, { timeout: 20_000 }).toBeCloseTo(berth.x, 0);
+
+      await page.getByRole('link', { name: /^(Til basen|To the base)$/ }).first().click();
+      await page.getByRole('link', { name: says.go }).click();
+      await expect(page.getByText(says.empty)).toBeVisible({ timeout: 60_000 });
+      expect(problems).toEqual([]);
+    });
+  });
+}
+
+test('changes to another vehicle where it lies still', async ({ page }) => {
+  test.slow();
+  const problems = watch(page, demo);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(demo);
+  for (let i = 0; i < 2; i += 1) await page.getByRole('button', { name: /finished vehicle/ }).click();
+  await page.getByRole('link', { name: 'Ut på tur' }).click();
+  await expect(page.getByRole('button', { name: /^Strøm:/ })).toBeVisible({ timeout: 60_000 });
+  await page.getByRole('button', { name: 'Neste fartøy' }).click();
+  await expect(page.getByRole('button', { name: /^Diesel:/ })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole('slider', { name: 'Høyde' })).toHaveCount(0);
+  expect(problems).toEqual([]);
+});

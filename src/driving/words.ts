@@ -3,10 +3,12 @@ import type { Place } from './world';
 const nb = {
   title: 'Ut på tur',
   /** What the picture shows. */
-  scene: (vehicle: string): string => `${vehicle} på fjorden, sett bakfra.`,
+  scene: (vehicle: string): string => `${vehicle} på tur, sett bakfra.`,
   rudder: 'Ror',
   throttle: 'Gass',
   turns: { left: 'Mot venstre', none: 'Rett fram', right: 'Mot høyre' },
+  lift: 'Høyde',
+  lifts: { up: 'Opp', none: 'Holder høyden', down: 'Ned' },
   gears: { back: 'Bakover', stop: 'Stopp', slow: 'Sakte', full: 'Full fart' },
 
   left: (litres: number, unit: string): string => `${litres} ${unit}`,
@@ -25,19 +27,22 @@ const nb = {
   more: 'Mer',
   buy: 'Kjøp',
   back: 'Tilbake',
-  tow: 'Slep meg hjem',
+  previous: 'Forrige fartøy',
+  next: 'Neste fartøy',
 
   places: 'Funnet på turen',
   unknown: 'Ikke funnet ennå',
-  names: { lighthouse: 'Fyret', seals: 'Selene', wreck: 'Vraket', barge: 'Lekteren' } satisfies Record<Place, string>,
-  found: { lighthouse: 'Du fant fyret. Nå lyser det.', seals: 'Du fant selene.', wreck: 'Du fant vraket.', barge: 'Du fant lekteren. Den kan dyttes.' } satisfies Record<Place, string>,
+  names: { lighthouse: 'Fyret', seals: 'Selene', wreck: 'Vraket', barge: 'Lekteren', nest: 'Ørnereiret' } satisfies Record<Place, string>,
+  found: { lighthouse: 'Du fant fyret. Nå lyser det.', seals: 'Du fant selene.', wreck: 'Du fant vraket.', barge: 'Du fant lekteren. Den kan dyttes.', nest: 'Du fant ørnereiret. Det ligger to egg i det.' } satisfies Record<Place, string>,
 };
 const en: typeof nb = {
   title: 'Go for a trip',
-  scene: (vehicle) => `${vehicle} on the fjord, seen from behind.`,
+  scene: (vehicle) => `${vehicle} on a trip, seen from behind.`,
   rudder: 'Rudder',
   throttle: 'Throttle',
   turns: { left: 'To the left', none: 'Straight ahead', right: 'To the right' },
+  lift: 'Height',
+  lifts: { up: 'Up', none: 'Holds its height', down: 'Down' },
   gears: { back: 'Reverse', stop: 'Stop', slow: 'Slow', full: 'Full' },
 
   left: (litres, unit) => `${litres} ${unit}`,
@@ -55,11 +60,12 @@ const en: typeof nb = {
   more: 'More',
   buy: 'Buy',
   back: 'Back',
-  tow: 'Tow me home',
+  previous: 'Previous vehicle',
+  next: 'Next vehicle',
 
   places: 'Found on the trip',
   unknown: 'Not found yet',
-  names: { lighthouse: 'The lighthouse', seals: 'The seals', wreck: 'The wreck', barge: 'The barge' },
-  found: { lighthouse: 'You found the lighthouse. Now it shines.', seals: 'You found the seals.', wreck: 'You found the wreck.', barge: 'You found the barge. It can be pushed.' },
+  names: { lighthouse: 'The lighthouse', seals: 'The seals', wreck: 'The wreck', barge: 'The barge', nest: 'The eagle’s nest' },
+  found: { lighthouse: 'You found the lighthouse. Now it shines.', seals: 'You found the seals.', wreck: 'You found the wreck.', barge: 'You found the barge. It can be pushed.', nest: 'You found the eagle’s nest. There are two eggs in it.' },
 };
 export const WORDS = { nb, en };

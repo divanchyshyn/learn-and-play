@@ -79,6 +79,8 @@ export interface Engine {
   stop: () => void;
 }
 
+export type EngineKind = 'diesel' | 'rotors';
+
 /** Firings in one round of the engine, before it repeats itself. */
 const CYLINDERS = 6;
 /** Firings in a second when it idles. */
@@ -128,19 +130,55 @@ export function dieselRound(rate: number): Float32Array<ArrayBuffer> {
   return data;
 }
 
-/** A ship's diesel that runs until it is stopped. It follows the switch for sound. */
-export function diesel(): Engine {
+/**
+ * Rotors in the air, two seconds of it: a soft rush that comes and goes with the blades. Six of them never turn quite
+ * alike, so their beats slide in and out of each other and there is no steady tone.
+ */
+export function rotorRound(rate: number): Float32Array<ArrayBuffer> {
+  const { next } = createRng('rotors');
+  const data = new Float32Array(rate * 2);
+  const grit = Array.from(data, () => next() * 2 - 1);
+  // Whole turns in the round, so that it has no seam.
+  const beats = [37, 39, 42, 44, 47, 50].map((times) => ({ times, at: next() * 6 }));
+  let [low, soft] = [0, 0];
+  for (let i = 0; i < data.length * 2; i += 1) {
+    const at = i % data.length;
+    const t = (at / data.length) * Math.PI * 2;
+    soft += (grit[at]! - soft) * 0.13;
+    low += (soft - low) * 0.022;
+    const chop = beats.reduce((sum, beat) => sum + Math.max(0, Math.sin(t * beat.times + beat.at)) ** 3, 0) / beats.length;
+    data[at] = (soft - low) * (0.35 + 1.9 * chop);
+  }
+  return data;
+}
+
+interface Voice {
+  round: (rate: number) => Float32Array<ArrayBuffer>;
+  /** At rest and at full power: how fast the round is played, up to which tone it is heard, and how loud it is. */
+  pace: readonly [number, number];
+  tone: readonly [number, number];
+  volume: readonly [number, number];
+}
+const VOICES: Readonly<Record<EngineKind, Voice>> = {
+  diesel: { round: dieselRound, pace: [1, 1.75], tone: [700, 1300], volume: [0.13, 0.2] },
+  rotors: { round: rotorRound, pace: [0.92, 1.2], tone: [900, 1700], volume: [0.2, 0.32] },
+};
+
+/** An engine that runs until it is stopped. It follows the switch for sound. */
+export function engineOf(kind: EngineKind): Engine {
+  const { round: makeRound, pace, tone: tones, volume } = VOICES[kind];
+  const between = ([from, to]: readonly [number, number], power: number): number => from + (to - from) * power;
   let parts: { round: AudioBufferSourceNode; filter: BiquadFilterNode; gain: GainNode; ctx: AudioContext } | null = null;
-  let now: number | null = 0;
+  let now: number | null = null;
   const start = (ctx: AudioContext) => {
     const gain = ctx.createGain();
     gain.gain.value = 0;
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.value = 700;
+    filter.frequency.value = tones[0];
     filter.Q.value = 0.3;
     filter.connect(gain).connect(ctx.destination);
-    const made = dieselRound(ctx.sampleRate);
+    const made = makeRound(ctx.sampleRate);
     const buffer = ctx.createBuffer(1, made.length, ctx.sampleRate);
     buffer.copyToChannel(made, 0);
     const round = ctx.createBufferSource();
@@ -159,9 +197,9 @@ export function diesel(): Engine {
     parts ??= start(ctx);
     const { round, filter, gain } = parts;
     // A heavy engine takes its time.
-    round.playbackRate.setTargetAtTime(1 + now * 0.75, ctx.currentTime, 0.5);
-    filter.frequency.setTargetAtTime(700 + now * 600, ctx.currentTime, 0.4);
-    gain.gain.setTargetAtTime(0.13 + now * 0.07, ctx.currentTime, 0.3);
+    round.playbackRate.setTargetAtTime(between(pace, now), ctx.currentTime, 0.5);
+    filter.frequency.setTargetAtTime(between(tones, now), ctx.currentTime, 0.4);
+    gain.gain.setTargetAtTime(between(volume, now), ctx.currentTime, 0.3);
   };
   const unfollow = progress.store.subscribe((state, before) => {
     if (state.sound !== before.sound) apply();
