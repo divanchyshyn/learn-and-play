@@ -3,11 +3,9 @@ import { AdditiveBlending, BufferAttribute, MeshStandardMaterial, Points, Points
 import { createRng } from '../../maths';
 import { skin } from '../shapes';
 import { cragTexture, glowTexture, noiseTexture, tilingNoise } from '../textures';
+import { shore } from './places';
 
 const SIZE = 128;
-
-/** How far away the shore is in this direction. */
-const shore = (angle: number): number => 330 + 90 * Math.sin(angle * 3 + 1) + 40 * Math.sin(angle * 7);
 
 /** Reads noise that repeats between its points, on a curve through them, so that peaks stay sharp and slopes have no creases. */
 function reader(noise: Float32Array): (x: number, y: number) => number {

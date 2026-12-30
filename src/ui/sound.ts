@@ -73,6 +73,65 @@ export function noise({ frequency, delay = 0, duration = 0.1, volume = 0.2, shar
   source.stop(start + duration);
 }
 
+export interface Hum {
+  /** How hard it works, from 0 to 1. */
+  set: (power: number) => void;
+  stop: () => void;
+}
+
+/** An engine that runs until it is stopped. `note` is its pitch when it idles. It follows the switch for sound. */
+export function hum(note: number): Hum {
+  let parts: { engines: OscillatorNode[]; filter: BiquadFilterNode; gain: GainNode; ctx: AudioContext } | null = null;
+  let now = 0;
+  const start = (ctx: AudioContext) => {
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 160;
+    filter.connect(gain).connect(ctx.destination);
+    // Two that are not quite the same, so that it throbs.
+    const engines = [1, 1.013].map((off) => {
+      const engine = ctx.createOscillator();
+      engine.type = 'sawtooth';
+      engine.frequency.value = note * off;
+      engine.connect(filter);
+      engine.start();
+      return engine;
+    });
+    return { engines, filter, gain, ctx };
+  };
+  const apply = () => {
+    const ctx = listen();
+    if (!ctx) {
+      parts?.gain.gain.setTargetAtTime(0, parts.ctx.currentTime, 0.05);
+      return;
+    }
+    parts ??= start(ctx);
+    const { engines, filter, gain } = parts;
+    engines.forEach((engine, i) => engine.frequency.setTargetAtTime(note * (1 + now * 0.9) * (i ? 1.013 : 1), ctx.currentTime, 0.35));
+    filter.frequency.setTargetAtTime(150 + now * 260, ctx.currentTime, 0.3);
+    gain.gain.setTargetAtTime(0.035 + now * 0.075, ctx.currentTime, 0.25);
+  };
+  const unfollow = progress.store.subscribe((state, before) => {
+    if (state.sound !== before.sound) apply();
+  });
+  return {
+    set: (power) => {
+      now = Math.min(1, Math.abs(power));
+      apply();
+    },
+    stop: () => {
+      unfollow();
+      if (!parts) return;
+      const { engines, gain, ctx } = parts;
+      gain.gain.setTargetAtTime(0, ctx.currentTime, 0.12);
+      engines.forEach((engine) => engine.stop(ctx.currentTime + 0.8));
+      parts = null;
+    },
+  };
+}
+
 /** What every game has in common. A game adds its own with `tone` and `noise`. */
 const SOUNDS = {
   /** Something was placed or a switch was set. */

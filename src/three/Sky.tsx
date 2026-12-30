@@ -1,7 +1,9 @@
-import { useThree } from '@react-three/fiber';
-import { useEffect, useMemo } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { useEffect, useMemo, useRef } from 'react';
 import { BackSide, Color, FogExp2, Mesh, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
+import type { DirectionalLight } from 'three';
 import { look } from './look';
+import type { Point } from './shapes';
 import { noiseTexture } from './textures';
 
 const VERTEX = /* glsl */ `
@@ -114,12 +116,30 @@ export function Sky() {
   return <primitive object={sky} />;
 }
 
-/** The sun, with shadows over an area of this many metres around the middle. */
-export function Sun({ reach = 12 }: { reach?: number }) {
+/** The shadows are moved this many metres at a time, so that their edges do not crawl. */
+const LEAP = 8;
+
+/**
+ * The sun, with shadows over an area of this many metres around the middle, or
+ * around what it follows.
+ */
+export function Sun({ reach = 12, follow }: { reach?: number; follow?: () => Point }) {
   const { sunDirection: [x, y, z], sun } = look;
   const away = (reach * 2.5) / Math.hypot(x, y, z);
+  const light = useRef<DirectionalLight>(null);
+  useFrame(() => {
+    if (!follow || !light.current) return;
+    const [atX, atY, atZ] = follow().map((v) => Math.round(v / LEAP) * LEAP) as [number, number, number];
+    const { position, target } = light.current;
+    if (target.position.x === atX && target.position.y === atY && target.position.z === atZ) return;
+    target.position.set(atX, atY, atZ);
+    // It is not in the scene, so nobody else does this.
+    target.updateMatrixWorld();
+    position.set(atX + x * away, atY + y * away, atZ + z * away);
+  });
   return (
     <directionalLight
+      ref={light}
       position={[x * away, y * away, z * away]}
       color={sun.colour}
       intensity={sun.strength}

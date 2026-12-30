@@ -7,8 +7,7 @@ import { useLanguage, useWords } from '../language/useLanguage';
 import { useProgress } from '../progress';
 import { hasWebGL } from '../three/support';
 import { buttonClass } from '../ui';
-import { paintOf } from '../vehicles/paints';
-import { vehicles } from '../vehicles/registry';
+import { inHarbour } from '../vehicles/inHarbour';
 import { WORDS } from './words';
 import styles from './Base.module.css';
 
@@ -28,11 +27,8 @@ export function Base({ games }: { games: readonly Game[] }) {
   const [pointed, setPointed] = useState<string | null>(null);
   const activities = [{ slug: WORKSHOP, title: workshop }, ...games.map(({ slug, title }) => ({ slug, title: title[language] }))];
 
-  const next = vehicles.find(({ slug }) => !built[slug]?.launched);
-  const afloat = vehicles.flatMap((vehicle, berth) => {
-    const { launched, parts, paint } = built[vehicle.slug] ?? {};
-    return launched && parts ? [{ vehicle, parts, colour: paintOf(paint)?.colour, berth }] : [];
-  });
+  const { building, afloat } = inHarbour(built);
+  const drivable = is3D ? afloat.filter(({ vehicle }) => vehicle.drives) : [];
 
   return (
     <div className={`${styles.base} ${is3D ? '' : styles.flat}`}>
@@ -44,7 +40,7 @@ export function Base({ games }: { games: readonly Game[] }) {
               activities={activities}
               pointed={pointed}
               onOpen={open}
-              building={next ? { vehicle: next, parts: built[next.slug]?.parts ?? [] } : null}
+              building={building}
               afloat={afloat}
             />
           </Suspense>
@@ -65,6 +61,7 @@ export function Base({ games }: { games: readonly Game[] }) {
             </Link>
           </li>
         ))}
+        {drivable.length > 0 && <li><Link to={{ page: 'drive', slug: drivable.at(-1)!.vehicle.slug }} className={buttonClass()}>{t.trip}</Link></li>}
         <li><Link to={{ page: 'grown-ups' }} className={buttonClass('quiet')}>{t.grownUps}</Link></li>
       </ul>
     </div>

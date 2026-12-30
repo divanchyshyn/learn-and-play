@@ -1,5 +1,6 @@
 import type { BufferGeometry } from 'three';
 import type { ComponentType } from 'react';
+import type { Hull, HullShape } from '../driving/floating';
 import type { Text } from '../language';
 import type { View } from '../three/framing';
 import type { Pose } from '../three/harbour/places';
@@ -42,6 +43,8 @@ export interface VehicleDefinition {
   /** Lower is built first. */
   order: number;
   parts: readonly PartDefinition[];
+  /** The player can take it out when it is launched. Then the model has a `drive`. */
+  drives?: boolean;
   /** The 3D model, loaded with the scene: `() => import('./model')`. */
   load: () => Promise<{ default: VehicleModel }>;
 }
@@ -82,6 +85,31 @@ export interface Running {
   Look: ComponentType<{ time: () => number }>;
 }
 
+/** What the player does with the controls right now. */
+export interface Helm {
+  /** −1 is all the way to the left, 1 to the right. */
+  turn: number;
+  /** −1 is back, 0 is stop, 1 is full. */
+  throttle: number;
+}
+
+/** How a vehicle is driven. Pure functions of time, so that they can be tested without a picture. */
+export interface Drive {
+  shape: HullShape;
+  /** One small step of time. What is in the way is taken care of afterwards. */
+  step: (hull: Hull, helm: Helm, seconds: number) => Hull;
+  /** How it lies in the sea. `calm` is for those who prefer less movement. */
+  pose: (hull: Hull, time: number, calm: boolean) => Pose;
+  /** Metres a second. */
+  topSpeed: number;
+  /** The camera: metres behind it and above the sea, and how far ahead of it to look. */
+  view: { back: number; up: number; ahead: number };
+  /** Where the foam behind it begins, and half its width there. */
+  wake: { stern: number; wide: number };
+  /** The note of its engine, in hertz. */
+  hum: number;
+}
+
 /**
  * The look of a vehicle: x forwards, y up, z to its right, in metres. It is
  * built on the slip with y = 0 on the cradle, and floats with `waterline` at
@@ -102,6 +130,8 @@ export interface VehicleModel {
   dock?: () => BufferGeometry;
   launch?: Launch;
   running?: Running;
+  /** Without it, it only lies at its berth. `vehicle.ts` says so too, with `drives`. */
+  drive?: Drive;
   /** Length, height and width, for the camera. */
   size: readonly [number, number, number];
 }

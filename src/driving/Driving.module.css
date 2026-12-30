@@ -1,0 +1,137 @@
+/* The fjord fills the page, and the controls lie on top of it, one for each thumb. */
+.trip {
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+}
+
+.helm {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  pointer-events: none;
+}
+
+.rudder,
+.throttle {
+  position: relative;
+  border: 1px solid var(--seam);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: inset 0 1px 0 var(--shine), 0 4px 14px rgb(0 0 0 / 45%);
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.rudder {
+  flex: 0 1 15rem;
+  height: 5.5rem;
+}
+
+.rudder::before {
+  position: absolute;
+  inset: auto 14% calc(50% - 5px);
+  height: 10px;
+  border-radius: 5px;
+  background: var(--display);
+  box-shadow: var(--display-edge);
+  content: '';
+}
+
+.ways {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 2;
+}
+
+.knob {
+  position: absolute;
+  top: 50%;
+  width: 4rem;
+  height: 4rem;
+  margin: -2rem;
+  border-radius: 50%;
+  background: var(--key);
+  box-shadow: var(--key-high);
+}
+
+.knob::after {
+  position: absolute;
+  inset: 0;
+  width: 4px;
+  height: 45%;
+  margin: auto;
+  border-radius: 2px;
+  background: var(--action);
+  content: '';
+}
+
+.throttle {
+  flex: none;
+  width: 8.5rem;
+  height: 12.5rem;
+}
+
+.throttle::before {
+  position: absolute;
+  inset: 9% auto 9% 2rem;
+  width: 10px;
+  border-radius: 5px;
+  background: var(--display);
+  box-shadow: var(--display-edge);
+  content: '';
+}
+
+.gear {
+  position: absolute;
+  left: 4.4rem;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.1;
+  transform: translateY(50%);
+}
+
+.gear[data-on='true'] {
+  color: var(--on-display);
+}
+
+.lever {
+  position: absolute;
+  left: 0.5rem;
+  width: 3.4rem;
+  height: 2.4rem;
+  border-radius: var(--radius);
+  background: var(--action-key);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 45%), 0 3px 0 var(--action-side), 0 5px 9px rgb(0 0 0 / 45%);
+  transform: translateY(50%);
+  transition: bottom var(--quick);
+}
+
+/* A phone on its side has little height. */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .rudder {
+    height: 4.75rem;
+  }
+
+  .throttle {
+    height: 10.5rem;
+  }
+}

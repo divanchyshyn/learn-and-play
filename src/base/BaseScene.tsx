@@ -1,14 +1,11 @@
-import { useFrame, useThree } from '@react-three/fiber';
+import { useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
-import type { Group } from 'three';
 import { useLanguage, useWords } from '../language/useLanguage';
-import { Crane, CRANE_AT, FitCamera, Harbour, Model, moored, Shade, Sign, slipHeight, slipTilt, Stage, StillShadows } from '../three';
+import { Crane, CRANE_AT, FitCamera, Harbour, Model, Sign, Stage, StillShadows } from '../three';
 import { useReducedMotion } from '../ui';
-import type { VehicleEntry } from '../vehicles/registry';
-import { builtAt } from '../vehicles/rigging';
-import { InPose, useVehicle, VehicleBody } from '../vehicles/VehicleScene';
+import { Afloat, Building } from '../vehicles/HarbourScene';
+import type { InBuild, InHarbour } from '../vehicles/inHarbour';
 import { buildPlaces, placesFor, SIGN, SIGN_COLOURS, SIGN_TURN } from './places';
 import { WORDS } from './words';
 
@@ -23,8 +20,8 @@ interface Props {
   pointed?: string | null;
   onOpen: (slug: string) => void;
   /** The vehicle on the slip, if one is left to build. */
-  building: { vehicle: VehicleEntry; parts: readonly string[] } | null;
-  afloat: readonly { vehicle: VehicleEntry; parts: readonly string[]; colour?: string; berth: number }[];
+  building: InBuild | null;
+  afloat: readonly InHarbour[];
 }
 
 /** Lets a finger or the mouse pull the picture sideways. A phone does not show the whole harbour at once. */
@@ -77,43 +74,6 @@ function View() {
       above={upright ? 10.5 : 10}
       margin={1}
     />
-  );
-}
-
-/** Rocks a little, as something that floats does. */
-function Floating({ children }: { children: ReactNode }) {
-  const group = useRef<Group>(null);
-  const calm = useReducedMotion();
-  useFrame(({ clock }) => {
-    if (calm) return;
-    const t = clock.elapsedTime;
-    group.current!.rotation.set(Math.sin(t * 0.9) * 0.012, 0, Math.sin(t * 0.63) * 0.006);
-    group.current!.position.y = Math.sin(t * 0.75) * 0.05;
-  });
-  return <group ref={group}>{children}</group>;
-}
-
-function Afloat({ vehicle, parts, colour, berth }: Props['afloat'][number]) {
-  const model = useVehicle(vehicle);
-  return (
-    <InPose {...moored(berth, model.waterline)}>
-      <Floating>
-        <VehicleBody model={model} parts={parts} colour={colour} far />
-      </Floating>
-    </InPose>
-  );
-}
-
-function Building({ vehicle, parts }: NonNullable<Props['building']>) {
-  const model = useVehicle(vehicle);
-  return (
-    <>
-      <InPose {...builtAt(model)}>
-        <VehicleBody model={model} parts={parts} />
-        <Model make={model.cradle} />
-      </InPose>
-      <Shade position={[0, slipHeight(-4) + 0.03, -4]} tilt={slipTilt} size={[9, 21]} />
-    </>
   );
 }
 

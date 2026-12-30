@@ -10,6 +10,7 @@ export default defineVehicle({
   },
   paint: 'blue',
   order: 10,
+  drives: true,
   parts: [
     {
       id: 'engine',
