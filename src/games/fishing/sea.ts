@@ -216,7 +216,7 @@ export interface Swimmer {
   depth: { value: number };
 }
 
-/** Wet skin and a tail that beats. Whales and seals beat it up and down. `haze` is how much water is in front of it. */
+/** Wet skin and a tail that beats. Seals beat it up and down. `haze` is how much water is in front of it. */
 export function swimmer({ phase = 0, haze = 0, upDown = false }: { phase?: number; haze?: number; upDown?: boolean }): Swimmer {
   const material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.12, side: DoubleSide });
   const [beat, reach, depth] = [{ value: phase }, { value: 1 }, { value: -2 }];

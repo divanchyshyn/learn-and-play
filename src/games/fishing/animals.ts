@@ -16,26 +16,6 @@ const herring: Species = {
   eye: { at: [0.42, 0.01, 0.022], radius: 0.016, ring: '#dfe6e6' },
 };
 
-const orca: Species = {
-  body: [
-    [-0.42, 0.008, 0.022, 0.022], [-0.32, 0.026, 0.05, 0.05], [-0.14, 0.074, 0.094, 0.09], [0.06, 0.104, 0.114, 0.116],
-    [0.22, 0.1, 0.102, 0.112], [0.36, 0.074, 0.07, 0.08], [0.45, 0.042, 0.034, 0.05], [0.49, 0.018, 0.006, 0.022], [0.5, 0.002, -0.004, 0.006],
-  ],
-  paint: (x, high) => {
-    const spot = (at: number, wide: number, up: number, tall: number): number => 1 - step(0.75, 1.05, Math.hypot((x - at) / wide, (high - up) / tall));
-    // White below, with a lobe that goes up the side, a patch by the eye, and a grey saddle.
-    const belly = step(0.08, 0, high + 0.52 - 0.34 * Math.exp(-(((x + 0.15) / 0.07) ** 2)) + 0.3 * step(0.02, 0.2, x) * step(0.4, 0.25, x) * 0.5);
-    const saddle = 0.75 * spot(-0.09, 0.075, 0.95, 0.3);
-    return mix(mix('#0a0d10', '#8b9498', saddle), '#eef0ee', Math.max(belly, spot(0.35, 0.05, 0.2, 0.17)));
-  },
-  fins: [
-    sail([0.09, -0.05], [0.108, 0.108], [-0.055, 0.31], '#0a0d10'),
-    { ...breast(0.27, -0.055, 0.075, 0.17, '#0a0d10') },
-    { lead: [[-0.36, 0, 0.01], [-0.42, 0, 0.09], [-0.5, 0, 0.15]], trail: [[-0.45, 0, 0], [-0.46, 0, 0.06], [-0.5, 0, 0.15]], pair: true, colour: '#0a0d10' },
-  ],
-  eye: { at: [0.395, 0.004, 0.06], radius: 0.007, ring: '#20262a' },
-};
-
 const seal: Species = {
   body: [
     [-0.42, 0.02, 0.022, 0.022], [-0.3, 0.06, 0.062, 0.06], [-0.05, 0.122, 0.126, 0.124], [0.12, 0.124, 0.122, 0.13],
@@ -56,7 +36,6 @@ const once = (name: string, make: () => BufferGeometry): BufferGeometry => {
   return geometry;
 };
 export const herringShape = (): BufferGeometry => once('herring', () => build(herring, 10, 8));
-export const orcaShape = (): BufferGeometry => once('orca', () => build(orca, 84, 32));
 export const sealShape = (): BufferGeometry => once('seal', () => build(seal, 48, 22));
 
 /** A lion's mane: a bell with a scalloped edge, frilled arms in the middle and long threads. */

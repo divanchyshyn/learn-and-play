@@ -1,10 +1,9 @@
 /** Who passes, and when. Something comes, it leaves, and the sea is empty for a moment. */
-export type Visitor = 'shoal' | 'orca' | 'jellyfish' | 'seal';
+export type Visitor = 'shoal' | 'jellyfish' | 'seal';
 
-/** Seconds into the round. The orca comes after the herring, as it does. */
+/** Seconds into the round. */
 const ROUND: readonly { who: Visitor; from: number; lasts: number }[] = [
   { who: 'shoal', from: 4, lasts: 15 },
-  { who: 'orca', from: 13, lasts: 15 },
   { who: 'jellyfish', from: 38, lasts: 27 },
   { who: 'seal', from: 75, lasts: 14 },
 ];
