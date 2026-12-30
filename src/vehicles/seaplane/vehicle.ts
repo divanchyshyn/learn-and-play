@@ -17,7 +17,7 @@ export default defineVehicle({
     home: { nb: 'Slep meg hjem', en: 'Tow me home' },
     engine: 'radial',
     places: ['lighthouse', 'seals', 'wreck', 'nest', 'balloon'],
-    lever: true,
+    lever: 'height',
   },
   parts: [
     {

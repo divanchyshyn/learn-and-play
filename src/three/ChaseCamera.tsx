@@ -10,6 +10,10 @@ export interface Followed {
   heading: number;
   /** It moves, so the camera goes back behind it by itself. */
   moves?: boolean;
+  /** The highest the camera gets, for what goes under water. */
+  most?: number;
+  /** The lowest it gets at a place, above the ground. */
+  leastAt?: (x: number, z: number) => number;
 }
 
 interface Props {
@@ -88,7 +92,7 @@ export function ChaseCamera({ follow, back, up, ahead, stiff = false }: Props) {
   const above = Math.atan2(up, back);
   const looking = useLooking(LOWEST - above, HIGHEST - above);
   useFrame((_, delta) => {
-    const { x, y, z, heading: goal, moves = true } = follow();
+    const { x, y, z, heading: goal, moves = true, most = Infinity, leastAt } = follow();
     const seconds = Math.min(delta, 0.1);
     heading.current = heading.current === null || stiff ? goal : MathUtils.damp(heading.current, goal, 1.9, seconds);
     const look = looking.current;
@@ -103,6 +107,8 @@ export function ChaseCamera({ follow, back, up, ahead, stiff = false }: Props) {
     const [at, high] = [heading.current + look.around, above + look.above];
     const [sin, cos] = [Math.sin(at), Math.cos(at)];
     camera.position.set(x - sin * Math.cos(high) * far, y + Math.sin(high) * far, z - cos * Math.cos(high) * far);
+    const { position } = camera;
+    position.setY(Math.min(most, Math.max(position.y, leastAt?.(position.x, position.z) ?? -Infinity)));
     // Looking around is around the vehicle itself. The controls cover the lower part of an upright screen, so it stays in the middle there.
     const lead = ahead * Math.max(0, Math.cos(look.around));
     target.current.set(x + Math.sin(heading.current) * lead, y + (aspect < 1 ? 2 : 3), z + Math.cos(heading.current) * lead);

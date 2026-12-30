@@ -26,9 +26,9 @@ export const outAt = (berth: number, x: number, z: number, y: number, heading = 
 /** Metres it is inside a wall, or under the ground. */
 export function depthIn({ hull, level: { y } }: Trip, { shape, flies }: Drive, there: readonly Round[]): number {
   const { radius } = shape.fenders[0]!;
-  const high = flies?.floats && y < 1 ? undefined : y;
+  const high = flies?.keel !== undefined || (flies?.floats && y < 1) ? undefined : y;
   const push = pushOff(hull.x, hull.z, radius, there, high);
-  const ground = high === undefined ? 0 : Math.max(rockAt(hull.x, hull.z), floorAt(hull.x, hull.z, y, radius, there));
+  const ground = high === undefined ? y : Math.max(rockAt(hull.x, hull.z), floorAt(hull.x, hull.z, y, radius, there));
   return Math.max(push ? Math.hypot(push.x, push.z) : 0, ground - y);
 }
 

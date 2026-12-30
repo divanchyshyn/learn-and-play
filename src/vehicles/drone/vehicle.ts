@@ -17,7 +17,7 @@ export default defineVehicle({
     home: { nb: 'Hjem nå', en: 'Home now' },
     engine: 'rotors',
     places: ['lighthouse', 'seals', 'wreck', 'nest'],
-    lever: true,
+    lever: 'height',
     rests: 1.25,
   },
   parts: [

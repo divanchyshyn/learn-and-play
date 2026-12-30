@@ -1,12 +1,16 @@
 import { useFrame } from '@react-three/fiber';
-import { useMemo, useRef } from 'react';
-import type { Group, InstancedMesh } from 'three';
-import { Matrix4, Quaternion, Vector3 } from 'three';
+import { useEffect, useMemo, useRef } from 'react';
+import type { Group, InstancedMesh, SpotLight } from 'three';
+import { MathUtils, Matrix4, Object3D, Quaternion, Vector3 } from 'three';
+import type { Trip } from '../../driving/trip';
 import { createRng } from '../../maths/random';
+import { lightCone } from '../../three/lightCone';
 import { Model } from '../../three/Model';
+import { useReducedMotion } from '../../ui/useReducedMotion';
 import type { VehicleModel } from '../contract';
 import { Painted } from '../repaint';
 import { bubblesAt, dive, turnedAt } from './dive';
+import { drive } from './sail';
 import {
   air, AIR_TOPS, arm, ARM_TOPS, battery, BATTERY_TOPS, body, cradle, dome, DOME_TOPS, hatch, HATCH_TOP, LIGHT_TOPS, LIGHTS, lights, motor, MOTOR_TOP, PERISCOPE_TOP, periscope,
   PLANE_TOPS, planes, PROPELLER, propeller, RUDDER_TOP, rudders, SEAT_TOPS, seats, TANK_TOPS, tanks, tower, TOWER_TOPS, WATERLINE,
@@ -68,6 +72,50 @@ function Running({ time }: { time: () => number }) {
   );
 }
 
+/** Radians a second at full power. */
+const FAST = 15;
+/** Deeper than this its lights are on. */
+const DARK = 2;
+function Live({ trip }: { trip: () => Trip }) {
+  const calm = useReducedMotion();
+  const hub = useRef<Group>(null);
+  const lamp = useRef<SpotLight>(null);
+  const cones = useRef<Group>(null);
+  const now = useRef({ speed: 0, on: 0 });
+  const { shape, light, shine } = useMemo(() => lightCone(), []);
+  // The way the light goes: ahead, and a little down.
+  const aim = useMemo(() => {
+    const at = new Object3D();
+    at.position.set(24, -3.5, 0);
+    return at;
+  }, []);
+  useEffect(() => () => {
+    shape.dispose();
+    light.dispose();
+  }, [shape, light]);
+  useFrame((_, delta) => {
+    const seconds = Math.min(delta, 0.1);
+    const { hull, power, level } = trip();
+    const back = hull.vx * Math.sin(hull.heading) + hull.vz * Math.cos(hull.heading) < -0.3;
+    now.current.speed = MathUtils.damp(now.current.speed, (power ?? 0) * (back ? 1 : -1), 1.8, seconds);
+    if (!calm) hub.current!.rotation.x += now.current.speed * FAST * seconds;
+    now.current.on = MathUtils.damp(now.current.on, level.y < -DARK ? 1 : 0, 4, seconds);
+    lamp.current!.intensity = 620 * now.current.on;
+    cones.current!.visible = now.current.on > 0.02;
+    shine(0.24 * now.current.on);
+  });
+  return (
+    <>
+      <group position={[...PROPELLER]}><group ref={hub}><Model make={propeller} /></group></group>
+      <spotLight ref={lamp} position={[3.2, 3.2, 0]} target={aim} color="#ffedcf" intensity={0} angle={0.62} penumbra={0.85} distance={46} decay={1.7} />
+      <primitive object={aim} />
+      <group ref={cones} visible={false}>
+        {[LIGHTS[0]!, LIGHTS[3]!].map(({ at }) => <mesh key={at[2]} geometry={shape} material={light} position={[...at]} rotation={[0, 0, Math.PI / 2 - 0.25]} scale={[2.4, 11, 2.4]} renderOrder={2} />)}
+      </group>
+    </>
+  );
+}
+
 const front = { around: 62, above: 14 };
 const above = { around: 48, above: 32 };
 const aft = { around: -48, above: 16 };
@@ -95,7 +143,8 @@ export default {
     arm: { make: arm, hangs: ARM_TOPS, path: [[2.2, 6, 0], [2.2, 0, 0]], slides: true, view: { ...front, around: 50, size: 6 } },
     lights: { make: lights, hangs: LIGHT_TOPS, view: { ...front, size: 6 }, lamps: LIGHTS },
   },
-  running: { parts: ['propeller'], Look: Running },
+  running: { parts: ['propeller'], Look: Running, Live },
+  drive,
   launch: {
     seconds: SECONDS,
     pose: dive,

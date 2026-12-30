@@ -29,11 +29,13 @@ interface Props {
   onTurn: (turn: Helm['turn']) => void;
   /** The lever for up and down, for vehicles that have one. */
   onLift?: (lift: number) => void;
+  /** What that lever changes. */
+  lever?: 'height' | 'depth';
 }
 
 /** A rudder for the left thumb, which goes back to the middle by itself, and a throttle for the right one. The arrow keys do the same.
  * What can go up and down has one more lever, which goes back to level by itself: E and Q. */
-export function Controls({ gear, onGear, onTurn, onLift }: Props) {
+export function Controls({ gear, onGear, onTurn, onLift, lever = 'height' }: Props) {
   const t = useWords(WORDS);
   const [turn, setTurn] = useState(0);
   const [lift, setLift] = useState(0);
@@ -149,11 +151,11 @@ export function Controls({ gear, onGear, onTurn, onLift }: Props) {
           role="slider"
           tabIndex={0}
           aria-orientation="vertical"
-          aria-label={t.lift}
+          aria-label={t[lever].name}
           aria-valuemin={-100}
           aria-valuemax={100}
           aria-valuenow={Math.round(lift * 100)}
-          aria-valuetext={lift < -0.05 ? t.lifts.down : lift > 0.05 ? t.lifts.up : t.lifts.none}
+          aria-valuetext={lift < -0.05 ? t.down : lift > 0.05 ? t.up : t[lever].none}
           onKeyDown={raiseByArrow}
           onKeyUp={raiseByArrow}
           onBlur={() => raise(0)}

@@ -35,8 +35,7 @@ bought can be put on again for free.
 
 ## Ut på tur
 
-A launched vehicle can be taken out. The tugboat, the drone and the seaplane can; the
-others follow. The
+A launched vehicle can be taken out. The rocket still only lies at its berth. The
 player steers freely in the fjord, with a rudder for the left thumb and a throttle for
 the right one, or the arrow keys. What can go up and down has one more lever, or `E` and
 `Q`. Let go, and it levels out and holds its height. Pulling the picture looks around.
@@ -48,6 +47,7 @@ vehicle.
 | Tugboat | Diesel | Pushes the loose barge | Drifts, and is towed home |
 | Drone | Battery | Hovers, and lands on roofs and rocks. Finds an eagle's nest on a sea stack | The autopilot flies it home |
 | Seaplane | Petrol | A boat until it is fast, and then it takes off. Never stalls, and turns back by itself at the mountains. Finds a hot-air balloon | Glides down to the sea, and is towed home |
+| Submarine | Battery | Dives to the bed of the fjord: kelp, shoals, seals under water, and the undersides of the quays. Finds a sunken plane and a chest, by the bubbles that rise from them | Comes up by itself, and is towed home |
 
 **Fuel is what limits it.** The first tank is free and lasts two minutes at full speed.
 After that fuel is bought, and a minute at full speed costs about what a minute of

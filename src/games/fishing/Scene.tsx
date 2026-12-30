@@ -12,7 +12,8 @@ import { Drifting, Gulls, Particles, Visitors } from './LifeScene';
 import type { Spray } from './LifeScene';
 import { BACK, BEAM, BOARD, boat, DISPLAY, find, FRONT, lineShape, MIDDLE, reef, sand, weed } from './models';
 import type { Order, Outcome } from './rules';
-import { BELOW, farWater, moveHull, nearWater, ripple, SAND, SUNK, swimmer, tick } from './sea';
+import { BELOW, swimmer, tick } from '../../three/sea';
+import { farWater, moveHull, nearWater, ripple, SAND, SUNK } from './sea';
 import { scaleText, sumOf, WORDS } from './words';
 import styles from './Play.module.css';
 

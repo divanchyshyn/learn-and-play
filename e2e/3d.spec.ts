@@ -270,6 +270,50 @@ for (const { locale, says } of [
   });
 }
 
+for (const { locale, says } of [
+  { locale: 'nb-NO', says: { go: 'Ut på tur', gauge: /^Strøm: 12 kWh/, lift: 'Dybde', found: /^Du fant en kiste full av gull\./, empty: /^Batteriet er tomt\. Ubåten stiger opp\./, home: 'Slep meg hjem' } },
+  { locale: 'en-GB', says: { go: 'Go for a trip', gauge: /^Power: 12 kWh/, lift: 'Depth', found: /^You found a chest full of gold\./, empty: /^The battery is empty\. The submarine comes up\./, home: 'Tow me home' } },
+]) {
+  test.describe(locale, () => {
+    test.use({ locale });
+
+    test('dives with the submarine, finds the chest, and comes up when the battery is empty', async ({ page }) => {
+      test.slow();
+      const problems = watch(page, demo);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(demo);
+      for (let i = 0; i < 4; i += 1) await page.getByRole('button', { name: /finished vehicle/ }).click();
+      await page.getByRole('link', { name: says.go }).click();
+      await expect(page.getByRole('button', { name: says.gauge })).toBeVisible({ timeout: 60_000 });
+      const trip = () => page.evaluate(() => (window as unknown as Out).trip.current);
+      const berth = (await trip()).hull;
+      const lever = page.getByRole('slider', { name: says.lift });
+      await page.keyboard.down('q');
+      await expect(lever).toHaveAttribute('aria-valuenow', '-100');
+      await expect.poll(async () => (await trip()).level.y, { timeout: 45_000 }).toBeLessThan(-1);
+      await page.keyboard.up('q');
+
+      await page.evaluate(() => {
+        const { hull, level } = (window as unknown as Out).trip.current;
+        Object.assign(hull, { x: -62, z: -98 });
+        level.y = -14;
+      });
+      await expect(page.getByText(says.found)).toBeVisible({ timeout: 20_000 });
+      await page.evaluate(() => {
+        const { current } = (window as unknown as Out).trip;
+        current.burnt = 12_000;
+        current.level.y = -1.5;
+      });
+      await expect(page.getByText(says.empty)).toBeVisible({ timeout: 20_000 });
+      await expect.poll(async () => (await trip()).level.y, { timeout: 45_000 }).toBeGreaterThan(-0.2);
+      await expectGoodLayout(page);
+      await page.getByRole('button', { name: says.home }).click();
+      await expect.poll(async () => (await trip()).hull.x, { timeout: 20_000 }).toBeCloseTo(berth.x, 0);
+      expect(problems).toEqual([]);
+    });
+  });
+}
+
 test('changes to another vehicle where it lies still', async ({ page }) => {
   test.slow();
   const problems = watch(page, demo);

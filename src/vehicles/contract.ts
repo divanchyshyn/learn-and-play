@@ -45,7 +45,7 @@ export interface Drives extends Energy {
   /** What can be found with it, in the order it is shown. */
   places: readonly Place[];
   /** It has a lever for up and down. */
-  lever?: boolean;
+  lever?: 'height' | 'depth';
   /** How high its `pose` is at its berth, when it does not float there. */
   rests?: number;
 }
@@ -134,6 +134,8 @@ export interface Flies {
   climbs: number;
   /** It is a boat when it is down on the sea. */
   floats?: boolean;
+  /** It dives instead: so many metres above the bed of the fjord it stops. Its heights are below 0. */
+  keel?: number;
   /** It cannot stop in the air: so many metres ahead it looks for what it has to get over, and how steeply it climbs. */
   looks?: { metres: number; slope: number };
   /** What it does by itself when it has nothing left to run on. This is free. */
