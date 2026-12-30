@@ -10,6 +10,15 @@ export default defineVehicle({
   },
   paint: 'red',
   order: 30,
+  drives: {
+    name: { nb: 'Bensin', en: 'Petrol' },
+    unit: { one: { nb: 'liter', en: 'litre' }, many: { nb: 'liter', en: 'litres' } },
+    empty: { nb: 'Tanken er tom.', en: 'The tank is empty.' },
+    home: { nb: 'Slep meg hjem', en: 'Tow me home' },
+    engine: 'radial',
+    places: ['lighthouse', 'seals', 'wreck', 'nest', 'balloon'],
+    lever: true,
+  },
   parts: [
     {
       id: 'floats',

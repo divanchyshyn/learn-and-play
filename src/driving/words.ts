@@ -32,8 +32,8 @@ const nb = {
 
   places: 'Funnet på turen',
   unknown: 'Ikke funnet ennå',
-  names: { lighthouse: 'Fyret', seals: 'Selene', wreck: 'Vraket', barge: 'Lekteren', nest: 'Ørnereiret' } satisfies Record<Place, string>,
-  found: { lighthouse: 'Du fant fyret. Nå lyser det.', seals: 'Du fant selene.', wreck: 'Du fant vraket.', barge: 'Du fant lekteren. Den kan dyttes.', nest: 'Du fant ørnereiret. Det ligger to egg i det.' } satisfies Record<Place, string>,
+  names: { lighthouse: 'Fyret', seals: 'Selene', wreck: 'Vraket', barge: 'Lekteren', nest: 'Ørnereiret', balloon: 'Luftballongen' } satisfies Record<Place, string>,
+  found: { lighthouse: 'Du fant fyret. Nå lyser det.', seals: 'Du fant selene.', wreck: 'Du fant vraket.', barge: 'Du fant lekteren. Den kan dyttes.', nest: 'Du fant ørnereiret. Det ligger to egg i det.', balloon: 'Du fant luftballongen. Varm luft holder den oppe.' } satisfies Record<Place, string>,
 };
 const en: typeof nb = {
   title: 'Go for a trip',
@@ -65,7 +65,7 @@ const en: typeof nb = {
 
   places: 'Found on the trip',
   unknown: 'Not found yet',
-  names: { lighthouse: 'The lighthouse', seals: 'The seals', wreck: 'The wreck', barge: 'The barge', nest: 'The eagle’s nest' },
-  found: { lighthouse: 'You found the lighthouse. Now it shines.', seals: 'You found the seals.', wreck: 'You found the wreck.', barge: 'You found the barge. It can be pushed.', nest: 'You found the eagle’s nest. There are two eggs in it.' },
+  names: { lighthouse: 'The lighthouse', seals: 'The seals', wreck: 'The wreck', barge: 'The barge', nest: 'The eagle’s nest', balloon: 'The hot-air balloon' },
+  found: { lighthouse: 'You found the lighthouse. Now it shines.', seals: 'You found the seals.', wreck: 'You found the wreck.', barge: 'You found the barge. It can be pushed.', nest: 'You found the eagle’s nest. There are two eggs in it.', balloon: 'You found the hot-air balloon. Hot air keeps it up.' },
 };
 export const WORDS = { nb, en };

@@ -132,6 +132,10 @@ export interface Flies {
   most: number;
   /** What going straight up uses, compared with full throttle. */
   climbs: number;
+  /** It is a boat when it is down on the sea. */
+  floats?: boolean;
+  /** It cannot stop in the air: so many metres ahead it looks for what it has to get over, and how steeply it climbs. */
+  looks?: { metres: number; slope: number };
   /** What it does by itself when it has nothing left to run on. This is free. */
   alone: (trip: Trip) => Helm;
 }

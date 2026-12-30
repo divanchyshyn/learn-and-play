@@ -1,37 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { createRng } from '../maths';
-import { moored } from '../three/harbour/places';
-import type { Drive, Helm } from '../vehicles/contract';
-import { drive as drone } from '../vehicles/drone/fly';
-import { DECK } from '../vehicles/drone/parts';
-import { along } from './floating';
-import type { Hull } from './floating';
-import { rockAt } from './ground';
-import { advance, hasLanded, newTrip } from './trip';
-import type { Trip } from './trip';
-import { edge, floorAt, mooredAt, ON_SLIP, placeAt, pushOff, SKERRIES, STACK } from './world';
+import { along } from '../../driving/floating';
+import { advance, hasLanded, newTrip } from '../../driving/trip';
+import { mooredAt, placeAt, SKERRIES, STACK } from '../../driving/world';
+import { createRng } from '../../maths';
+import { atBerth, depthIn, othersThan, outAt, somewhere, whereIs } from '../../test/trips';
+import type { Helm } from '../contract';
+import { drive as drone } from './fly';
+import { DECK } from './parts';
 
-const at = (berth: number): Hull => {
-  const { position: [x, , z], heading } = moored(berth, 0);
-  return { x, z, heading: (heading * Math.PI) / 180, vx: 0, vz: 0, spin: 0 };
-};
-const over = (x: number, z: number, y: number, heading = 0): Trip => {
-  const trip = newTrip({ x, z, heading, vx: 0, vz: 0, spin: 0 }, y);
-  return { ...trip, home: at(1) };
-};
-const there = [...[0, 2, 3, 4].map((berth) => mooredAt(berth, 11)), ON_SLIP, { ...mooredAt(1, 6), top: DECK }];
+const there = [...othersThan(1), { ...mooredAt(1, 6), top: DECK }];
 const STILL: Helm = { throttle: 0, turn: 0, lift: 0 };
-
-/** Metres it is inside a wall, or under the ground. */
-function inside({ hull, level: { y } }: Trip, { shape }: Drive): number {
-  const { radius } = shape.fenders[0]!;
-  const push = pushOff(hull.x, hull.z, radius, there, y);
-  return Math.max(push ? Math.hypot(push.x, push.z) : 0, Math.max(rockAt(hull.x, hull.z), floorAt(hull.x, hull.z, y, radius, there)) - y);
-}
 
 describe('the drone', () => {
   it('stands on its float until it is asked to rise, and then holds its height', () => {
-    const trip = newTrip(at(1), DECK);
+    const trip = newTrip(atBerth(1), DECK);
     advance(trip, drone, STILL, there, 2);
     expect(trip.level.y).toBe(DECK);
     expect(trip.power).toBeNull();
@@ -48,10 +30,10 @@ describe('the drone', () => {
   });
 
   it('lifts itself off when it is told to go, turns the way it is steered, and stops by itself', () => {
-    const trip = newTrip(at(1), DECK);
+    const trip = newTrip(atBerth(1), DECK);
     advance(trip, drone, { ...STILL, throttle: 1 }, there, 3);
     expect(trip.level.y).toBeGreaterThan(DECK + 1);
-    const flying = over(0, -140, 20, Math.PI / 2);
+    const flying = outAt(1, 0, -140, 20, Math.PI / 2);
     advance(flying, drone, { ...STILL, throttle: 1 }, there, 6);
     expect(along(flying.hull)).toBeGreaterThan(drone.topSpeed * 0.9);
     const before = flying.hull.z;
@@ -63,7 +45,7 @@ describe('the drone', () => {
 
   it('lands on roofs, rocks and the quay, and never on the sea', () => {
     const lands = (x: number, z: number): number => {
-      const trip = over(x, z, 50);
+      const trip = outAt(1, x, z, 50);
       advance(trip, drone, { ...STILL, lift: -1 }, there, 25);
       expect(hasLanded(trip)).toBe(true);
       return trip.level.y;
@@ -76,7 +58,7 @@ describe('the drone', () => {
   });
 
   it('flies the same way at 30 and at 60 pictures a second', () => {
-    const [fast, slow] = [newTrip(at(1), DECK), newTrip(at(1), DECK)];
+    const [fast, slow] = [newTrip(atBerth(1), DECK), newTrip(atBerth(1), DECK)];
     for (let i = 0; i < 900; i += 1) {
       const helm = { throttle: 1, turn: Math.sin(Math.floor(i / 60)), lift: Math.cos(Math.floor(i / 90)) };
       if (i % 2 === 0) advance(slow, drone, helm, there, 1 / 30);
@@ -89,19 +71,13 @@ describe('the drone', () => {
   it('never flies into anything, however it is steered, and always gets home by itself', () => {
     for (let seed = 0; seed < 1000; seed += 1) {
       const rng = createRng(`fly ${seed}`);
-      let trip = newTrip(at(1), DECK);
-      for (let tries = 0; tries < 20; tries += 1) {
-        const angle = rng.next() * Math.PI * 2;
-        const far = Math.sqrt(rng.next()) * (edge(angle) - 6);
-        const one = over(Math.cos(angle) * far, -Math.sin(angle) * far, 1.2 + rng.next() * 50, rng.next() * 7);
-        if (inside(one, drone) <= 0) { trip = one; break; }
-      }
-      const says = (what: string) => new Error(`Seed ${seed}: ${what} at ${[trip.hull.x, trip.level.y, trip.hull.z].map((v) => v.toFixed(1)).join(', ')}`);
+      const trip = somewhere(rng, 1, drone, there, 1.2, 51);
+      const says = (what: string) => new Error(`Seed ${seed}: ${what} at ${whereIs(trip)}`);
       let helm: Helm = STILL;
       for (let i = 0; i < 30; i += 1) {
         if (i % 3 === 0) helm = { throttle: rng.pick([1, 1, 0.45, -1, 0]), turn: rng.pick([-1, 0, 0, 1]), lift: rng.pick([-1, -1, 0, 1]) };
         advance(trip, drone, helm, there, 0.4);
-        const deep = inside(trip, drone);
+        const deep = depthIn(trip, drone, there);
         if (deep > 0.05) throw says(`${deep.toFixed(2)} m inside something`);
       }
       const { hull, level } = trip;
@@ -110,7 +86,7 @@ describe('the drone', () => {
       // The battery is empty.
       for (let i = 0; i < 45 && !(hasLanded(trip) && Math.hypot(trip.hull.x - trip.home.x, trip.hull.z - trip.home.z) < 1.5); i += 1) {
         advance(trip, drone, { ...STILL, throttle: 1 }, there, 2, 0);
-        if (inside(trip, drone) > 0.05) throw says('the autopilot is inside something');
+        if (depthIn(trip, drone, there) > 0.05) throw says('the autopilot is inside something');
       }
       if (Math.hypot(trip.hull.x - trip.home.x, trip.hull.z - trip.home.z) > 1.5 || Math.abs(trip.level.y - DECK) > 0.1) throw says('not home');
     }

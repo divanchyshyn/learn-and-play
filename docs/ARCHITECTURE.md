@@ -367,7 +367,8 @@ The address is `/drive/<slug>/`. A vehicle can be taken out when `vehicle.ts` ha
 | `topSpeed`, `view`, `wake` | For the camera and the foam |
 
 `tugboat/sail.ts` is the example for what floats, and `drone/fly.ts` for what flies. Parts that move, such as rotors,
-are drawn by `running.Live` in the model. Everything that moves is a pure function, run in steps
+are drawn by `running.Live` in the model. `seaplane/fly.ts` is both: `flies.floats` makes it a boat when it is
+down, and `flies.looks` tells it in time what it has to climb over. Everything that moves is a pure function, run in steps
 of 1/60 s (`trip.ts`), so that it is the same on every device and can be tested without a
 picture. A heading of 0 is towards the player (+z), and a quarter turn is to +x.
 
@@ -382,7 +383,7 @@ picture. A heading of 0 is towards the player (+z), and a quarter turn is to +x.
 | `DrivingScene.tsx`, `PlacesScene.tsx`, `models.ts` | The picture |
 
 - `driving.test.ts` steers at random for 1,000 seeds: never inside a quay, a skerry or
-  the shore, and never stuck. `flying.test.ts` does the same in the air, and empties the
+  the shore, and never stuck. `fly.test.ts` of a vehicle does the same in the air, and empties the
   battery to see that it always gets home. Run both when something in `world.ts` moves.
 - What stands in the way of something that flies has a `top` in `world.ts`. A new building
   or rock needs one, or it cannot be flown over.

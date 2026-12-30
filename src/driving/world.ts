@@ -10,6 +10,8 @@ export interface Round {
   radius: number;
   /** How high above the sea it ends, for what flies. Left out when nothing can fly over it. */
   top?: number;
+  /** Where it begins, for what hangs in the air. Left out when it stands on the ground. */
+  foot?: number;
 }
 
 interface Block {
@@ -26,6 +28,9 @@ export const edge = (angle: number): number => shore(angle) - SHALLOWS;
 /** A rock that stands straight up from the sea. Only what flies can get to the nest on top of it. */
 export const STACK = { x: -30, z: -196, radius: 8.5, top: 38 } as const;
 
+/** A hot-air balloon that stays high over the fjord. `y` is the bottom of the basket. */
+export const BALLOON = { x: -128, z: -96, y: 68, radius: 9, tall: 27 } as const;
+
 /** Skerries, with the lighthouse on the first. */
 export const SKERRIES: readonly Round[] = [
   { x: -96, z: -150, radius: 11 },
@@ -40,7 +45,7 @@ const wreckRounds: readonly Round[] = [-11, -4, 3, 10].map((ahead) => ({ x: WREC
 const ROUNDS: readonly Round[] = [...SKERRIES, STACK, ...wreckRounds];
 
 /** What there is to find on a trip. The names are saved in the progress, so they never change. */
-export const PLACES = ['lighthouse', 'seals', 'wreck', 'barge', 'nest'] as const;
+export const PLACES = ['lighthouse', 'seals', 'wreck', 'barge', 'nest', 'balloon'] as const;
 export type Place = (typeof PLACES)[number];
 /** Those that are found by coming this close, and at the right height. The barge has to be touched. */
 const NEAR: readonly (Round & { place: Place; from?: number })[] = [
@@ -48,6 +53,7 @@ const NEAR: readonly (Round & { place: Place; from?: number })[] = [
   { place: 'seals', ...SKERRIES[1]!, radius: 38 },
   { place: 'wreck', x: WRECK.x, z: WRECK.z, radius: 44 },
   { place: 'nest', ...STACK, radius: 24, from: STACK.top - 6, top: Infinity },
+  { place: 'balloon', x: BALLOON.x, z: BALLOON.z, radius: 48, from: BALLOON.y - 14, top: Infinity },
 ];
 /** From higher up than this, what is on the sea is too far away to be seen well. */
 const SIGHT = 45;
@@ -82,6 +88,7 @@ const FLOWN_BLOCKS: readonly Block[] = [
   boxes(27.1, 11, 2), boxes(27.4, 14.2, 1), boxes(35, 12, 1, 1.3, 3.1),
 ];
 const FLOWN_ROUNDS: readonly Round[] = [
+  { x: BALLOON.x, z: BALLOON.z, radius: BALLOON.radius, foot: BALLOON.y, top: BALLOON.y + BALLOON.tall },
   STACK,
   { x: SKERRIES[0]!.x, z: SKERRIES[0]!.z, radius: 2.6, top: 20 },
   ...wreckRounds.map((round) => ({ ...round, top: 9.5 })),
@@ -93,18 +100,33 @@ const FLOWN_ROUNDS: readonly Round[] = [
 /** It gets over an edge that is no higher than this. */
 const STEP_UP = 0.6;
 /** Without `y` it is asked for something that floats, and then everything is too high. */
-const isWall = ({ top = Infinity }: { top?: number }, y?: number): boolean => y === undefined || y < top - STEP_UP;
+const isWall = ({ top = Infinity, foot = -Infinity }: { top?: number; foot?: number }, y?: number): boolean => y === undefined || (y < top - STEP_UP && y > foot - TALL);
+/** Everything that flies is at most this high itself. */
+const TALL = 5;
+
+/** All blocks stand in here, so that most of the fjord need not look at each of them. */
+const LAND: Block = {
+  x: [Math.min(...FLOWN_BLOCKS.concat(BLOCKS).map(({ x }) => x[0])), Math.max(...FLOWN_BLOCKS.concat(BLOCKS).map(({ x }) => x[1]))],
+  z: [Math.min(...FLOWN_BLOCKS.concat(BLOCKS).map(({ z }) => z[0])), Math.max(...FLOWN_BLOCKS.concat(BLOCKS).map(({ z }) => z[1]))],
+};
+const isByQuay = (x: number, z: number, radius: number): boolean => x > LAND.x[0] - radius && x < LAND.x[1] + radius && z > LAND.z[0] - radius && z < LAND.z[1] + radius;
+
+/** The highest something here can go before it touches what hangs above it. */
+export function ceilingAt(x: number, z: number, y: number, radius: number): number {
+  const { x: atX, z: atZ, radius: wide, y: foot } = BALLOON;
+  return y <= foot - TALL && Math.hypot(x - atX, z - atZ) < radius + wide ? foot - TALL : Infinity;
+}
 
 /** How high the highest thing is that is under something this wide, whose lower side is at `y`. */
 export function floorAt(x: number, z: number, y: number, radius: number, there: readonly Round[] = []): number {
   let high = -Infinity;
-  for (const one of FLOWN_BLOCKS) {
+  for (const one of isByQuay(x, z, radius) ? FLOWN_BLOCKS : []) {
     if (one.top! <= high || isWall(one, y)) continue;
     if (Math.hypot(x - Math.max(one.x[0], Math.min(one.x[1], x)), z - Math.max(one.z[0], Math.min(one.z[1], z))) < radius) high = one.top!;
   }
   for (const list of [FLOWN_ROUNDS, there]) {
     for (const one of list) {
-      if (one.top === undefined || one.top <= high || isWall(one, y)) continue;
+      if (one.top === undefined || one.top <= high || isWall(one, y) || (one.foot !== undefined && y < one.foot)) continue;
       if (Math.hypot(x - one.x, z - one.z) < radius + one.radius) high = one.top;
     }
   }
@@ -128,7 +150,7 @@ export function pushOff(x: number, z: number, radius: number, there: readonly Ro
   // One push may lead into the next thing, as in a corner.
   for (let round = 0; round < 4; round += 1) {
     const [beforeX, beforeZ] = [toX, toZ];
-    for (const block of blocks) {
+    for (const block of isByQuay(toX, toZ, radius) ? blocks : []) {
       if (!isWall(block, y)) continue;
       const [nearX, nearZ] = [Math.max(block.x[0], Math.min(block.x[1], toX)), Math.max(block.z[0], Math.min(block.z[1], toZ))];
       const [dx, dz] = [toX - nearX, toZ - nearZ];

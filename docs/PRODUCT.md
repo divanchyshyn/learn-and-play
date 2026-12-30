@@ -35,7 +35,8 @@ bought can be put on again for free.
 
 ## Ut på tur
 
-A launched vehicle can be taken out. The tugboat and the drone can; the others follow. The
+A launched vehicle can be taken out. The tugboat, the drone and the seaplane can; the
+others follow. The
 player steers freely in the fjord, with a rudder for the left thumb and a throttle for
 the right one, or the arrow keys. What can go up and down has one more lever, or `E` and
 `Q`. Let go, and it levels out and holds its height. Pulling the picture looks around.
@@ -46,6 +47,7 @@ vehicle.
 | --- | --- | --- | --- |
 | Tugboat | Diesel | Pushes the loose barge | Drifts, and is towed home |
 | Drone | Battery | Hovers, and lands on roofs and rocks. Finds an eagle's nest on a sea stack | The autopilot flies it home |
+| Seaplane | Petrol | A boat until it is fast, and then it takes off. Never stalls, and turns back by itself at the mountains. Finds a hot-air balloon | Glides down to the sea, and is towed home |
 
 **Fuel is what limits it.** The first tank is free and lasts two minutes at full speed.
 After that fuel is bought, and a minute at full speed costs about what a minute of
@@ -53,7 +55,7 @@ the games pays. The player chooses how many litres, sees `7 liter à 4 kr`, and 
 money without being told the sum. Before the tables are open the whole price is shown.
 The price changes only when fuel is bought, never while the player saves for it.
 
-- Fuel falls with the throttle, never with the clock. Lying still and hovering are free,
+- Fuel falls with the throttle, never with the clock. Lying still, hovering and gliding are free,
   going up costs as much as slow, and slow goes further. What is left is kept.
 - With nothing left, the player buys more on the spot, goes home for free, or goes to
   the games to earn. Nobody gets stuck.

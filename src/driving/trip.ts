@@ -4,7 +4,7 @@ import { kept, parted, roundsOf } from './floating';
 import type { Hull } from './floating';
 import { rockAt } from './ground';
 import { burnt } from './rules';
-import { floorAt, placeAt } from './world';
+import { ceilingAt, floorAt, placeAt, pushOff } from './world';
 import type { Place, Round } from './world';
 
 /** Seconds in one step of the movement, the same on every device. */
@@ -17,6 +17,8 @@ export interface Level {
   vy: number;
   /** What it would land on, straight below. */
   floor: number;
+  /** So high it has to be here to get over all that is ahead. Only for what cannot stop in the air. */
+  needs?: number;
 }
 
 /** A vehicle that is out. It is changed in place, many times a second. */
@@ -39,6 +41,29 @@ export interface Trip {
 const REACH = 26;
 /** The top of the containers on the barge. */
 const BARGE_TOP = 7;
+/** What cannot stop in the air looks ahead ten times a second, at every so many metres, and passes this high above things. */
+const LOOKS = { every: 0.1, step: 14, clear: 6 } as const;
+/** How high it has to be now to get over what lies ahead, when it can climb so many metres for each metre forwards. */
+function overAll({ x, z, heading, spin, vx, vz }: Hull, metres: number, slope: number, radius: number, there: readonly Round[]): number {
+  let needs = 0;
+  // Along the bend it is flying in.
+  const bend = (spin / Math.max(10, Math.hypot(vx, vz))) * LOOKS.step;
+  let [atX, atZ, way] = [x, z, heading];
+  for (let far = 0; far <= metres; far += LOOKS.step) {
+    if (far > 0) {
+      way += bend;
+      atX += Math.sin(way) * LOOKS.step;
+      atZ += Math.cos(way) * LOOKS.step;
+    }
+    const top = Math.max(rockAt(atX, atZ), floorAt(atX, atZ, HIGH, radius + 2, there));
+    // Where a boat cannot be, it cannot come down on the water either.
+    if (top > 0 || pushOff(atX, atZ, radius + 1, there)) needs = Math.max(needs, Math.max(0, top) + LOOKS.clear - Math.max(0, far - LOOKS.step * 2) * slope);
+  }
+  return needs;
+}
+/** Higher than anything that stands on the ground, and lower than what hangs in the air. */
+const HIGH = 60;
+
 const isAdrift = ({ vx, vz, spin }: Hull): boolean => Math.hypot(vx, vz) > 0.002 || Math.abs(spin) > 0.0005;
 const STILL: Helm = { turn: 0, throttle: 0 };
 
@@ -88,23 +113,27 @@ export function advance(trip: Trip, drive: Drive, helm: Helm, there: readonly Ro
         around = [...there, ...roundsOf(trip.barge, BARGE)];
       }
     }
-    const own = kept(hull, drive.shape, around, flies && trip.level.y);
+    // On the water it is a boat.
+    const y = flies && !(flies.floats && trip.level.y < 1) ? trip.level.y : undefined;
+    const own = kept(hull, drive.shape, around, y);
     trip.hull = own.hull;
     bump = Math.max(bump, own.bump);
     if (flies) {
       const { x, z } = trip.hull;
-      const { y } = trip.level;
       const widest = Math.max(...drive.shape.fenders.map(({ radius }) => radius));
-      const floor = Math.max(flies.least, rockAt(x, z), floorAt(x, z, y, widest, around));
-      const next = flies.rise({ ...trip.level, floor }, trip.hull, now, STEP);
-      trip.level = next;
-      next.y = Math.min(flies.most, next.y);
+      const floor = y === undefined ? flies.least : Math.max(flies.least, rockAt(x, z), floorAt(x, z, y, widest, around));
+      let { needs } = trip.level;
+      if (flies.looks && Math.floor(trip.time / LOOKS.every) !== Math.floor((trip.time - STEP) / LOOKS.every)) needs = overAll(trip.hull, flies.looks.metres, flies.looks.slope, widest, around);
+      const next = flies.rise({ ...trip.level, floor, needs }, trip.hull, now, STEP);
+      next.y = Math.min(flies.most, ceilingAt(x, z, trip.level.y, widest), next.y);
       if (next.y <= floor) {
         next.y = floor;
         next.vy = Math.max(0, next.vy);
       }
+      trip.level = next;
     }
-    trip.power = (fuelled || (flies && !hasLanded(trip))) && !(flies && effort === 0 && hasLanded(trip)) ? effort : null;
+    const rests = effort === 0 && flies && (hasLanded(trip) || (flies.floats && !fuelled));
+    trip.power = (fuelled || flies) && !rests ? effort : null;
   }
   return { bump, place: touched ? 'barge' : placeAt(trip.hull.x, trip.hull.z, trip.level.y) };
 }

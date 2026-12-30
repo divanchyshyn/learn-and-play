@@ -1,11 +1,14 @@
 import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
 import type { BufferGeometry, Group, MeshBasicMaterial } from 'three';
-import { DoubleSide } from 'three';
+import { DoubleSide, MathUtils } from 'three';
+import type { Trip } from '../../driving/trip';
 import { Model } from '../../three/Model';
+import { useReducedMotion } from '../../ui/useReducedMotion';
 import type { VehicleModel } from '../contract';
 import { Painted } from '../repaint';
 import { flight, speedAt, turnedAt } from './flight';
+import { drive } from './fly';
 import {
   antenna, ANTENNA_TOPS, body, cowling, COWLING_TOPS, cradle, engine, ENGINE_TOP, fin, FIN_TOP, FLAP_TOPS, flaps, FLOAT_TOPS, floats, instruments, LIGHT_TOPS, LIGHTS, lights,
   PANEL_TOPS, PROPELLER, propeller, RUDDER_TOPS, rudders, SEAT_TOPS, seats, TAIL_TOPS, tailplane, WATERLINE, WINDOW_TOPS, windows, wing, WING_TOPS,
@@ -22,13 +25,13 @@ function Body({ colour }: { colour?: string }) {
 
 const mounted = (): BufferGeometry => propeller().translate(...PROPELLER);
 
-/** The propeller while it flies, with the grey disc that is seen when it is fast. */
-function Propeller({ time }: { time: () => number }) {
+/** The propeller while it flies, with the grey disc that is seen when it is fast. `turned` is in radians. */
+function Spinning({ turned, speedOf }: { turned: (delta: number) => number; speedOf: () => number }) {
   const hub = useRef<Group>(null);
   const disc = useRef<MeshBasicMaterial>(null);
-  useFrame(() => {
-    hub.current!.rotation.x = (turnedAt(time()) * THIRDS * Math.PI * 2) / 3;
-    disc.current!.opacity = 0.2 * speedAt(time());
+  useFrame((_, delta) => {
+    hub.current!.rotation.x = turned(delta);
+    disc.current!.opacity = 0.2 * speedOf();
   });
   return (
     <group position={[...PROPELLER]}>
@@ -39,6 +42,27 @@ function Propeller({ time }: { time: () => number }) {
       </mesh>
     </group>
   );
+}
+
+function Propeller({ time }: { time: () => number }) {
+  return <Spinning turned={() => (turnedAt(time()) * THIRDS * Math.PI * 2) / 3} speedOf={() => speedAt(time())} />;
+}
+
+/** Radians a second at full power. */
+const FAST = 26;
+function Live({ trip }: { trip: () => Trip }) {
+  const calm = useReducedMotion();
+  const now = useRef({ speed: 0, turned: 0 });
+  const turned = (delta: number): number => {
+    const seconds = Math.min(delta, 0.1);
+    const { power, level } = trip();
+    // Without the engine the wind turns it while it is in the air.
+    const goal = power === null ? (level.y > 0.5 ? 0.25 : 0) : 0.45 + 0.55 * power;
+    now.current.speed = MathUtils.damp(now.current.speed, goal, 1.8, seconds);
+    if (!calm) now.current.turned += now.current.speed * FAST * seconds;
+    return now.current.turned;
+  };
+  return <Spinning turned={turned} speedOf={() => now.current.speed} />;
 }
 
 const above = { around: 52, above: 34 };
@@ -69,7 +93,8 @@ export default {
     antenna: { make: antenna, hangs: ANTENNA_TOPS, view: { ...above, above: 20, size: 8 } },
     lights: { make: lights, hangs: LIGHT_TOPS, beam: true, view: { ...above, above: 20, size: 11 }, lamps: LIGHTS },
   },
-  running: { parts: ['propeller'], Look: Propeller },
+  running: { parts: ['propeller'], Look: Propeller, Live },
+  drive,
   launch: {
     seconds: SECONDS,
     pose: flight,

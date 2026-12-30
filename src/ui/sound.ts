@@ -79,7 +79,7 @@ export interface Engine {
   stop: () => void;
 }
 
-export type EngineKind = 'diesel' | 'rotors';
+export type EngineKind = 'diesel' | 'rotors' | 'radial';
 
 /** Firings in one round of the engine, before it repeats itself. */
 const CYLINDERS = 6;
@@ -152,6 +152,39 @@ export function rotorRound(rate: number): Float32Array<ArrayBuffer> {
   return data;
 }
 
+/** Cylinders of a radial engine, and firings a second when it idles. */
+const RADIAL = { cylinders: 9, idle: 21 } as const;
+/**
+ * Two turns of an old radial engine. Short, dry barks from an open exhaust, each cylinder with its own strength and a
+ * little out of time, over the rush of the propeller.
+ */
+export function radialRound(rate: number): Float32Array<ArrayBuffer> {
+  const { next } = createRng('radial');
+  const { cylinders, idle } = RADIAL;
+  const gap = rate / idle;
+  const data = new Float32Array(Math.round(gap * cylinders * 2));
+  const grit = Array.from(data, () => next() * 2 - 1);
+  let air = 0;
+  for (let i = 0; i < data.length * 2; i += 1) {
+    air += (grit[i % data.length]! - air) * 0.09;
+    data[i % data.length] = air * 0.55;
+  }
+  const strengths = Array.from({ length: cylinders }, () => 0.55 + next() * 0.45);
+  for (let shot = 0; shot < cylinders * 2; shot += 1) {
+    const start = Math.round((shot + (next() - 0.5) * 0.16) * gap);
+    const [low, mid] = [104 + next() * 16, 215 + next() * 50];
+    let smoke = 0;
+    for (let i = 0; i < rate * 0.07; i += 1) {
+      const t = i / rate;
+      smoke += (next() * 2 - 1 - smoke) * 0.16;
+      const sound = Math.sin(t * low * 2 * Math.PI) * Math.exp(-t * 48) * 0.5 + Math.sin(t * mid * 2 * Math.PI) * Math.exp(-t * 70) * 0.35 + smoke * Math.exp(-t * 42) * 1.5;
+      const at = (start + i + data.length) % data.length;
+      data[at] = data[at]! + sound * Math.min(1, t / 0.003) * (1 - t / 0.07) * strengths[shot % cylinders]!;
+    }
+  }
+  return data;
+}
+
 interface Voice {
   round: (rate: number) => Float32Array<ArrayBuffer>;
   /** At rest and at full power: how fast the round is played, up to which tone it is heard, and how loud it is. */
@@ -161,6 +194,7 @@ interface Voice {
 }
 const VOICES: Readonly<Record<EngineKind, Voice>> = {
   diesel: { round: dieselRound, pace: [1, 1.75], tone: [700, 1300], volume: [0.13, 0.2] },
+  radial: { round: radialRound, pace: [0.8, 1.9], tone: [800, 1500], volume: [0.13, 0.2] },
   rotors: { round: rotorRound, pace: [0.92, 1.2], tone: [900, 1700], volume: [0.2, 0.32] },
 };
 

@@ -6,7 +6,7 @@ import type { Finish } from '../three';
 import { bar, cable, rod, skin, turned } from '../three/shapes';
 import { simplify } from '../three/simplify';
 import { tilingNoise } from '../three/textures';
-import { SKERRIES, STACK, STACKS } from './world';
+import { BALLOON, SKERRIES, STACK, STACKS } from './world';
 
 const rock: Finish = { colour: '#77726a', roughness: 0.92, metalness: 0, wear: 0.55 };
 const wetRock: Finish = { colour: '#2c2d28', roughness: 0.6, metalness: 0, wear: 0.3 };
@@ -126,6 +126,44 @@ export function eagle(): BufferGeometry {
     }
   }
   solid.add(skin((u, v, out) => out.set(-0.36 - u * 0.24, 0.01, (v - 0.5) * (0.16 + u * 0.24)), 3, 4), tail!);
+  return solid.build();
+}
+
+/** A hot-air balloon: 24 bands of cloth that bulge between their seams, wires, and a wicker basket. y = 0 is under the basket. */
+export function balloon(): BufferGeometry {
+  const { radius, tall } = BALLOON;
+  const solid = new Solid();
+  const cloth = (colour: string): Finish => ({ colour, roughness: 0.75, metalness: 0, wear: 0.05 });
+  const [red, cream, blue] = [cloth('#a8301f'), cloth('#e8dcc0'), cloth('#24455c')];
+  const mouth = 6;
+  /** From the mouth to the crown. */
+  const wide = (v: number): number => (v < 0.45 ? 1.5 + (radius - 1.6) * Math.sin((v / 0.45) * Math.PI * 0.5) ** 1.15 : (radius - 0.1) * Math.cos(((v - 0.45) / 0.55) * Math.PI * 0.5) ** 0.72);
+  const bands = 24;
+  const band = (i: number, from: number, to: number, paint: Finish) => solid.add(skin((u, v, out) => {
+    const up = from + (to - from) * v;
+    const angle = -((i + u) / bands) * Math.PI * 2;
+    const far = wide(up) * (1 + 0.035 * Math.sin(u * Math.PI));
+    out.set(Math.cos(angle) * far, mouth + (tall - mouth) * (up < 0.45 ? up * 1.18 : 0.531 + 0.469 * Math.sin(((up - 0.45) / 0.55) * Math.PI * 0.5)), Math.sin(angle) * far);
+  }, 4, Math.max(2, Math.round((to - from) * 22))), paint);
+  for (let i = 0; i < bands; i += 1) {
+    band(i, 0, 0.12, blue);
+    band(i, 0.12, 0.36, i % 2 ? red : cream);
+    band(i, 0.36, 0.5, i % 2 ? cream : blue);
+    band(i, 0.5, 0.9, i % 2 ? red : cream);
+    band(i, 0.9, 1, blue);
+  }
+  const [wicker, rim, steel] = [{ colour: '#8a6233', roughness: 0.95, metalness: 0, wear: 0.3 }, { colour: '#4a2c1a', roughness: 0.7, metalness: 0, wear: 0.2 }, finish.steel] as const;
+  for (const way of [1, -1]) {
+    solid.add(bar(2, 1.25, 0.09).translate(0, 0.68, way * 0.8), wicker).add(bar(0.09, 1.25, 1.6).translate(way * 0.97, 0.68, 0), wicker);
+    solid.add(rod([-1, 1.32, way * 0.8], [1, 1.32, way * 0.8], 0.085, 8), rim).add(rod([way * 0.97, 1.32, -0.8], [way * 0.97, 1.32, 0.8], 0.085, 8), rim);
+    for (const x of [-0.92, 0.92]) solid.add(rod([x, 1.3, way * 0.75], [x * 0.6, 3.1, way * 0.5], 0.035, 6), rim);
+  }
+  solid.add(bar(1.95, 0.1, 1.6).translate(0, 0.08, 0), rim).add(bar(1.2, 0.12, 1).translate(0, 3.12, 0), steel);
+  for (const x of [-0.25, 0.25]) solid.add(rod([x, 3.1, 0], [x, 3.5, 0], 0.13, 10), steel);
+  for (let i = 0; i < 12; i += 1) {
+    const angle = (i / 12) * Math.PI * 2;
+    solid.add(rod([Math.cos(angle) * 0.6, 3.15, Math.sin(angle) * 0.5], [Math.cos(angle) * 1.5, mouth, Math.sin(angle) * 1.5], 0.018, 4), rim);
+  }
   return solid.build();
 }
 
