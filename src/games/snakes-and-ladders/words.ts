@@ -33,7 +33,6 @@ const nb = {
   die: (eyes: number): string => `Terning ${eyes}`,
   sign: { '+': 'Pluss', '−': 'Minus', '×': 'Ganger' },
   sum: 'Regnestykke',
-  help: 'Hjelp',
   next: 'Neste',
 };
 
@@ -61,7 +60,6 @@ const en: typeof nb = {
   die: (eyes) => `Die ${eyes}`,
   sign: { '+': 'Plus', '−': 'Minus', '×': 'Times' },
   sum: 'Sum',
-  help: 'Help',
   next: 'Next',
 };
 

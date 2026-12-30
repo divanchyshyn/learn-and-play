@@ -52,8 +52,8 @@ test.describe('on an English device', () => {
       const buttons = page.getByRole('main').getByRole('button');
       await expect(buttons.first()).toBeVisible();
       await expectEnglish(page);
-      if (game === 'snakes-and-ladders') await page.getByRole('button', { name: 'Two players' }).click();
-      else if (await page.getByRole('button', { name: 'Help' }).isEnabled()) await page.getByRole('button', { name: 'Help' }).click();
+      if (game !== 'snakes-and-ladders') continue;
+      await page.getByRole('button', { name: 'Two players' }).click();
       await expectEnglish(page);
     }
     expect(problems).toEqual([]);

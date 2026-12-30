@@ -23,8 +23,6 @@ test('buys the first part without 3D: too little, then right, and it is kept', a
   await expectGoodLayout(page);
   await page.getByRole('button', { name: 'Betal' }).click();
   await expect(page.getByText('Det mangler 1 kr.')).toBeVisible();
-  await page.getByRole('button', { name: 'Hjelp' }).click();
-  await expect(page.getByText(`På disken: ${price - 1} kr`)).toBeVisible();
   await expectGoodLayout(page);
   await lay(page, 1);
   await page.getByRole('button', { name: 'Betal' }).click();
@@ -37,7 +35,7 @@ test('buys the first part without 3D: too little, then right, and it is kept', a
   expect(problems).toEqual([]);
 });
 
-test('shows the price, the counter, the money and the button together, with help for two large sums', async ({ page }) => {
+test('shows the price, the counter, the money and the button together, also for the largest bill', async ({ page }) => {
   test.slow();
   await page.goto('/workshop/');
   await expect(page.getByRole('button', { name: /^Motor/ })).toBeVisible();
@@ -49,7 +47,6 @@ test('shows the price, the counter, the money and the button together, with help
   }, SKILL_IDS);
 
   const bill = page.locator('dl');
-  const next = page.getByRole('button', { name: /^Bilde \d av 2/ });
   const counter = page.getByRole('group', { name: 'Disken' });
   const largest = '2 lines, 9 kinds of money';
   const seen: string[] = [];
@@ -60,21 +57,15 @@ test('shows the price, the counter, the money and the button together, with help
     await expect(parts.first()).toBeVisible();
     for (let i = 0; i < (await parts.count()) && !enough(); i += 1) {
       await parts.nth(i).click();
-      await page.getByRole('button', { name: 'Hjelp' }).click();
-      if ((await next.count()) > 0) {
-        const values = await page.getByRole('group', { name: 'Penger' }).getByRole('button').count();
-        seen.push(`${await bill.locator('dt').count()} lines, ${values} kinds of money`);
-        for (const piece of [100, 50, 20, 10, 5, 1, 1, 1]) {
-          const give = page.getByRole('button', { name: `Legg ${piece} kr`, exact: true });
-          if ((await give.count()) > 0 && (await give.isEnabled())) await give.click();
-        }
-        for (let picture = 0; picture < 2; picture += 1) {
-          const all = [bill, page.getByRole('main').getByRole('status'), counter, next, page.getByRole('button', { name: 'Betal' }), ...(await page.getByRole('group', { name: 'Penger' }).getByRole('button').all())];
-          for (const part of all) await expect(part).toBeInViewport({ ratio: 1 });
-          await next.click();
-        }
-        await expectGoodLayout(page);
+      const values = await page.getByRole('group', { name: 'Penger' }).getByRole('button').count();
+      seen.push(`${await bill.locator('dt').count()} lines, ${values} kinds of money`);
+      for (const piece of [100, 50, 20, 10, 5, 1, 1, 1]) {
+        const give = page.getByRole('button', { name: `Legg ${piece} kr`, exact: true });
+        if ((await give.count()) > 0 && (await give.isEnabled())) await give.click();
       }
+      const all = [bill, page.getByRole('main').getByRole('status'), counter, page.getByRole('button', { name: 'Betal' }), ...(await page.getByRole('group', { name: 'Penger' }).getByRole('button').all())];
+      for (const part of all) await expect(part).toBeInViewport({ ratio: 1 });
+      await expectGoodLayout(page);
       await page.getByRole('button', { name: 'Tilbake', exact: true }).click();
     }
   }

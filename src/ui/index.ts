@@ -3,7 +3,7 @@ export { Icon } from './Icon';
 export type { IconName } from './Icon';
 export { Keypad } from './Keypad';
 export { NumberLine } from './NumberLine';
-export { GroupRows, MathsHint, PlaceBlocks } from './Counting';
+export { GroupRows, PlaceBlocks } from './Counting';
 export { Kroner, Purse } from './Kroner';
 export { Dialog } from './Dialog';
 export { PlayArea } from './PlayArea';

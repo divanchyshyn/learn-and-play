@@ -89,24 +89,13 @@
   text-underline-offset: 0.12em;
 }
 
-.clue[data-helped='true'] {
-  border-color: var(--action);
-  box-shadow: 0 0 0 2px var(--action);
-}
-
 .lock {
   display: grid;
   justify-items: center;
   gap: var(--space-3);
 }
 
-.actions {
-  display: flex;
-  justify-content: center;
-  gap: var(--space-3);
-}
-
-/* A phone held upright: clues in two columns, so that the help fits as well. */
+/* A phone held upright: clues in two columns, so that everything fits. */
 @media (max-width: 480px) {
   .clues {
     grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
@@ -132,10 +121,6 @@
   .lock {
     grid-auto-flow: column;
     align-items: center;
-  }
-
-  .actions {
-    flex-direction: column;
   }
 
   .dial {

@@ -6,7 +6,6 @@ const nb = {
   spoken: (line: string): string => line.replaceAll(' m ', ' meter '),
   scene: (gap: number, laid: number): string => `Et rør på ${laid} meter i en åpning på ${gap} meter`,
   level: (level: number): string => `Nivå ${level}`,
-  help: 'Hjelp',
   next: 'Neste',
 };
 
@@ -17,7 +16,6 @@ const en: typeof nb = {
   spoken: (line) => line.replaceAll(' m ', ' metres '),
   scene: (gap, laid) => `A pipe of ${laid} metres in a gap of ${gap} metres`,
   level: (level) => `Level ${level}`,
-  help: 'Help',
   next: 'Next',
 };
 

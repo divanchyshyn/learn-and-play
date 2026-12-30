@@ -38,14 +38,11 @@ const nb = {
   each: (price: number): string => `${price} kr hver`,
   discount: 'Avslag',
   counter: 'Disken',
-  onCounter: (total: number): string => `På disken: ${total} kr`,
   takeBack: (value: number): string => `Ta tilbake ${value} kr`,
   money: 'Penger',
   lay: (value: number): string => `Legg ${value} kr`,
   back: 'Tilbake',
-  help: 'Hjelp',
   pay: 'Betal',
-  picture: (at: number, of: number): string => `Bilde ${at} av ${of}. Vis neste`,
 };
 
 const en: typeof nb = {
@@ -85,14 +82,11 @@ const en: typeof nb = {
   each: (price) => `${price} kr each`,
   discount: 'Discount',
   counter: 'The counter',
-  onCounter: (total) => `On the counter: ${total} kr`,
   takeBack: (value) => `Take back ${value} kr`,
   money: 'Money',
   lay: (value) => `Put down ${value} kr`,
   back: 'Back',
-  help: 'Help',
   pay: 'Pay',
-  picture: (at, of) => `Picture ${at} of ${of}. Show the next one`,
 };
 
 export const WORDS = { nb, en };

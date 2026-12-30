@@ -91,7 +91,7 @@ describe('unlocking', () => {
     expect(skillProgress(memoryOf(3, 3, 3), 'plus20').sticks).toBe(false);
   });
 
-  it('opens nothing for a player who always needs help', () => {
+  it('opens nothing for a player who never gets it right at once', () => {
     expect(play(300, () => false).memory.opened).toEqual(START);
   });
 

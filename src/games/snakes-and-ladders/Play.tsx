@@ -34,7 +34,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
   const [use, setUse] = useState<Use>(NOTHING);
   const [move, setMove] = useState<Move | null>(null);
   const [wrong, setWrong] = useState<number | null>(null);
-  const [helped, setHelped] = useState(false);
+  const [missed, setMissed] = useState(false);
   const [shows, setShows] = useState(false);
   const [typed, setTyped] = useState<number | null>(null);
   /** It was marked on the board, where one more press chooses it. */
@@ -53,7 +53,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
   const clear = () => {
     setUse(NOTHING);
     setWrong(null);
-    setHelped(false);
+    setMissed(false);
     setShows(false);
     setTyped(null);
     setPressed(false);
@@ -75,7 +75,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     setAt(move.who === 0 ? [end, at[1]] : [at[0], end]);
     setMove(null);
     // The memory and the money belong to the player of this device, who is yellow.
-    if (move.who === 0) solveTask(problemsIn(move.way).map((problem) => ({ problem, firstTry: !helped })));
+    if (move.who === 0) solveTask(problemsIn(move.way).map((problem) => ({ problem, firstTry: !missed })));
     clear();
     if (end === board.size) play('solved');
     else {
@@ -115,7 +115,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     } else {
       play('missed');
       setWrong(square);
-      setHelped(true);
+      setMissed(true);
       setShows(true);
     }
   };
@@ -233,14 +233,6 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
           </div>
           <output className={styles.sum} aria-label={t.sum}>{way ? `${way.text} = ${move ? move.way.stops.at(-1) : typed ?? '?'}` : from}</output>
           {flat && !machine && <Keypad value={typed} onChange={setTyped} onSubmit={press} maxDigits={3} showValue={false} disabled={!way} />}
-          <div className={styles.actions}>
-            <Button disabled={!mine || !way || shows} onClick={() => {
-              setShows(true);
-              setHelped(true);
-            }}>
-              {t.help}
-            </Button>
-          </div>
         </>
       )}
     </PlayArea>

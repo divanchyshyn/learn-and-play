@@ -1,7 +1,7 @@
 import { skillOf } from '../maths';
 import type { Problem, TopicId } from '../maths';
 
-/** Kroner for one solved problem. Mistakes, hints and time change nothing. */
+/** Kroner for one solved problem. Mistakes and time change nothing. */
 export const PAY: Readonly<Record<TopicId, number>> = {
   to20: 5,
   to100: 10,

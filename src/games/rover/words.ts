@@ -1,4 +1,3 @@
-import { drive } from './rules';
 import type { Drive, Effect, Yard } from './rules';
 
 /** What is painted on a tile. */
@@ -49,7 +48,6 @@ const nb = {
   left: 'Venstre',
   down: 'Ned',
   right: 'Høyre',
-  help: 'Hjelp',
   go: 'Kjør',
   next: 'Neste',
 };
@@ -76,15 +74,8 @@ const en: typeof nb = {
   left: 'Left',
   down: 'Down',
   right: 'Right',
-  help: 'Help',
   go: 'Drive',
   next: 'Next',
 };
 
 export const WORDS = { nb, en };
-
-/** The battery on the way, as help: `12 → 9 → 14`. */
-export const countAlong = (yard: Yard, path: readonly number[], number: (n: number) => string): string => {
-  const { charges } = drive(yard, path);
-  return charges.slice(0, path.at(-1) === yard.station ? -1 : undefined).map(number).join(' → ');
-};

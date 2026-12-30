@@ -12,7 +12,7 @@ is opened. Nothing is sent anywhere: progress is saved in the browser.
 | `src/grown-ups/` | For voksne: topics, what sticks, saving to a file |
 | `src/games/` | One folder per game, and the contract in `contract.ts` |
 | `src/language/` | The two languages, and the hooks that give the words |
-| `src/maths/` | Skills, problems, the memory of what sticks, hints. Pure functions |
+| `src/maths/` | Skills, problems, the memory of what sticks. Pure functions |
 | `src/progress/` | The saved progress: kroner, vehicles, memory, levels |
 | `src/ui/` | Buttons, keypad, number line, blocks, sound, reading aloud |
 | `src/three/` | The 3D scene: canvas, light, materials, camera, signs, and the harbour with its pieces |
@@ -175,7 +175,7 @@ solveTask([{ problem, firstTry }]);
 
 - Call it when the task is solved, with **every** problem that was in it. A path
   over five tiles is five problems.
-- `firstTry` is false if there was a mistake or a hint on that problem. It only
+- `firstTry` is false if there was a mistake on that problem. It only
   decides what is practised next. The pay is the same.
 - The pay is in `src/progress/pay.ts`. A game has no prices of its own. The memory
   learns from every problem, but a task pays for at most three, the dearest.
@@ -198,7 +198,6 @@ See them all at `/dev/`.
 | `Keypad` | A number from the player, by touch or keyboard, in two low rows. You keep `value` (a number or null). Show one at a time |
 | `NumberLine` | With `onChange` the marker can be moved. `marks` and `labels` make a ruler with few marks |
 | `PlaceBlocks`, `GroupRows` | Hundreds, tens and ones; equal rows for tables |
-| `MathsHint` | The right one of the three above for a problem, without the answer |
 | `Kroner` | An amount with a coin |
 | `ReadAloud` | Put one next to every line of text. It hides when the device has voices but none for the language |
 | `Dialog` | Render it to open it |

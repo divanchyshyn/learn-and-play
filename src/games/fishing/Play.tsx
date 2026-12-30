@@ -1,9 +1,9 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import type { GameProps } from '../contract';
 import { useWords } from '../../language/useLanguage';
-import { createRng, problemOf } from '../../maths';
+import { createRng } from '../../maths';
 import { hasWebGL } from '../../three';
-import { Button, GroupRows, MathsHint, noise, play, PlayArea, ReadAloud, tone, useReducedMotion } from '../../ui';
+import { Button, noise, play, PlayArea, ReadAloud, tone, useReducedMotion } from '../../ui';
 import { deliver, ordersFor, ORDERS_PER_LEVEL, problemsIn } from './rules';
 import { Scene, WEIGHS } from './Scene';
 import { sumOf, WORDS } from './words';
@@ -22,8 +22,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
   const order = orders[at]!;
   const [caught, setCaught] = useState<readonly number[]>(order.aboard);
   const [weighing, setWeighing] = useState<Weighing>('no');
-  const [helped, setHelped] = useState(false);
-  const [hint, setHint] = useState(false);
+  const [missed, setMissed] = useState(false);
 
   const outcome = weighing === 'done' ? deliver(order, caught) : null;
   const right = outcome?.kind === 'right';
@@ -31,13 +30,13 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
   const weighed = useEffectEvent(() => {
     setWeighing('done');
     if (deliver(order, caught).kind !== 'right') {
-      setHelped(true);
+      setMissed(true);
       play('missed');
       return;
     }
     play('solved');
     tone({ frequency: 58, to: 84, delay: 0.9, duration: 2, shape: 'sawtooth', volume: 0.05 });
-    solveTask(problemsIn(order, caught).map((problem) => ({ problem, firstTry: !helped })));
+    solveTask(problemsIn(order, caught).map((problem) => ({ problem, firstTry: !missed })));
   });
   useEffect(() => {
     if (weighing !== 'swings') return;
@@ -67,22 +66,12 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     setTrip(trip + 1);
     setCaught(following.aboard);
     setWeighing('no');
-    setHelped(false);
-    setHint(false);
+    setMissed(false);
   };
 
   const question = t.task(order);
   const says = outcome ? t.result(order, caught, outcome) : question;
   const both = outcome !== null && !right;
-  const total = caught.reduce((sum, i) => sum + order.fish[i]!, 0);
-
-  const help = () => {
-    if (order.kind === 'cut') return <p className={styles.table}>{Array.from({ length: 10 }, (_, i) => (i + 1) * order.each).join('  ')}</p>;
-    // First how much all the boxes hold, then how far the catch is from it.
-    if (order.boxes && caught.length === 0) return <GroupRows rows={order.boxes.count} columns={order.boxes.each} />;
-    if (total === order.goal || total > order.scale) return null;
-    return <MathsHint problem={problemOf('plus', Math.min(total, order.goal), Math.abs(order.goal - total), 'b')} />;
-  };
 
   return (
     <PlayArea foot={t.level(level, at + 1, ORDERS_PER_LEVEL)} scene={<Scene order={order} trip={trip} caught={caught} outcome={outcome} onFish={press} label={t.scene(question)} />}>
@@ -105,18 +94,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
             ))}
           </div>
           <output className={styles.sum} aria-label={t.caught}>{sumOf(order, caught) || '\u00a0'}</output>
-          {hint && help()}
           <div className={styles.actions}>
-            {!hint && (
-              <Button
-                onClick={() => {
-                  setHint(true);
-                  setHelped(true);
-                }}
-              >
-                {t.help}
-              </Button>
-            )}
             <Button
               look="primary"
               disabled={weighing !== 'no' || caught.length === 0}

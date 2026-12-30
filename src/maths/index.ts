@@ -8,5 +8,3 @@ export { isSkillId, makeProblem, moneyOf, problemOf, skillOf, SKILL_IDS, SKILLS,
 export type { Skill, SkillId, TopicId } from './skills';
 export { chooseProblems, emptyMemory, openSkills, remember, skillProgress } from './memory';
 export type { FactMemory, MathsMemory, SkillProgress, SkillSwitches, Solved } from './memory';
-export { hintFor } from './hints';
-export type { Hint } from './hints';

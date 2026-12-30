@@ -48,7 +48,6 @@ const nb = {
   level: (level: number, at: number, of: number): string => `Nivå ${level}, fangst ${at} av ${of}`,
   fish: 'Fisk',
   caught: 'Fanget',
-  help: 'Hjelp',
   deliver: 'Lever fangsten',
   next: 'Neste',
 };
@@ -77,7 +76,6 @@ const en: typeof nb = {
   level: (level, at, of) => `Level ${level}, catch ${at} of ${of}`,
   fish: 'Fish',
   caught: 'Caught',
-  help: 'Help',
   deliver: 'Deliver the catch',
   next: 'Next',
 };

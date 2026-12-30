@@ -132,32 +132,6 @@ function largerClues(code: readonly number[], { hundred, tables }: Open, rng: Rn
   return clues;
 }
 
-/**
- * What helps with a clue, from what the dials show now: how far it is from one
- * digit to the sum, or equal groups. Null when there is nothing to calculate.
- */
-export function helpWith(clue: Clue, code: readonly number[]): Problem | null {
-  const at = (dial: number): number => code[dial]!;
-  switch (clue.kind) {
-    case 'sum': {
-      const first = Math.min(clue.is, at(clue.of[0]!));
-      return problemOf('plus', first, clue.is - first, 'b');
-    }
-    case 'difference': {
-      const small = Math.min(9 - clue.is, at(clue.take));
-      return problemOf('plus', small, clue.is);
-    }
-    case 'double': return problemOf('plus', Math.max(1, Math.min(4, at(clue.small))), Math.max(1, Math.min(4, at(clue.small))));
-    case 'product': {
-      // Rows as long as a digit that goes up, the one on the dial if it does.
-      const long = [at(clue.of[0]), 2, 3, 4, 5, 6, 7, 8, 9, 1].find((n) => n > 0 && clue.is % n === 0 && clue.is / n <= 9)!;
-      return problemOf('times', clue.is / long, long);
-    }
-    case 'number': return problemOf(clue.sign, clue.a, clue.b);
-    default: return null;
-  }
-}
-
 /** What the player works out for a clue, or null when there is nothing to calculate. */
 function problemIn(clue: Clue, code: readonly number[]): Problem | null {
   const at = (dial: number): number => code[dial]!;

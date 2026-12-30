@@ -53,7 +53,6 @@ const nb = {
   dial: (letter: string): string => `Hjul ${letter}`,
   up: 'Opp',
   down: 'Ned',
-  help: 'Hjelp',
   open: 'Åpne',
   next: 'Neste',
 };
@@ -82,7 +81,6 @@ const en: typeof nb = {
   dial: (letter) => `Dial ${letter}`,
   up: 'Up',
   down: 'Down',
-  help: 'Help',
   open: 'Open',
   next: 'Next',
 };
