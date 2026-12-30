@@ -1,0 +1,168 @@
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { useTitle } from '../app/useTitle';
+import { useLanguage, useWords } from '../language/useLanguage';
+import { fuelIn, progress, useProgress } from '../progress';
+import { moored } from '../three/harbour/places';
+import { diesel, noise, play, ReadAloud, tone } from '../ui';
+import type { Engine } from '../ui';
+import type { Helm } from '../vehicles/contract';
+import type { VehicleEntry } from '../vehicles/registry';
+import { inHarbour } from '../vehicles/inHarbour';
+import { Controls, GEARS, STOP } from './Controls';
+import type { Hull } from './floating';
+import { Found } from './Found';
+import { Gauge } from './Gauge';
+import { Pump } from './Pump';
+import { newTrip, towHome } from './trip';
+import type { Trip } from './trip';
+import { WORDS } from './words';
+import { mooredAt } from './world';
+import type { Place } from './world';
+import styles from './Driving.module.css';
+
+const DrivingScene = lazy(() => import('./DrivingScene'));
+
+/** Between two bumps that are heard. */
+const QUIET_MS = 400;
+/** How long it says what was found. */
+const NEWS_MS = 7000;
+/** The picture is dark for this long while the vehicle is towed home. As in the style sheet. */
+const DARK_MS = 500;
+
+const atBerth = (berth: number): Hull => {
+  const { position: [x, , z], heading } = moored(berth, 0);
+  return { x, z, heading: (heading * Math.PI) / 180, vx: 0, vz: 0, spin: 0 };
+};
+
+/** Out with a finished vehicle. */
+export default function Driving({ vehicle }: { vehicle: VehicleEntry }) {
+  const { slug } = vehicle;
+  const language = useLanguage();
+  const t = useWords(WORDS);
+  useTitle(t.title);
+  const built = useProgress((p) => p.vehicles);
+  const found = useProgress((p) => p.found);
+  const ml = fuelIn(built[slug]);
+  const empty = ml === 0;
+  // The harbour does not change while the player is out in it.
+  const [{ afloat, building }] = useState(() => inHarbour(built));
+  const own = afloat.find((one) => one.vehicle === vehicle)!;
+  const [others] = useState(() => afloat.filter((one) => one !== own));
+  const [there] = useState(() => others.map(({ berth }) => mooredAt(berth, 11)));
+  const [berth] = useState(() => atBerth(own.berth));
+
+  const trip = useRef<Trip>(newTrip(berth));
+  const helm = useRef<Helm>({ turn: 0, throttle: 0 });
+  const [gear, setGear] = useState(STOP);
+  const [ready, setReady] = useState(false);
+  const [buying, setBuying] = useState(false);
+  /** It has left its berth, so it can be towed back. */
+  const [away, setAway] = useState(false);
+  /** Goes up each time it is towed. */
+  const [towed, setTowed] = useState(0);
+  const [dark, setDark] = useState(false);
+
+  const engine = useRef<Engine | null>(null);
+  useEffect(() => {
+    const running = diesel();
+    engine.current = running;
+    return () => running.stop();
+  }, []);
+  useEffect(() => {
+    engine.current?.set(empty ? null : GEARS[gear]!.power);
+  }, [empty, gear]);
+
+  const shift = (to: number) => {
+    setGear(to);
+    helm.current.throttle = GEARS[to]!.power;
+    if (to !== STOP) setAway(true);
+  };
+  const stop = () => {
+    shift(STOP);
+    helm.current.turn = 0;
+  };
+
+  useEffect(() => {
+    const out = trip.current;
+    return () => progress.burnFuel(slug, Math.floor(out.burnt));
+  }, [slug]);
+  const burn = (used: number) => {
+    progress.burnFuel(slug, used);
+    if (fuelIn(progress.store.getState().vehicles[slug]) === 0) stop();
+  };
+
+  const [news, setNews] = useState<Place | null>(null);
+  useEffect(() => {
+    if (!news) return undefined;
+    const old = setTimeout(() => setNews(null), NEWS_MS);
+    return () => clearTimeout(old);
+  }, [news]);
+  const arrive = (place: Place) => {
+    if (!progress.find(place)) return;
+    setNews(place);
+    play('solved');
+  };
+
+  const quietUntil = useRef(0);
+  const bump = (speed: number) => {
+    if (performance.now() < quietUntil.current) return;
+    quietUntil.current = performance.now() + QUIET_MS;
+    const volume = Math.min(0.3, speed * 0.05);
+    tone({ frequency: 95, to: 55, duration: 0.3, volume });
+    noise({ frequency: 260, duration: 0.18, volume });
+  };
+
+  useEffect(() => {
+    if (!dark) return undefined;
+    const home = setTimeout(() => {
+      towHome(trip.current, berth);
+      setTowed((times) => times + 1);
+      setAway(false);
+      setDark(false);
+    }, DARK_MS);
+    return () => clearTimeout(home);
+  }, [dark, berth]);
+
+  const pumping = ready && (empty || buying);
+  return (
+    <div className={styles.trip}>
+      <h1 className="visually-hidden">{t.title}: {vehicle.title[language]}</h1>
+      <div className={styles.scene} data-dark={dark}>
+        <Suspense>
+          <DrivingScene
+            {...own}
+            others={others}
+            building={building}
+            there={there}
+            trip={trip}
+            helm={helm}
+            found={found}
+            towed={towed}
+            onBurn={burn}
+            onPlace={arrive}
+            onBump={bump}
+            onReady={setReady}
+          />
+        </Suspense>
+      </div>
+      {ready && (
+        <div className={styles.top}>
+          {!pumping && <Gauge energy={vehicle.drives!} ml={ml} onOpen={() => { stop(); setBuying(true); }} />}
+          <Found found={found} />
+        </div>
+      )}
+      {ready && news && !pumping && (
+        <p className={styles.news}>
+          <span role="status">{t.found[news]}</span>
+          <ReadAloud text={t.found[news]} />
+        </p>
+      )}
+      {ready && !pumping && <Controls gear={gear} onGear={shift} onTurn={(turn) => { helm.current.turn = turn; }} />}
+      {pumping && (
+        <div className={styles.pump}>
+          <Pump vehicle={vehicle} onBack={empty ? undefined : () => setBuying(false)} onTow={away && !dark ? () => setDark(true) : undefined} onFilled={() => setBuying(false)} />
+        </div>
+      )}
+    </div>
+  );
+}

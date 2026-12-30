@@ -11,7 +11,7 @@ import { Water } from '../Water';
 import { Hills } from './Hills';
 import { Floodlight, Glow } from './Lamps';
 import { container, lampMast, mooring, quayLadder, quayTyre, shed, shedInside } from './models';
-import { CRANE_AT, QUAY, SHED_AT, slipEnd, slipHeight, slipTop } from './places';
+import { CRANE_AT, QUAY, QUAYS, SHED_AT, slipEnd, slipHeight, slipTop } from './places';
 
 /** Moves something made with `Solid` to its place. `turn` is in degrees. */
 export const placed = (piece: BufferGeometry, [x, y, z]: Point, turn = 0): BufferGeometry => piece.rotateY((turn * Math.PI) / 180).translate(x, y, z);
@@ -33,10 +33,7 @@ export function quayEdge(from: Point, to: Point): BufferGeometry {
 function ground(): BufferGeometry {
   const block = (x0: number, x1: number, z0: number, z1: number) => bar(x1 - x0, 6, z1 - z0).translate((x0 + x1) / 2, QUAY - 3, (z0 + z1) / 2);
   return mergeGeometries([
-    block(5, 90, -20, 90),
-    block(-9, -5, -20, slipTop),
-    block(-13, -5, -32, -20),
-    block(-9, 5, slipTop, 90),
+    ...QUAYS.map(({ x, z }) => block(...x, ...z)),
     beam([0, slipHeight(slipTop) - 0.5, slipTop], [0, slipHeight(slipEnd) - 0.5, slipEnd], 9.98, 1),
   ]);
 }

@@ -2,7 +2,7 @@ import { isLanguage } from '../language';
 import type { Language } from '../language';
 import { emptyMemory, isSkillId } from '../maths';
 import type { FactMemory, MathsMemory, SkillId, SkillSwitches } from '../maths';
-import { START_KRONER } from './pay';
+import { FIRST_TANK, START_KRONER, TANK } from './pay';
 
 export interface Vehicle {
   /** Parts that are bought and mounted, in the order they were bought. */
@@ -15,7 +15,18 @@ export interface Vehicle {
   paints?: readonly string[];
   /** The one of them it is painted with. Left out: the paint it was built in. */
   paint?: string;
+  /** What is left in the tank. Left out: the first tank, which is free. */
+  fuel?: Fuel;
 }
+
+export interface Fuel {
+  ml: number;
+  /** Skills that were open when it was bought. The next litre is priced from them. */
+  pricedFor?: readonly SkillId[];
+}
+
+/** Millilitres in the tank. */
+export const fuelIn = (vehicle: Vehicle | undefined): number => vehicle?.fuel?.ml ?? FIRST_TANK;
 
 /** Everything that is kept between visits. */
 export interface Progress {
@@ -26,6 +37,8 @@ export interface Progress {
   levels: Readonly<Record<string, number>>;
   /** Skills an adult has turned on or off. */
   switches: SkillSwitches;
+  /** Places the player has found on a trip. */
+  found: readonly string[];
   sound: boolean;
   /** Null until somebody chooses: then it is the language of the device. */
   language: Language | null;
@@ -43,7 +56,7 @@ type Json = Record<string, unknown>;
 const MIGRATIONS: Readonly<Record<number, (old: Json) => Json>> = {};
 
 export function newProgress(): Progress {
-  return { kroner: START_KRONER, vehicles: {}, memory: emptyMemory(), levels: {}, switches: {}, sound: true, language: null };
+  return { kroner: START_KRONER, vehicles: {}, memory: emptyMemory(), levels: {}, switches: {}, found: [], sound: true, language: null };
 }
 
 export type Reading =
@@ -67,6 +80,13 @@ function paintsOf({ paints, paint }: Json): Pick<Vehicle, 'paints' | 'paint'> {
   if (!Array.isArray(paints)) return {};
   const bought = [...new Set(paints.filter(isName))];
   return { paints: bought, ...(isName(paint) && bought.includes(paint) && { paint }) };
+}
+
+const skillsIn = (list: readonly unknown[]): SkillId[] => list.filter((id): id is SkillId => typeof id === 'string' && isSkillId(id));
+
+function fuelOf({ fuel }: Json): Pick<Vehicle, 'fuel'> {
+  if (!isObject(fuel) || !isCount(fuel.ml)) return {};
+  return { fuel: { ml: Math.min(TANK, fuel.ml), ...(Array.isArray(fuel.pricedFor) && { pricedFor: skillsIn(fuel.pricedFor) }) } };
 }
 
 export function readProgress(text: string, version = VERSION, migrations = MIGRATIONS): Reading {
@@ -126,7 +146,8 @@ function clean(data: Json): { progress: Progress; whole: boolean } {
             parts: [...new Set(entry.parts)],
             launched: entry.launched === true,
             ...paintsOf(entry),
-            ...(isList(entry.pricedFor) && { pricedFor: entry.pricedFor.filter((id): id is SkillId => typeof id === 'string' && isSkillId(id)) }),
+            ...fuelOf(entry),
+            ...(isList(entry.pricedFor) && { pricedFor: skillsIn(entry.pricedFor) }),
           }
         : null,
     ),
@@ -138,6 +159,7 @@ function clean(data: Json): { progress: Progress; whole: boolean } {
     },
     levels: record(data.levels, (_, entry) => (isCount(entry) && entry >= 1 ? entry : null)),
     switches: Object.fromEntries(Object.entries(record(data.switches, (_, entry) => (isBoolean(entry) ? entry : null))).filter(([id]) => isSkillId(id))),
+    found: [...new Set(field(data.found, isList, []).filter(isName))],
     sound: field(data.sound, isBoolean, true),
     // A language this version does not have is not damage.
     language: isLanguage(data.language) ? data.language : null,

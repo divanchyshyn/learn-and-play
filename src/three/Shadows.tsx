@@ -7,7 +7,7 @@ import type { Point } from './shapes';
  * Draws the shadows again only when `version` changes, or while `moving`. Put it
  * in a scene where most things stand still: it saves drawing everything twice.
  */
-export function StillShadows({ version = 0, moving = false }: { version?: unknown; moving?: boolean }) {
+export function StillShadows({ version = 0, moving = false, every = 1 }: { version?: unknown; moving?: boolean; /** Draws them only in every so many pictures. */ every?: number }) {
   const gl = useThree((state) => state.gl);
   /** A few frames more, because models and light arrive one after another. */
   const more = useRef(0);
@@ -20,8 +20,11 @@ export function StillShadows({ version = 0, moving = false }: { version?: unknow
   useEffect(() => {
     more.current = 6;
   }, [version, moving]);
+  const frame = useRef(0);
   useFrame(() => {
+    frame.current += 1;
     if (!moving && more.current <= 0) return;
+    if (frame.current % every !== 0) return;
     gl.shadowMap.needsUpdate = true;
     more.current -= 1;
   });

@@ -7,7 +7,7 @@ import { useWords } from '../../language/useLanguage';
 import { boatWindows, FitCamera, Glow, Hills, Model, Sign, Stage, Surface, Water } from '../../three';
 import type { Extra, Lamp } from '../../three';
 import { useReducedMotion } from '../../ui';
-import { fishOf, lengthOf } from './fish';
+import { fishOf, lengthOf } from '../../three/life/fish';
 import { Drifting, Gulls, Particles, Visitors } from './LifeScene';
 import type { Spray } from './LifeScene';
 import { BACK, BEAM, BOARD, boat, DISPLAY, find, FRONT, lineShape, MIDDLE, reef, sand, weed } from './models';

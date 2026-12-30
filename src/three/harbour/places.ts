@@ -16,6 +16,17 @@ export const slipTilt = Math.atan(SLIP.slope);
 export const BUILD_AT = -4;
 export const CRADLE = 1.24;
 
+/** How far the mountains are from the middle of the harbour. The angle is in radians: 0 is to the right (+x), and a quarter turn is straight out (−z). */
+export const shore = (angle: number): number => 330 + 90 * Math.sin(angle * 3 + 1) + 40 * Math.sin(angle * 7);
+
+/** The quays that rise from the sea, seen from above. */
+export const QUAYS: readonly { x: readonly [number, number]; z: readonly [number, number] }[] = [
+  { x: [5, 90], z: [-20, 90] },
+  { x: [-9, -5], z: [-20, SLIP.top] },
+  { x: [-13, -5], z: [-32, -20] },
+  { x: [-9, 5], z: [SLIP.top, 90] },
+];
+
 export const CRANE_AT: Point = [12.5, QUAY, -7];
 export const SHED_AT: Point = [21, QUAY, -3];
 

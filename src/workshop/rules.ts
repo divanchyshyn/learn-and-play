@@ -83,7 +83,7 @@ const LEAST = 14;
 const FIRST: readonly [number, number] = [8, 12];
 
 /** The problem, when the numbers fit and its skill is open. */
-function allowed(skills: readonly SkillId[], ...numbers: Parameters<typeof problemOf>): Problem | null {
+export function allowed(skills: readonly SkillId[], ...numbers: Parameters<typeof problemOf>): Problem | null {
   try {
     const [operation, a, b, place] = numbers;
     const problem = problemOf(...numbers);

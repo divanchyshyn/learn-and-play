@@ -58,10 +58,14 @@ and pull requests.
    four.
 3. A mistake shows its own result: the shot lands 8 m short, the bridge lacks
    4 m. Then try again, free.
-4. Rewards come from solved tasks, never speed. Nothing earned is ever lost.
+4. Rewards come from solved tasks, never speed. Nothing earned is ever lost: fuel
+   is used only by driving.
 5. A new maths decision at least every 20 seconds or so.
 6. Almost no text. Every line can be read aloud.
 7. Realistic materials, light and proportions. No emoji, mascots or toy shapes.
+
+A trip with a finished vehicle (`src/driving/`) is a reward, not a game: rules 1 and
+5 do not apply out there. The maths is in buying fuel.
 
 ## Code
 
@@ -69,7 +73,7 @@ and pull requests.
 - A game is a folder `src/games/<slug>/` with a `game.ts`. It is found
   automatically. A game changes only its own folder and its own
   `e2e/<slug>.spec.ts`.
-- `src/language/` has the two languages, `src/maths/` makes problems, `src/progress/` keeps and pays, `src/ui/` has the
+- `src/language/` has the two languages, `src/maths/` makes problems, `src/progress/` keeps and pays, `src/driving/` takes finished vehicles out, `src/ui/` has the
   controls and `src/three/` the 3D scene. Reuse them. Change them only when the
   task says so, because every game depends on them.
 - Rules are pure functions in `rules.ts`, without React and without

@@ -10,6 +10,7 @@ import type { Point } from '../../three/shapes';
 import type { VehicleModel } from '../contract';
 import { BEAM, hullPaint, hullShell, shell, WATERLINE } from './hull';
 import { BOLLARD_TOPS, bollards, deckhouse, engine, FENDER_TOPS, fenders, fittedHull, funnel, HOUSE, LAMP_TOPS, LAMPS, lamps, MAST, mast, propulsion, radar, rudder, wheelhouse, winch } from './parts';
+import { drive } from './sail';
 
 function Body({ colour = hull.hullBlue }: { colour?: string }) {
   const gl = useThree((state) => state.gl);
@@ -78,6 +79,7 @@ export default {
   cradle,
   waterline: WATERLINE,
   size: [18.4, 11, BEAM],
+  drive,
   parts: {
     engine: { make: engine, hangs: corners([-0.1, 2.3], 2.8, 0.24), view: { around: 60, above: 48, size: 7 } },
     // Lowered behind the stern, and then in under it.

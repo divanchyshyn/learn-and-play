@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createRng, makeProblem, problemOf, SKILLS } from '../maths';
-import { PAY, payFor, START_KRONER } from './pay';
-import { newProgress, readProgress, VERSION, writeProgress } from './saved';
+import { FIRST_TANK, PAY, payFor, START_KRONER, TANK } from './pay';
+import { fuelIn, newProgress, readProgress, VERSION, writeProgress } from './saved';
 import { createProgress, DAMAGED_KEY, SAVE_KEY } from './store';
 import type { SaveStorage } from './store';
 
@@ -29,6 +29,9 @@ function played(storage: SaveStorage | null = memoryStorage()) {
   progress.reachLevel('rover', 3);
   progress.buyPart({ vehicle: 'tugboat', part: 'hull', price: 6 });
   progress.switchSkills(['table7'], true);
+  progress.launchVehicle('tugboat');
+  progress.burnFuel('tugboat', 700);
+  progress.find('wreck');
   progress.setSound(false);
   return progress;
 }
@@ -92,6 +95,64 @@ describe('levels and vehicles', () => {
     progress.launchVehicle('tugboat');
     expect(progress.store.getState()).toMatchObject({ kroner: START_KRONER + PAY.to20 - 2, vehicles: { tugboat: { parts: ['hull', 'mast'], launched: true } } });
   });
+});
+
+describe('fuel', () => {
+  const launched = () => {
+    const progress = createProgress(null);
+    progress.launchVehicle('tugboat');
+    return progress;
+  };
+  const tank = (progress: ReturnType<typeof createProgress>) => fuelIn(progress.store.getState().vehicles.tugboat);
+
+  it('is free the first time, is used up, and is never less than nothing', () => {
+    const progress = launched();
+    expect(tank(progress)).toBe(FIRST_TANK);
+    progress.burnFuel('tugboat', 500);
+    expect(tank(progress)).toBe(FIRST_TANK - 500);
+    progress.burnFuel('tugboat', TANK);
+    expect(tank(progress)).toBe(0);
+    for (const ml of [-5, 0.5, NaN]) progress.burnFuel('tugboat', ml);
+    expect(tank(progress)).toBe(0);
+  });
+
+  it('is sold when there is room and enough kroner, and moves no other price', () => {
+    const progress = launched();
+    progress.burnFuel('tugboat', FIRST_TANK);
+    expect(progress.buyFuel({ vehicle: 'tugboat', ml: 2000, price: START_KRONER + 1 })).toBe(false);
+    expect(progress.buyFuel({ vehicle: 'tugboat', ml: TANK + 1, price: 1 })).toBe(false);
+    expect(progress.buyFuel({ vehicle: 'drone', ml: 2000, price: 1 })).toBe(false);
+    expect(progress.buyFuel({ vehicle: 'tugboat', ml: 2000, price: 6, solved: [{ problem: sum, firstTry: true }] })).toBe(true);
+    const { kroner, memory, vehicles } = progress.store.getState();
+    expect(kroner).toBe(START_KRONER - 6);
+    expect(memory.solved).toBe(1);
+    expect(tank(progress)).toBe(2000);
+    expect(vehicles.tugboat!.pricedFor).toBeUndefined();
+  });
+
+  it('is kept, and a damaged one is a free tank', () => {
+    const storage = memoryStorage();
+    const progress = createProgress(storage);
+    progress.launchVehicle('tugboat');
+    progress.burnFuel('tugboat', 1234);
+    expect(tank(createProgress(storage))).toBe(FIRST_TANK - 1234);
+    const saved = (fuel: unknown) => {
+      const reading = readProgress(JSON.stringify({ app: 'learn-and-play', version: VERSION, progress: { ...newProgress(), vehicles: { tugboat: { parts: [], launched: true, fuel } } } }));
+      return reading.ok ? fuelIn(reading.progress.vehicles.tugboat) : null;
+    };
+    expect(saved({ ml: -1 })).toBe(FIRST_TANK);
+    expect(saved('full')).toBe(FIRST_TANK);
+    expect(saved({ ml: TANK * 9 })).toBe(TANK);
+    expect(saved(undefined)).toBe(FIRST_TANK);
+  });
+});
+
+it('remembers a place that is found, once', () => {
+  const storage = memoryStorage();
+  const progress = createProgress(storage);
+  expect(progress.find('lighthouse')).toBe(true);
+  expect(progress.find('lighthouse')).toBe(false);
+  expect(createProgress(storage).store.getState().found).toEqual(['lighthouse']);
 });
 
 it('sells paint for a launched vehicle, and puts it on again for free', () => {

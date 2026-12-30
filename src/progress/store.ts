@@ -2,8 +2,8 @@ import { createStore } from 'zustand/vanilla';
 import { chooseProblems, createRng, isSkillId, remember } from '../maths';
 import type { Language } from '../language';
 import type { Problem, SkillId, Solved } from '../maths';
-import { payFor } from './pay';
-import { newProgress, readProgress, writeProgress } from './saved';
+import { payFor, TANK } from './pay';
+import { fuelIn, newProgress, readProgress, writeProgress } from './saved';
 import type { Progress, Reading } from './saved';
 
 export type SaveStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>;
@@ -25,6 +25,14 @@ export interface Payment {
 export interface PaintPurchase {
   vehicle: string;
   paint: string;
+  price: number;
+  solved?: readonly Solved[];
+}
+
+export interface FuelPurchase {
+  vehicle: string;
+  /** Millilitres. */
+  ml: number;
   price: number;
   solved?: readonly Solved[];
 }
@@ -139,6 +147,36 @@ export function createProgress(storage: SaveStorage | null) {
       const built = vehicles[vehicle];
       if (!built || (paint !== null && !built.paints?.includes(paint))) return;
       store.setState({ vehicles: { ...vehicles, [vehicle]: { ...built, paint: paint ?? undefined } } });
+    },
+
+    /**
+     * Pays for fuel and fills it on a launched vehicle. False, and nothing happens, when there are too few kroner or
+     * too little room in the tank. The prices of parts and paint stay as they are.
+     */
+    buyFuel({ vehicle, ml, price, solved = [] }: FuelPurchase): boolean {
+      const { kroner, vehicles, memory: before } = get();
+      const built = vehicles[vehicle];
+      const filled = fuelIn(built) + ml;
+      if (!built?.launched || !Number.isSafeInteger(ml) || ml <= 0 || filled > TANK || !Number.isSafeInteger(price) || price < 0 || price > kroner) return false;
+      const memory = solved.reduce(remember, before);
+      store.setState({ kroner: kroner - price, memory, vehicles: { ...vehicles, [vehicle]: { ...built, fuel: { ml: filled, pricedFor: memory.opened } } } });
+      return true;
+    },
+
+    /** Uses whole millilitres of what is in the tank. It is never less than empty. */
+    burnFuel(vehicle: string, ml: number): void {
+      const { vehicles } = get();
+      const built = vehicles[vehicle];
+      if (!built?.launched || !Number.isSafeInteger(ml) || ml <= 0) return;
+      store.setState({ vehicles: { ...vehicles, [vehicle]: { ...built, fuel: { ...built.fuel, ml: Math.max(0, fuelIn(built) - ml) } } } });
+    },
+
+    /** Remembers a place that was found on a trip. True the first time. */
+    find(place: string): boolean {
+      const { found } = get();
+      if (found.includes(place)) return false;
+      store.setState({ found: [...found, place] });
+      return true;
     },
 
     launchVehicle(vehicle: string): void {

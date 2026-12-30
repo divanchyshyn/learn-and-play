@@ -1,0 +1,330 @@
+/* The fjord fills the page, and the controls lie on top of it, one for each thumb. */
+.trip {
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+}
+
+.helm {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  pointer-events: none;
+}
+
+.rudder,
+.throttle {
+  position: relative;
+  border: 1px solid var(--seam);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: inset 0 1px 0 var(--shine), 0 4px 14px rgb(0 0 0 / 45%);
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.rudder {
+  flex: 0 1 15rem;
+  height: 5.5rem;
+}
+
+.rudder::before {
+  position: absolute;
+  inset: auto 14% calc(50% - 5px);
+  height: 10px;
+  border-radius: 5px;
+  background: var(--display);
+  box-shadow: var(--display-edge);
+  content: '';
+}
+
+.ways {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 2;
+}
+
+.knob {
+  position: absolute;
+  top: 50%;
+  width: 4rem;
+  height: 4rem;
+  margin: -2rem;
+  border-radius: 50%;
+  background: var(--key);
+  box-shadow: var(--key-high);
+}
+
+.knob::after {
+  position: absolute;
+  inset: 0;
+  width: 4px;
+  height: 45%;
+  margin: auto;
+  border-radius: 2px;
+  background: var(--action);
+  content: '';
+}
+
+.throttle {
+  flex: none;
+  width: 8.5rem;
+  height: 12.5rem;
+}
+
+.throttle::before {
+  position: absolute;
+  inset: 9% auto 9% 2rem;
+  width: 10px;
+  border-radius: 5px;
+  background: var(--display);
+  box-shadow: var(--display-edge);
+  content: '';
+}
+
+.gear {
+  position: absolute;
+  left: 4.4rem;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.1;
+  transform: translateY(50%);
+}
+
+.gear[data-on='true'] {
+  color: var(--on-display);
+}
+
+.lever {
+  position: absolute;
+  left: 0.5rem;
+  width: 3.4rem;
+  height: 2.4rem;
+  border-radius: var(--radius);
+  background: var(--action-key);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 45%), 0 3px 0 var(--action-side), 0 5px 9px rgb(0 0 0 / 45%);
+  transform: translateY(50%);
+  transition: bottom var(--quick);
+}
+
+/* A phone on its side has little height. */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .rudder {
+    height: 4.75rem;
+  }
+
+  .throttle {
+    height: 10.5rem;
+  }
+}
+
+/* While it is towed home. */
+.scene::after {
+  position: absolute;
+  inset: 0;
+  background: #0b1418;
+  opacity: 0;
+  transition: opacity 450ms;
+  content: '';
+  pointer-events: none;
+}
+
+.scene[data-dark='true']::after {
+  opacity: 1;
+}
+
+.top {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  pointer-events: none;
+}
+
+.gauge {
+  display: grid;
+  gap: 5px;
+  align-content: center;
+  width: 8.5rem;
+  min-height: 3.25rem;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--key-side);
+  border-radius: var(--radius);
+  background: var(--key);
+  box-shadow: var(--key-high);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.gauge:hover {
+  background: var(--key-lit);
+}
+
+.tank {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  height: 9px;
+  border-radius: 5px;
+  background: var(--display);
+  box-shadow: var(--display-edge);
+}
+
+.level,
+.more {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--on-display);
+}
+
+.more {
+  opacity: 0.4;
+}
+
+.tank[data-low='true'] .level {
+  background: var(--missed);
+}
+
+.found {
+  display: flex;
+  gap: var(--space-1);
+  margin: 0 0 0 auto;
+  padding: var(--space-1);
+  border-radius: 1.5rem;
+  background: rgb(12 22 27 / 55%);
+  list-style: none;
+}
+
+.found li {
+  width: 2.1rem;
+  height: 2.1rem;
+  border: 1.5px dashed rgb(255 255 255 / 45%);
+  border-radius: 50%;
+}
+
+.found li[data-known='true'] {
+  border: 1.5px solid var(--brass);
+  background: var(--display);
+}
+
+.found svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 4px;
+  fill: none;
+  stroke: var(--on-display);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.news {
+  position: absolute;
+  inset: 4.75rem var(--space-3) auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: fit-content;
+  margin: 0 auto;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--seam);
+  border-radius: var(--radius);
+  background: var(--panel);
+  font-weight: 500;
+}
+
+/* Where the Workshop has its controls: below, and at the side on wider screens. */
+.pump {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: safe center;
+  justify-items: center;
+  gap: var(--space-3);
+  max-height: 100%;
+  padding: var(--space-3);
+  overflow-y: auto;
+  border-top: 1px solid var(--seam);
+  background: var(--panel);
+  box-shadow: inset 0 1px 0 var(--shine);
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  font-weight: 500;
+}
+
+.pump > .tank {
+  width: min(100%, 20rem);
+  height: 14px;
+  border-radius: 7px;
+}
+
+.amount {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.price {
+  flex: 0 1 11rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+@media (min-aspect-ratio: 1/1) {
+  .pump {
+    inset: 0 0 0 auto;
+    width: clamp(17rem, 33%, 24rem);
+    border-top: 0;
+    border-left: 1px solid var(--seam);
+    box-shadow: inset 1px 0 0 var(--shine);
+  }
+
+  .top:has(~ .pump) {
+    right: clamp(17rem, 33%, 24rem);
+  }
+}

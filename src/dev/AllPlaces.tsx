@@ -8,5 +8,5 @@ const activities = [
 
 /** The base as it will be with every game, and with every vehicle at its berth. */
 export default function AllPlaces() {
-  return <BaseScene activities={activities} onOpen={() => undefined} building={{ vehicle: vehicles.at(-1)!, parts: [] }} afloat={vehicles.map((vehicle, berth) => ({ vehicle, parts: vehicle.parts.map(({ id }) => id), berth }))} />;
+  return <BaseScene activities={activities} onOpen={() => undefined} onTrip={() => undefined} building={{ vehicle: vehicles.at(-1)!, parts: [] }} afloat={vehicles.map((vehicle, berth) => ({ vehicle, parts: vehicle.parts.map(({ id }) => id), berth }))} />;
 }

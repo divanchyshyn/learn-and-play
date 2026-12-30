@@ -10,6 +10,8 @@ export { Model } from './Model';
 export { Shade, StillShadows } from './Shadows';
 export { Water } from './Water';
 export { Sign } from './Sign';
+export { ChaseCamera } from './ChaseCamera';
+export { Wake } from './Wake';
 export { look, paint } from './look';
 export { hasWebGL } from './support';
 export type { Point } from './shapes';

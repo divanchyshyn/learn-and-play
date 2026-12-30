@@ -35,16 +35,16 @@ export function InPose({ position, heading, tilt, children }: Pose & { children:
 /**
  * A vehicle with these parts mounted, in two or three draw calls however many there are.
  * `colour` is given when it is painted over. `time` is given while it is launched. `far` is for the base: it stands on
- * its dock, and small things are left out.
+ * its dock, and small things are left out: those smaller than `grid`, in metres.
  */
-export function VehicleBody({ model, parts, colour, time, far = false }: { model: VehicleModel; parts: readonly string[]; colour?: string; time?: () => number; far?: boolean }) {
+export function VehicleBody({ model, parts, colour, time, far = false, grid = far ? FAR_GRID : 0 }: { model: VehicleModel; parts: readonly string[]; colour?: string; time?: () => number; far?: boolean; grid?: number }) {
   const running = time ? model.running : undefined;
   const names = parts.filter((part) => part in model.parts && !running?.parts.includes(part)).join(' ');
   const make = useCallback(() => {
     const pieces = names.split(' ').map((part) => model.parts[part]!.make()).map((piece) => (colour ? repaint(piece, model.painted, colour) : piece));
-    if (!far) return mergeGeometries(pieces);
-    return simplify(mergeGeometries(model.dock ? [...pieces, model.dock()] : pieces), FAR_GRID);
-  }, [model, names, colour, far]);
+    const whole = mergeGeometries(far && model.dock ? [...pieces, model.dock()] : pieces);
+    return grid > 0 ? simplify(whole, grid) : whole;
+  }, [model, names, colour, far, grid]);
   const lamps = useMemo(() => names.split(' ').flatMap((part): readonly Lamp[] => model.parts[part]?.lamps ?? []), [model, names]);
   return (
     <>

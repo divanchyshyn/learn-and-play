@@ -1,7 +1,7 @@
 import type { BufferGeometry } from 'three';
 import { expect, it } from 'vitest';
 import { hullAt, onDeck, rim } from '../../three';
-import { lengthOf } from './fish';
+import { lengthOf } from '../../three/life/fish';
 import { BEAM, MIDDLE, weighingGear } from './models';
 
 /** How far the worst corner below the rail is outside the planks. Less than nothing is inside. */

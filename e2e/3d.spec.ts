@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { watch } from './checks';
+import { expectGoodLayout, watch } from './checks';
 import { demo, missingLength, openExample } from './demo';
 
 test('draws the scene, and changes it when a piece is placed', async ({ page }) => {
@@ -112,3 +112,62 @@ test('takes no press before the harbour is in the picture', async ({ page }) => 
   expect(await page.evaluate(() => (window as unknown as { seen: { presses: number } }).seen.presses)).toBeGreaterThan(0);
   await expect(page.getByRole('heading', { level: 1, name: 'Basen' })).toBeAttached();
 });
+
+interface Out {
+  trip: { current: { hull: { x: number; z: number; heading: number; vx: number; vz: number; spin: number }; burnt: number } };
+}
+
+for (const { locale, says } of [
+  { locale: 'nb-NO', says: { go: 'Ut på tur', gauge: /^Diesel: 12 liter/, throttle: 'Gass', full: 'Full fart', empty: /^Tanken er tom\./, tow: 'Slep meg hjem', buy: 'Kjøp', less: 'Mindre', lay: 'Legg 1 kr', pay: 'Betal', found: 'Du fant fyret. Nå lyser det.', back: 'Tilbake' } },
+  { locale: 'en-GB', says: { go: 'Go for a trip', gauge: /^Diesel: 12 litres/, throttle: 'Throttle', full: 'Full', empty: /^The tank is empty\./, tow: 'Tow me home', buy: 'Buy', less: 'Less', lay: 'Put down 1 kr', pay: 'Pay', found: 'You found the lighthouse. Now it shines.', back: 'Back' } },
+]) {
+  test.describe(locale, () => {
+    test.use({ locale });
+
+    test('takes the boat out, finds a place, runs out of fuel, is towed home and buys more', async ({ page }) => {
+      test.slow();
+      const problems = watch(page, demo);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(demo);
+      await page.getByRole('button', { name: /finished vehicle/ }).click();
+      await page.getByRole('link', { name: says.go }).click();
+      const gauge = page.getByRole('button', { name: says.gauge });
+      await expect(gauge).toBeVisible({ timeout: 60_000 });
+      await expectGoodLayout(page);
+      const hull = () => page.evaluate(() => (window as unknown as Out).trip.current.hull);
+      const berth = await hull();
+
+      const throttle = page.getByRole('slider', { name: says.throttle });
+      await page.keyboard.press('ArrowUp');
+      await page.keyboard.press('ArrowUp');
+      await expect(throttle).toHaveAttribute('aria-valuetext', says.full);
+      await expect.poll(async () => Math.hypot((await hull()).x - berth.x, (await hull()).z - berth.z), { timeout: 30_000 }).toBeGreaterThan(3);
+
+      await page.evaluate(() => {
+        Object.assign((window as unknown as Out).trip.current.hull, { x: -70, z: -125 });
+      });
+      await expect(page.getByText(says.found)).toBeVisible({ timeout: 20_000 });
+      await expectGoodLayout(page);
+
+      // As if it had gone on for two minutes.
+      await page.evaluate(() => {
+        (window as unknown as Out).trip.current.burnt = 12_000;
+      });
+      await expect(page.getByText(says.empty)).toBeVisible({ timeout: 20_000 });
+      await expectGoodLayout(page);
+      await page.getByRole('button', { name: says.tow }).click();
+      await expect.poll(async () => (await hull()).x, { timeout: 20_000 }).toBeCloseTo(berth.x, 0);
+
+      await page.getByRole('button', { name: says.less }).click();
+      await page.getByRole('button', { name: says.less }).click();
+      const price = Number((await page.getByRole('main').getByRole('status').filter({ hasText: / kr$/ }).innerText()).match(/(\d+) kr$/)![1]);
+      await page.getByRole('button', { name: says.buy, exact: true }).click();
+      await expectGoodLayout(page);
+      for (let i = 0; i < price; i += 1) await page.getByRole('button', { name: says.lay, exact: true }).click();
+      await page.getByRole('button', { name: says.pay, exact: true }).click();
+      await expect(throttle).toBeVisible();
+      await expect(page.getByRole('banner')).toContainText(`${20 - price} kr`);
+      expect(problems).toEqual([]);
+    });
+  });
+}

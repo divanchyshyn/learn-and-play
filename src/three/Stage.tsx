@@ -8,6 +8,7 @@ import { FrameMeter, pixelRatio, SHARPNESS } from './frameRate';
 import { look } from './look';
 import { Quality } from './quality';
 import { Sky, Sun } from './Sky';
+import type { Point } from './shapes';
 import { hasWebGL } from './support';
 import styles from './Stage.module.css';
 import { WORDS } from './words';
@@ -22,6 +23,8 @@ interface Props {
   still?: boolean;
   /** Metres around the middle that have shadows. */
   shadowReach?: number;
+  /** What the shadows stay around, when it moves away from the middle. */
+  shadowsFollow?: () => Point;
   /** Told true when the whole scene is in the picture, and false when it is loading again. */
   onReady?: (ready: boolean) => void;
 }
@@ -66,7 +69,7 @@ function Shown({ onChange }: { onChange: (shown: boolean) => void }) {
  * that follows the frame rate. It fills its parent, which needs a size and
  * `position: relative` (`PlayArea` gives both). Leaving the page frees it.
  */
-export function Stage({ label, children, fallback, still = false, shadowReach, onReady }: Props) {
+export function Stage({ label, children, fallback, still = false, shadowReach, shadowsFollow, onReady }: Props) {
   const t = useWords(WORDS);
   const [step, setStep] = useState(0);
   const [attempt, setAttempt] = useState(0);
@@ -117,7 +120,7 @@ export function Stage({ label, children, fallback, still = false, shadowReach, o
       >
         <Quality value={step}>
           <Sky />
-          <Sun reach={shadowReach} />
+          <Sun reach={shadowReach} follow={shadowsFollow} />
           <AdaptiveSharpness onSlow={() => setStep((now) => Math.min(now + 1, SHARPNESS.length - 1))} />
           <Suspense>
             {children}

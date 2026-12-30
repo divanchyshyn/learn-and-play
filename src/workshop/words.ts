@@ -4,6 +4,7 @@ import type { Bill } from './rules';
 const nb = {
   choosePart: 'Velg en del.',
   earnMore: (name: string, price: number, lacks: number): string => `${name}: ${price} kr. Tjen ${lacks} kr til.`,
+  trip: 'Ta en tur',
   earn: 'Tjen kroner',
   lifting: (part: string): string => `${part} heises på plass.`,
   finished: (vehicle: string): string => `${vehicle} er ferdig.`,
@@ -48,6 +49,7 @@ const nb = {
 const en: typeof nb = {
   choosePart: 'Choose a part.',
   earnMore: (name, price, lacks) => `${name}: ${price} kr. Earn ${lacks} kr more.`,
+  trip: 'Go for a trip',
   earn: 'Earn kroner',
   // Right for one engine and for many batteries.
   lifting: (part) => `The crane lifts the ${part.toLowerCase()} into place.`,

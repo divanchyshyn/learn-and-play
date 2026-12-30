@@ -73,6 +73,115 @@ export function noise({ frequency, delay = 0, duration = 0.1, volume = 0.2, shar
   source.stop(start + duration);
 }
 
+export interface Engine {
+  /** How hard it works, from 0 to 1. Null when it stands still. */
+  set: (power: number | null) => void;
+  stop: () => void;
+}
+
+/** Firings in one round of the engine, before it repeats itself. */
+const CYLINDERS = 6;
+/** Firings in a second when it idles. */
+const IDLE = 9;
+/** Seconds one of them rings in the hull. */
+const RINGS = 0.12;
+
+/**
+ * One round of a slow ship's diesel. Every firing is a knock, not a note: a thud in the exhaust, a ring in the hull and
+ * a clatter from the valves, over the rumble of the whole machine. Most of it is above 150 Hz, or a phone would not be
+ * heard at all. No two cylinders are quite alike, which is what makes it sound like a machine.
+ */
+export function dieselRound(rate: number): Float32Array<ArrayBuffer> {
+  const { next } = createRng('diesel');
+  const gap = rate / IDLE;
+  const data = new Float32Array(Math.round(gap * CYLINDERS));
+  // The rumble never stops, so that there is no silence between the knocks. The second time around, it has no seam.
+  const grit = Array.from(data, () => next() * 2 - 1);
+  let rumble = 0;
+  for (let i = 0; i < data.length * 2; i += 1) {
+    rumble += (grit[i % data.length]! - rumble) * 0.06;
+    data[i % data.length] = rumble * 0.5;
+  }
+  for (let cylinder = 0; cylinder < CYLINDERS; cylinder += 1) {
+    const start = Math.round((cylinder + (next() - 0.5) * 0.09) * gap);
+    const strong = 0.72 + next() * 0.28;
+    const [thud, ring, shell] = [66 + next() * 7, 158 + next() * 24, 330 + next() * 60];
+    let soot = 0;
+    let knock = 0;
+    for (let i = 0; i < rate * RINGS; i += 1) {
+      const t = i / rate;
+      const hiss = next() * 2 - 1;
+      // Noise with the sharp part taken off, as it is after the silencer.
+      soot += (hiss - soot) * 0.11;
+      knock += (hiss - knock) * 0.24;
+      const rise = Math.min(1, t / 0.004);
+      const end = 1 - t / RINGS;
+      const sound = Math.sin(t * thud * 2 * Math.PI) * Math.exp(-t * 32) * 0.42
+        + Math.sin(t * ring * 2 * Math.PI) * Math.exp(-t * 36) * 0.4
+        + Math.sin(t * shell * 2 * Math.PI) * Math.exp(-t * 62) * 0.3
+        + soot * Math.exp(-t * 26) * 1.7
+        + (knock - soot) * Math.exp(-t * 85) * 1.1;
+      const at = (start + i + data.length) % data.length;
+      data[at] = data[at]! + sound * rise * end * strong;
+    }
+  }
+  return data;
+}
+
+/** A ship's diesel that runs until it is stopped. It follows the switch for sound. */
+export function diesel(): Engine {
+  let parts: { round: AudioBufferSourceNode; filter: BiquadFilterNode; gain: GainNode; ctx: AudioContext } | null = null;
+  let now: number | null = 0;
+  const start = (ctx: AudioContext) => {
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 700;
+    filter.Q.value = 0.3;
+    filter.connect(gain).connect(ctx.destination);
+    const made = dieselRound(ctx.sampleRate);
+    const buffer = ctx.createBuffer(1, made.length, ctx.sampleRate);
+    buffer.copyToChannel(made, 0);
+    const round = ctx.createBufferSource();
+    round.buffer = buffer;
+    round.loop = true;
+    round.connect(filter);
+    round.start();
+    return { round, filter, gain, ctx };
+  };
+  const apply = () => {
+    const ctx = now === null ? null : listen();
+    if (!ctx || now === null) {
+      parts?.gain.gain.setTargetAtTime(0, parts.ctx.currentTime, 0.15);
+      return;
+    }
+    parts ??= start(ctx);
+    const { round, filter, gain } = parts;
+    // A heavy engine takes its time.
+    round.playbackRate.setTargetAtTime(1 + now * 0.75, ctx.currentTime, 0.5);
+    filter.frequency.setTargetAtTime(700 + now * 600, ctx.currentTime, 0.4);
+    gain.gain.setTargetAtTime(0.13 + now * 0.07, ctx.currentTime, 0.3);
+  };
+  const unfollow = progress.store.subscribe((state, before) => {
+    if (state.sound !== before.sound) apply();
+  });
+  return {
+    set: (power) => {
+      now = power === null ? null : Math.min(1, Math.abs(power));
+      apply();
+    },
+    stop: () => {
+      unfollow();
+      if (!parts) return;
+      const { round, gain, ctx } = parts;
+      gain.gain.setTargetAtTime(0, ctx.currentTime, 0.12);
+      round.stop(ctx.currentTime + 0.8);
+      parts = null;
+    },
+  };
+}
+
 /** What every game has in common. A game adds its own with `tone` and `noise`. */
 const SOUNDS = {
   /** Something was placed or a switch was set. */

@@ -10,6 +10,11 @@ export default defineVehicle({
   },
   paint: 'blue',
   order: 10,
+  drives: {
+    name: { nb: 'Diesel', en: 'Diesel' },
+    unit: { one: { nb: 'liter', en: 'litre' }, many: { nb: 'liter', en: 'litres' } },
+    empty: { nb: 'Tanken er tom.', en: 'The tank is empty.' },
+  },
   parts: [
     {
       id: 'engine',

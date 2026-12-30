@@ -8,6 +8,7 @@ is opened. Nothing is sent anywhere: progress is saved in the browser.
 | `src/app/` | The frame around every page, addresses, errors, loading |
 | `src/base/` | Basen: the harbour with a place for every game |
 | `src/workshop/` | Verkstedet: prices, paying, mounting, the launch and new paint |
+| `src/driving/` | Out with a finished vehicle: movement, the fjord, fuel, places to find |
 | `src/vehicles/` | One folder per vehicle, and the contract in `contract.ts` |
 | `src/grown-ups/` | For voksne: topics, what sticks, saving to a file |
 | `src/games/` | One folder per game, and the contract in `contract.ts` |
@@ -201,7 +202,7 @@ See them all at `/dev/`.
 | `Kroner` | An amount with a coin |
 | `ReadAloud` | Put one next to every line of text. It hides when the device has voices but none for the language |
 | `Dialog` | Render it to open it |
-| `play(name)` | `click`, `clank`, `solved`, `missed`, `coins`. Build your own with `tone` and `noise` |
+| `play(name)` | `click`, `clank`, `solved`, `missed`, `coins`. Build your own with `tone` and `noise`. `diesel()` is an engine that runs until it is stopped |
 | `useReducedMotion()` | True when things should cut instead of move |
 
 The controls are a console on the quay at dusk: a panel of dark painted steel, raised
@@ -349,6 +350,39 @@ every vehicle in a row, to check that nobody gets stuck, that each takes about 6
 to 120 problems, and that no topic an adult turns on makes a vehicle take more than
 40 minutes or a part more than 5. `registry.test.ts` checks the model of every vehicle.
 
+## Taking a vehicle out: `src/driving`
+
+The address is `/drive/<slug>/`. A vehicle can be taken out when `vehicle.ts` has
+`drives` (what it runs on, and the words for it) and its model has a `drive`:
+
+| In `Drive` | What it is |
+| --- | --- |
+| `step(hull, helm, seconds)` | One small step of time: a new `Hull` with its place, heading and speed |
+| `shape` | Round fenders along it, how the water stops it, and its weight against others |
+| `pose(hull, time, calm)` | How it lies in the sea |
+| `topSpeed`, `view`, `wake` | For the camera and the foam |
+
+`tugboat/sail.ts` is the example. Everything that moves is a pure function, run in steps
+of 1/60 s (`trip.ts`), so that it is the same on every device and can be tested without a
+picture. A heading of 0 is towards the player (+z), and a quarter turn is to +x.
+
+| File | What it has |
+| --- | --- |
+| `world.ts` | What is in the way, and where the places are, as seen from above |
+| `floating.ts` | Gliding, bumping into what stands still, and two hulls that push each other |
+| `trip.ts` | One trip: the boat, the barge, time, and fuel that is used |
+| `rules.ts` | What a litre lasts and costs. The bill is made by the Workshop |
+| `Driving.tsx`, `Controls.tsx`, `Pump.tsx`, `Gauge.tsx`, `Found.tsx` | The page |
+| `DrivingScene.tsx`, `PlacesScene.tsx`, `models.ts` | The picture |
+
+- `driving.test.ts` steers at random for 1,000 seeds: never inside a quay, a skerry or
+  the shore, and never stuck. Run it when something in `world.ts` moves.
+- `rules.test.ts` compares the price of fuel with what the games pay a minute.
+- `ChaseCamera` follows from behind and lets the player look around, `Wake` is the
+  foam, and `diesel()` in `src/ui/sound.ts` is the engine. They are shared.
+- A trip needs 3D, so its browser test is in `e2e/3d.spec.ts`. The demo has a button
+  `+1` that finishes the next vehicle, and `window.trip` to move it.
+
 ## Offline and new versions
 
 `vite-plugin-pwa` makes the manifest and `sw.js`, which keeps a copy of every file.
@@ -373,6 +407,8 @@ use:
 | `useProgress((p) => p.kroner)` | Reads, and follows changes. See `Progress` in `saved.ts` |
 | `progress.buyPart({ vehicle, part, price, solved })` | Pays and mounts, and the memory learns from what was `solved` while paying. False when there is too little, or it is mounted already |
 | `progress.launchVehicle(vehicle)` | Marks a vehicle as finished |
+| `progress.buyFuel({ vehicle, ml, price, solved })`, `progress.burnFuel(vehicle, ml)` | Fuel in whole millilitres. `fuelIn(vehicle)` is what is left; a vehicle that has none saved has the free first tank |
+| `progress.find(place)` | Remembers a place found on a trip. True the first time |
 | `readProgress(text)` | Looks into a file without using it |
 | `progress.switchSkills(skills, on)` | True, false, or null to let the unlock order decide |
 | `progress.exportFile()`, `progress.importFile(text)` | For another device. A bad file changes nothing |
