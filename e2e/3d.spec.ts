@@ -314,6 +314,51 @@ for (const { locale, says } of [
   });
 }
 
+for (const { locale, says } of [
+  { locale: 'nb-NO', says: { go: 'Ut på tur', gauge: /^Rakettdrivstoff: 12 fat/, lift: 'Høyde', summit: /^Du fant landingsplassen på fjelltoppen\./, clouds: /^Du er over skyene\./, empty: /^Tanken er tom\. Raketten lander med reserven\./, home: 'Hjem nå' } },
+  { locale: 'en-GB', says: { go: 'Go for a trip', gauge: /^Rocket fuel: 12 barrels/, lift: 'Height', summit: /^You found the landing pad on the mountain top\./, clouds: /^You are above the clouds\./, empty: /^The tank is empty\. The rocket lands on its reserve\./, home: 'Home now' } },
+]) {
+  test.describe(locale, () => {
+    test.use({ locale });
+
+    test('goes up with the rocket, sees the clouds from above, and lands on the mountain by itself', async ({ page }) => {
+      test.slow();
+      const problems = watch(page, demo);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(demo);
+      for (let i = 0; i < 5; i += 1) await page.getByRole('button', { name: /finished vehicle/ }).click();
+      await page.getByRole('link', { name: says.go }).click();
+      await expect(page.getByRole('button', { name: says.gauge })).toBeVisible({ timeout: 60_000 });
+      const trip = () => page.evaluate(() => (window as unknown as Out).trip.current);
+      const berth = (await trip()).hull;
+      const put = (hull: object, y: number, burnt: number) => page.evaluate(([where, height, used]) => {
+        const { current } = (window as unknown as Out).trip;
+        Object.assign(current.hull, where);
+        current.level.y = height as number;
+        current.burnt = used as number;
+      }, [hull, y, burnt] as const);
+      const lever = page.getByRole('slider', { name: says.lift });
+      await page.keyboard.down('e');
+      await expect(lever).toHaveAttribute('aria-valuenow', '100');
+      await expect.poll(async () => (await trip()).level.y, { timeout: 45_000 }).toBeGreaterThan(4);
+      await page.keyboard.up('e');
+      await expect(lever).toHaveAttribute('aria-valuenow', '0');
+
+      await put({ x: 40, z: -330 }, 240, 0);
+      await expect(page.getByText(says.clouds)).toBeVisible({ timeout: 20_000 });
+      // Right above the pad with an empty tank: the rest it does by itself.
+      await put({ x: 60, z: -445, vx: 0, vz: 0 }, 119, 12_000);
+      await expect(page.getByText(says.empty)).toBeVisible({ timeout: 20_000 });
+      await expectGoodLayout(page);
+      await expect.poll(async () => { const { level } = await trip(); return level.y - level.floor; }, { timeout: 60_000 }).toBeLessThan(0.05);
+      expect((await trip()).level.y).toBeGreaterThan(100);
+      await page.getByRole('button', { name: says.home }).click();
+      await expect.poll(async () => (await trip()).hull.z, { timeout: 20_000 }).toBeCloseTo(berth.z, 0);
+      expect(problems).toEqual([]);
+    });
+  });
+}
+
 test('changes to another vehicle where it lies still', async ({ page }) => {
   test.slow();
   const problems = watch(page, demo);

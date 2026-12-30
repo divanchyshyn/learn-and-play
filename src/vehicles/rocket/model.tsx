@@ -1,12 +1,14 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import type { Group, InstancedMesh } from 'three';
-import { AdditiveBlending, Color, DataTexture, LinearFilter, Matrix4, Quaternion, Vector3 } from 'three';
+import { AdditiveBlending, Color, DataTexture, LinearFilter, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import { createRng } from '../../maths/random';
 import { onSlip, slipHeight, BUILD_AT } from '../../three/harbour/places';
 import { Model } from '../../three/Model';
 import type { VehicleModel } from '../contract';
 import { Painted } from '../repaint';
+import type { Trip } from '../../driving/trip';
+import { drive } from './fly';
 import { CLOUDS, flameAt, flight } from './flight';
 import {
   barge, body, capsule, CAPSULE_TOPS, computer, COMPUTER_TOPS, cradle, DECK, engine, ENGINE_TOPS, FIN_TOPS, fins, fuel, FUEL_TOPS, hatch, HATCH_TOP, LEG_TOPS, legs, LIGHT_TOPS, LIGHTS,
@@ -29,16 +31,17 @@ const FLAME = [
   { wide: 0.2, long: 2.4, colour: '#fff3d6', opacity: 0.85 },
 ] as const;
 
-function Flame({ time }: { time: () => number }) {
+function Flame({ power, size = 1 }: { power: () => number; size?: number }) {
   const group = useRef<Group>(null);
   useFrame(({ clock }) => {
-    const much = flameAt(time());
+    const much = power();
     const flicker = 1 + 0.07 * Math.sin(clock.elapsedTime * 61) + 0.05 * Math.sin(clock.elapsedTime * 97);
     group.current!.visible = much > 0.01;
     group.current!.scale.set(0.6 + 0.4 * much, Math.max(0.01, much * flicker), 0.6 + 0.4 * much);
   });
   return (
     <group ref={group} position={[0, NOZZLE + 0.1, 0]}>
+      <group scale={[1, size, 1]}>
       {FLAME.map(({ wide, long, colour, opacity }) => (
         // A long drop, with its thick end in the nozzle.
         <mesh key={colour} position={[0, -long * 0.32, 0]} scale={[wide, long * 0.68, wide]}>
@@ -46,6 +49,7 @@ function Flame({ time }: { time: () => number }) {
           <meshBasicMaterial color={colour} transparent opacity={opacity} blending={AdditiveBlending} depthWrite={false} toneMapped={false} />
         </mesh>
       ))}
+      </group>
     </group>
   );
 }
@@ -128,8 +132,82 @@ function Running({ time }: { time: () => number }) {
   return (
     <>
       <Model make={engine} />
-      <Flame time={time} />
+      <Flame power={() => flameAt(time())} />
       <Clouds time={time} />
+    </>
+  );
+}
+
+/** Smoke and steam while the player flies it: round puffs that stay where they were made, and roll out over the ground. */
+const SMOKE = { most: 150, ground: 16, low: 46, high: 26 } as const;
+interface Puff { at: Vector3; way: Vector3; age: number; life: number; big: number; turn: number }
+class Smoke {
+  private readonly rng = createRng(12);
+  private readonly puffs: Puff[] = Array.from({ length: SMOKE.most }, () => ({ at: new Vector3(), way: new Vector3(), age: 1, life: 1, big: 0, turn: 0 }));
+  private next = 0;
+  private due = 0;
+  private readonly tools = { inverse: new Matrix4(), one: new Matrix4(), size: new Vector3(), flat: new Quaternion(), roll: new Quaternion(), shade: new Color(), from: new Vector3() };
+
+  private add(from: Vector3, floor: number, power: number): void {
+    const { rng } = this;
+    const puff = this.puffs[this.next]!;
+    this.next = (this.next + 1) % SMOKE.most;
+    const angle = rng.next() * Math.PI * 2;
+    const near = from.y - floor < SMOKE.ground;
+    const out = near ? 5 + rng.next() * 9 : rng.next() * 1.2;
+    puff.at.set(from.x + Math.cos(angle) * 0.6, near ? floor + 0.5 : from.y - 3 - rng.next() * 3, from.z + Math.sin(angle) * 0.6);
+    puff.way.set(Math.cos(angle) * out, near ? 0.6 + rng.next() : -9 * power, Math.sin(angle) * out);
+    Object.assign(puff, { age: 0, life: near ? 1.6 + rng.next() * 1.4 : 1.1 + rng.next() * 0.9, big: (near ? 1.8 + rng.next() * 1.8 : 0.9 + rng.next() * 0.7) * (0.6 + 0.4 * power), turn: rng.next() * 6 });
+  }
+
+  pass(mesh: InstancedMesh, { hull, level }: Trip, camera: Quaternion, seconds: number): void {
+    const { inverse, one, size, flat, roll, shade, from } = this.tools;
+    const power = level.thrust ?? 0;
+    const low = level.y - level.floor < SMOKE.ground;
+    this.due = power > 0.05 ? Math.min(6, this.due + seconds * (low ? SMOKE.low : SMOKE.high)) : 0;
+    for (; this.due >= 1; this.due -= 1) this.add(from.set(hull.x, level.y, hull.z), level.floor, power);
+    inverse.copy(mesh.parent!.matrixWorld).invert();
+    this.puffs.forEach((puff, i) => {
+      puff.age += seconds / puff.life;
+      puff.at.addScaledVector(puff.way, seconds);
+      puff.way.multiplyScalar(Math.exp(-1.7 * seconds));
+      const s = puff.age < 1 ? puff.big * (0.4 + 1.3 * puff.age ** 0.6) * (1 - puff.age ** 3) : 0;
+      flat.copy(camera).multiply(roll.setFromAxisAngle(FORWARD, puff.turn + puff.age * 0.5));
+      mesh.setMatrixAt(i, one.compose(puff.at, flat, size.setScalar(s)).premultiply(inverse));
+      mesh.setColorAt(i, shade.set('#e6dcd4').multiplyScalar(0.72 + 0.28 * Math.min(1, puff.age * 2)));
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }
+}
+
+function Trail({ trip }: { trip: () => Trip }) {
+  const mesh = useRef<InstancedMesh>(null);
+  const smoke = useMemo(() => new Smoke(), []);
+  const texture = useMemo(() => puffTexture(), []);
+  useEffect(() => () => texture.dispose(), [texture]);
+  useFrame(({ camera }, delta) => {
+    mesh.current!.parent!.updateWorldMatrix(true, false);
+    smoke.pass(mesh.current!, trip(), camera.quaternion, Math.min(delta, 0.1));
+  });
+  return (
+    <instancedMesh ref={mesh} args={[undefined, undefined, SMOKE.most]} frustumCulled={false}>
+      <planeGeometry args={[2, 2]} />
+      <meshBasicMaterial map={texture} transparent opacity={0.42} depthWrite={false} />
+    </instancedMesh>
+  );
+}
+
+function Live({ trip }: { trip: () => Trip }) {
+  const seen = useRef(0);
+  useFrame((_, delta) => {
+    seen.current = MathUtils.damp(seen.current, trip().level.thrust ?? 0, 14, Math.min(delta, 0.1));
+  });
+  return (
+    <>
+      <Model make={engine} />
+      <Flame power={() => seen.current} size={1.5} />
+      <Trail trip={trip} />
     </>
   );
 }
@@ -162,7 +240,8 @@ export default {
     parachute: { make: parachute, hangs: [PARACHUTE_TOP], view: { ...high, size: 5 } },
     nose: { make: nose, hangs: [NOSE_TOP], view: { ...high, size: 7 } },
   },
-  running: { parts: ['engine'], Look: Running },
+  running: { parts: ['engine'], Look: Running, Live },
+  drive,
   launch: {
     seconds: SECONDS,
     pose: flight,

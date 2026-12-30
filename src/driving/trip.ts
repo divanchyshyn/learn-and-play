@@ -5,7 +5,8 @@ import { kept, parted, roundsOf } from './floating';
 import type { Hull } from './floating';
 import { rockAt } from './ground';
 import { burnt } from './rules';
-import { ceilingAt, floorAt, placeAt, pushOff } from './world';
+import { landAt } from '../three/harbour/land';
+import { BALLOON, ceilingAt, floorAt, inland, placeAt, pushOff } from './world';
 import type { Place, Round } from './world';
 
 /** Seconds in one step of the movement, the same on every device. */
@@ -20,6 +21,8 @@ export interface Level {
   floor: number;
   /** So high it has to be here to get over all that is ahead. Only for what cannot stop in the air. */
   needs?: number;
+  /** How hard its engine works by itself, from 0 to 1, for what balances on it. */
+  thrust?: number;
 }
 
 /** A vehicle that is out. It is changed in place, many times a second. */
@@ -62,6 +65,21 @@ function overAll({ x, z, heading, spin, vx, vz }: Hull, metres: number, slope: n
   }
   return needs;
 }
+/** The same for what goes over everything, whichever way its nose points. It stays this high above the sea too. */
+function overLand({ x, z, vx, vz }: Hull, metres: number, slope: number, clear: number, radius: number, there: readonly Round[]): number {
+  const speed = Math.hypot(vx, vz);
+  let needs = 0;
+  for (let far = 0; far <= (speed < 0.5 ? 0 : metres); far += OVER_STEP) {
+    const [atX, atZ] = [x + (vx / Math.max(speed, 0.5)) * far, z + (vz / Math.max(speed, 0.5)) * far];
+    needs = Math.max(needs, groundAt(atX, atZ, radius + 7, there) + clear - Math.max(0, far - OVER_STEP * 2) * slope);
+  }
+  return needs;
+}
+const OVER_STEP = 9;
+/** The highest there is here, whatever it is. */
+export const groundAt = (x: number, z: number, radius: number, there: readonly Round[]): number => Math.max(0, landAt(x, z), rockAt(x, z), floorAt(x, z, Infinity, radius, there));
+/** What goes that high does not fit under the balloon. */
+const UNDER_BALLOON: Round = { x: BALLOON.x, z: BALLOON.z, radius: BALLOON.radius, top: BALLOON.y + BALLOON.tall };
 /** Higher than anything that stands on the ground, and lower than what hangs in the air. */
 const HIGH = 60;
 
@@ -95,15 +113,16 @@ export function advance(trip: Trip, drive: Drive, helm: Helm, there: readonly Ro
     trip.rest -= STEP;
     trip.time += STEP;
     const fuelled = trip.burnt < fuel;
-    const now: Helm = fuelled ? helm : flies?.alone(trip) ?? { ...STILL, turn: helm.turn };
-    const rising = Math.max(0, now.lift ?? 0) * (flies?.climbs ?? 0);
-    const effort = Math.min(1, Math.hypot(now.throttle, rising));
+    const asked: Helm = fuelled ? helm : flies?.alone(trip) ?? { ...STILL, turn: helm.turn };
+    const now = flies?.guides?.(trip, asked) ?? asked;
+    const rising = Math.max(0, asked.lift ?? 0) * (flies?.climbs ?? 0);
+    const effort = Math.min(1, Math.hypot(asked.throttle, rising));
     if (fuelled) trip.burnt = Math.min(fuel, trip.burnt + burnt(effort, STEP));
     let hull = drive.step(trip.hull, now, STEP, trip.level);
-    let around = there;
+    let around = flies?.over ? [...there, UNDER_BALLOON] : there;
     if (isAdrift(trip.barge)) trip.barge = kept(drift(trip.barge, STEP), BARGE, there).hull;
     if (Math.hypot(hull.x - trip.barge.x, hull.z - trip.barge.z) < REACH) {
-      if (flies) around = [...there, ...roundsOf(trip.barge, BARGE).map((round) => ({ ...round, top: BARGE_TOP }))];
+      if (flies) around = [...around, ...roundsOf(trip.barge, BARGE).map((round) => ({ ...round, top: BARGE_TOP }))];
       else {
         const met = parted(hull, drive.shape, trip.barge, BARGE);
         touched ||= met.bump > 0;
@@ -116,18 +135,21 @@ export function advance(trip: Trip, drive: Drive, helm: Helm, there: readonly Ro
     }
     // On the water it is a boat.
     const y = flies && flies.keel === undefined && !(flies.floats && trip.level.y < 1) ? trip.level.y : undefined;
-    const own = kept(hull, drive.shape, around, y);
+    const own = kept(hull, drive.shape, around, y, flies?.over ? inland : undefined);
     trip.hull = own.hull;
     bump = Math.max(bump, own.bump);
     if (flies) {
       const { x, z } = trip.hull;
       const widest = Math.max(...drive.shape.fenders.map(({ radius }) => radius));
       // What dives is among walls as a boat is, at every depth.
-      const floor = flies.keel !== undefined ? Math.min(0, bedAt(x, z) + flies.keel) : y === undefined ? flies.least : Math.max(flies.least, rockAt(x, z), floorAt(x, z, y, widest, around));
+      const floor = flies.keel !== undefined ? Math.min(0, bedAt(x, z) + flies.keel) : y === undefined ? flies.least : Math.max(flies.least, rockAt(x, z), flies.over ? landAt(x, z) : 0, floorAt(x, z, y, widest, around));
       let { needs } = trip.level;
-      if (flies.looks && Math.floor(trip.time / LOOKS.every) !== Math.floor((trip.time - STEP) / LOOKS.every)) needs = overAll(trip.hull, flies.looks.metres, flies.looks.slope, widest, around);
+      if (flies.looks && Math.floor(trip.time / LOOKS.every) !== Math.floor((trip.time - STEP) / LOOKS.every)) {
+        const { metres, slope } = flies.looks;
+        needs = flies.over ? overLand(trip.hull, metres, slope, flies.over, widest, around) : overAll(trip.hull, metres, slope, widest, around);
+      }
       const next = flies.rise({ ...trip.level, floor, needs }, trip.hull, now, STEP);
-      next.y = Math.min(flies.most, ceilingAt(x, z, trip.level.y, widest), next.y);
+      next.y = Math.min(flies.most, flies.over ? Infinity : ceilingAt(x, z, trip.level.y, widest), next.y);
       if (next.y <= floor) {
         next.y = floor;
         next.vy = Math.max(0, next.vy);
@@ -135,7 +157,7 @@ export function advance(trip: Trip, drive: Drive, helm: Helm, there: readonly Ro
       trip.level = next;
     }
     const rests = effort === 0 && flies && (hasLanded(trip) || flies.keel !== undefined || (flies.floats && !fuelled));
-    trip.power = (fuelled || flies) && !rests ? effort : null;
+    trip.power = (fuelled || flies) && !rests ? trip.level.thrust ?? effort : null;
   }
   return { bump, place: touched ? 'barge' : placeAt(trip.hull.x, trip.hull.z, trip.level.y) };
 }
