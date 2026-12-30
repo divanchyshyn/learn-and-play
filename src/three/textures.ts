@@ -55,6 +55,22 @@ export function noiseTexture(size = 256): DataTexture {
   return noise;
 }
 
+/** The slope of a height that repeats: x and z of its normal in red and green, and the height itself, times `tall`, in blue. */
+function slopes(height: Float32Array, size: number, steep: number, tall: number): Uint8Array<ArrayBuffer> {
+  const data = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const at = (dx: number, dy: number) => height[((y + dy + size) % size) * size + ((x + dx + size) % size)]!;
+      const i = (y * size + x) * 4;
+      data[i] = 127.5 + Math.max(-1, Math.min(1, (at(-1, 0) - at(1, 0)) * steep)) * 127;
+      data[i + 1] = 127.5 + Math.max(-1, Math.min(1, (at(0, -1) - at(0, 1)) * steep)) * 127;
+      data[i + 2] = at(0, 0) * tall;
+      data[i + 3] = 255;
+    }
+  }
+  return data;
+}
+
 let ripples: DataTexture | null = null;
 /** The slope of small waves: x and z of the surface normal in red and green. */
 export function rippleTexture(size = 256): DataTexture {
@@ -62,19 +78,16 @@ export function rippleTexture(size = 256): DataTexture {
   const round = tilingNoise(size, 6, 4, 'ripples');
   const sharp = tilingNoise(size, 10, 3, 'crests', true);
   const height = round.map((v, i) => v + sharp[i]! * 0.35);
-  const data = new Uint8Array(size * size * 4);
-  for (let y = 0; y < size; y += 1) {
-    for (let x = 0; x < size; x += 1) {
-      const at = (dx: number, dy: number) => height[((y + dy + size) % size) * size + ((x + dx + size) % size)]!;
-      const i = (y * size + x) * 4;
-      data[i] = 127.5 + Math.max(-1, Math.min(1, (at(-1, 0) - at(1, 0)) * 7)) * 127;
-      data[i + 1] = 127.5 + Math.max(-1, Math.min(1, (at(0, -1) - at(0, 1)) * 7)) * 127;
-      data[i + 2] = at(0, 0) * 200;
-      data[i + 3] = 255;
-    }
-  }
+  const data = slopes(height, size, 7, 200);
   ripples = tiling(data, size);
   return ripples;
+}
+
+let crags: DataTexture | null = null;
+/** Gullies and ledges in a mountainside, in the same way as `rippleTexture`. */
+export function cragTexture(size = 256): DataTexture {
+  crags ??= tiling(slopes(tilingNoise(size, 6, 5, 'crags', true), size, 6, 255), size);
+  return crags;
 }
 
 let glow: DataTexture | null = null;
