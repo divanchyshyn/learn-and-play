@@ -27,5 +27,5 @@ export function useProgress<T>(select: (progress: Progress) => T): T {
 
 export { FIRST_TANK, PAY, START_KRONER, TANK } from './pay';
 export { fuelIn, newProgress, readProgress } from './saved';
-export type { Progress, Vehicle } from './saved';
+export type { Price, Progress, Vehicle } from './saved';
 export type { Payment, ProgressStore, Purchase } from './store';

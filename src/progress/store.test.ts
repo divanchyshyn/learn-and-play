@@ -176,6 +176,40 @@ it('sells paint for a launched vehicle, and puts it on again for free', () => {
   expect(progress.store.getState().vehicles.tugboat!.paint).toBe('red');
 });
 
+it('keeps the prices the player has seen, also after a purchase and a reload', () => {
+  const storage = memoryStorage();
+  const progress = createProgress(storage);
+  const mast = { part: 'mast', price: 12, made: { kind: 'sum', part: 8, fitting: 4 } } as const;
+  progress.keepOffers('tugboat', [mast]);
+  const before = progress.store.getState();
+  progress.keepOffers('tugboat', [mast]);
+  expect(progress.store.getState()).toBe(before);
+  progress.keepOffers('tugboat', [{ part: 'hull', price: 5, made: { kind: 'whole' } }]);
+  progress.buyPart({ vehicle: 'tugboat', part: 'hull', price: 5 });
+  progress.launchVehicle('tugboat');
+  const { offers, parts } = createProgress(storage).store.getState().vehicles.tugboat!;
+  expect(parts).toEqual(['hull']);
+  expect(offers).toEqual({ mast: { price: 12, made: mast.made }, hull: { price: 5, made: { kind: 'whole' } } });
+});
+
+it('leaves out a saved price that does not add up, and nothing else', () => {
+  const read = (offers: unknown) => {
+    const reading = readProgress(JSON.stringify({ app: 'learn-and-play', version: VERSION, progress: { ...newProgress(), vehicles: { tugboat: { parts: ['hull'], launched: false, offers } } } }));
+    return reading.ok && reading.whole ? reading.progress.vehicles.tugboat : null;
+  };
+  const right = {
+    a: { price: 9, made: { kind: 'whole' } }, b: { price: 24, made: { kind: 'several', count: 4, each: 6 } },
+    c: { price: 30, made: { kind: 'less', full: 80, off: 50 } }, d: { price: 9, made: { kind: 'sum', part: 5, fitting: 4 } },
+  };
+  const wrong = {
+    e: { price: 25, made: { kind: 'several', count: 4, each: 6 } }, f: { price: -1, made: { kind: 'whole' } }, g: { price: 9 }, h: 'x',
+    i: { price: 9, made: { kind: 'other' } }, j: { price: 0, made: { kind: 'whole' } }, k: { price: 9, made: { kind: 'less', full: 9 } },
+  };
+  expect(read({ ...right, ...wrong })).toEqual({ parts: ['hull'], launched: false, offers: right });
+  expect(read(undefined)).toEqual({ parts: ['hull'], launched: false });
+  expect(read(['x'])).toEqual({ parts: ['hull'], launched: false });
+});
+
 describe('saving', () => {
   it('comes back as it was', () => {
     const storage = memoryStorage();

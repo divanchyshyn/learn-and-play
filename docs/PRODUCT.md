@@ -11,16 +11,27 @@ tasks pays kroner, and the Workshop sells parts. A finished vehicle is launched 
 
 A solved problem pays 5, 10 or 15 kr, and a task pays for at most three of its
 problems, so that a minute pays about the same in every game. A new player has
-20 kr, so the first part can be bought at once. Prices follow what
-the games can pay this player. In simulations of all the games the tugboat, with its
-12 parts, takes about 40 solved problems for a new player and about 70 for one who
-already has the larger numbers. The other vehicles have about 14 parts and mostly take
-between 60 and 125. No part took more than 8 tasks. When an adult turns on any topic
-for a new player, no vehicle takes more than 30 minutes and no part more than 4.
+20 kr, so the first part can be bought at once.
+
+**Prices are fair, and never a shock:**
+
+- A price the player has seen stays until it is bought, whatever else is bought or
+  learned. Only an adult who turns off a topic that is in it can change it.
+- A new price is never more than half as much again as the dearest one seen before.
+- A price is so many solved problems, times what the games pay this player. It does not
+  depend on whether it is written `48 kr`, `6 × 8 kr` or `30 + 18 kr`.
+- Every vehicle is a little more work than the one before.
+
+In simulations of all the games the tugboat, with its 12 parts, takes about 35 solved
+problems for a new player, and the drone, the seaplane, the submarine and the rocket
+about 70, 85, 100 and 115: 8, 16, 20, 23 and 25 minutes. The minutes are assumptions, and
+a child can well take two or three times as long. No part took more than 8 tasks. When an
+adult turns on any topic for a new player, no vehicle takes more than 30 minutes and
+no part more than 4.
 
 A launched vehicle can be painted in five other colours. Paint costs a little more
-than a part, about three minutes of play, and is there to be earned after the last
-vehicle too. A colour that is bought can be put on again for free.
+than a part, and is there to be earned after the last vehicle too. A colour that is
+bought can be put on again for free.
 
 ## Ut på tur
 

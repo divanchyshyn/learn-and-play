@@ -20,6 +20,7 @@ function playerAfter(solved: number) {
 
 it.each([
   { name: 'new', solved: 0, levels: [1, 3] },
+  { name: 'learning', solved: 60, levels: [2, 5] },
   { name: 'practised', solved: 300, levels: [6, 12] },
 ] as const)('pays about the same a minute in every game, for a $name player', ({ name, solved, levels }) => {
   const progress = playerAfter(solved);

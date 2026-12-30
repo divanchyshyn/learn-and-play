@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link } from '../app/router';
 import { newSeed } from '../app/seed';
 import { useTitle } from '../app/useTitle';
@@ -12,7 +12,7 @@ import type { VehicleEntry } from '../vehicles/registry';
 import { vehicles as allVehicles } from '../vehicles/registry';
 import { Painting } from './Painting';
 import { Pay } from './Pay';
-import { makeBill, priceText, pricedFor, shelfOf } from './rules';
+import { dearestSeen, makeBill, priceText, pricedFor, shelfOf } from './rules';
 import type { Bill } from './rules';
 import type { Step } from './WorkshopScene';
 import { WORDS } from './words';
@@ -56,8 +56,11 @@ export default function Workshop({ vehicles = allVehicles }: { vehicles?: readon
   const built = state.vehicles[vehicle.slug];
   const before = state.vehicles[vehicles[vehicles.indexOf(vehicle) - 1]?.slug ?? ''];
   const skills = useMemo(() => pricedFor({ switches: state.switches }, built, before), [state.switches, built, before]);
-  const shelf = useMemo(() => shelfOf(vehicle, built, skills, vehicle === vehicles[0]), [vehicle, built, skills, vehicles]);
   const place = Math.max(0, vehicles.indexOf(vehicle));
+  const dearest = dearestSeen(state);
+  const shelf = useMemo(() => shelfOf(vehicle, built, skills, place, dearest), [vehicle, built, skills, place, dearest]);
+  // From now on these prices stay, whatever is bought or learned.
+  useEffect(() => progress.keepOffers(vehicle.slug, shelf.map(({ offer }) => offer)), [vehicle, shelf]);
 
   const partOf = (id: string | null) => vehicle.parts.find((part) => part.id === id);
   const item = shelf.find(({ part }) => part.id === chosen);

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SKILLS, skillOf } from '../maths';
 import type { SkillId } from '../maths';
 import { vehicles } from '../vehicles/registry';
-import { contents, COUNTER, makeBill, makeOffer, makePaintOffer, MONEY, paintPricedFor, moneyFor, mostFor, offBy, pricedFor, shelfOf } from './rules';
+import { contents, COUNTER, dearestSeen, LEAST, makeBill, makeOffer, makePaintOffer, MONEY, MOST_DEARER, paintOffer, paintPricedFor, moneyFor, mostFor, offBy, pricedFor, shelfOf } from './rules';
 import type { Bill } from './rules';
 
 const SEEDS = 1000;
@@ -29,7 +29,7 @@ const pieces = (amount: number): number => [...MONEY].reverse().reduce((count, v
 describe.each(stages)('with %s open', (_, skills) => {
   const most = mostFor(skills);
   const bills = Array.from({ length: SEEDS }, (_, seed): { bill: Bill; purse: number } => {
-    const offer = makeOffer(parts[seed % parts.length]!, skills, `${seed}`, seed % 10 === 0);
+    const offer = makeOffer(parts[seed % parts.length]!, skills, `${seed}`, { place: seed % 5, first: seed % 10 === 0 });
     const purse = offer.price + (seed % 4) * Math.round(most / 5);
     return { purse, bill: makeBill(offer, purse, skills, `${seed}`) };
   });
@@ -74,7 +74,7 @@ it.each(stages)('sells paint with the larger numbers of %s', (_, skills) => {
   expect(prices.paint).toBeGreaterThan(prices.part);
 });
 
-it('keeps the price of paint while the player saves', () => {
+it('prices new paint for the latest purchase', () => {
   const built = { parts: [], launched: true };
   const at = (vehicles: Parameters<typeof paintPricedFor>[0]['vehicles']) => paintPricedFor({ switches: {}, vehicles });
   expect(at({ tugboat: built })).toEqual(START);
@@ -93,20 +93,65 @@ it('has every kind of bill once there is room for it', () => {
 });
 
 it('says how much is missing, or too much', () => {
-  const bill = makeBill(makeOffer(parts[0]!, START, 'x', true), 20, [], 'x');
+  const bill = makeBill(makeOffer(parts[0]!, START, 'x', { first: true }), 20, [], 'x');
   expect(offBy(bill, [bill.target - 4, 1])).toBe(-3);
   expect(offBy(bill, [bill.target, 5])).toBe(5);
   expect(offBy(bill, [bill.target])).toBe(0);
   expect(bill).toMatchObject({ way: 'exact', problems: [] });
 });
 
-it('keeps a price while the player saves, and follows an adult at once', () => {
+it('makes new prices from the last purchase, and follows an adult at once', () => {
   const tugboat = vehicles.find(({ slug }) => slug === 'tugboat')!;
   const built = { parts: ['engine'], launched: false, pricedFor: START };
   expect(pricedFor({ switches: {} }, built)).toEqual(START);
   expect(pricedFor({ switches: { plus20: false, table2: true } }, built)).toEqual(['bonds20', 'minus20', 'table2']);
-  const shelf = shelfOf(tugboat, built, START, true);
-  expect(shelf).toEqual(shelfOf(tugboat, built, START, true));
+  const shelf = shelfOf(tugboat, built, START, 0, null);
+  expect(shelf).toEqual(shelfOf(tugboat, built, START, 0, null));
   expect(shelf.map(({ part }) => part.id)).toContain('deckhouse');
   expect(shelf.map(({ part }) => part.id)).not.toContain('funnel');
+});
+
+describe('a price the player has seen', () => {
+  const ALL = SKILLS.map(({ id }) => id);
+  const drone = vehicles.find(({ slug }) => slug === 'drone')!;
+  const seen = Object.fromEntries(shelfOf(drone, undefined, START, 1, null).map(({ part, offer: { price, made } }) => [part.id, { price, made }]));
+  const priceOf = (shelf: ReturnType<typeof shelfOf>, id: string) => shelf.find(({ part }) => part.id === id)!.offer;
+
+  it('stays after another purchase, and when larger numbers open', () => {
+    const built = { parts: ['gear'], launched: false, pricedFor: ALL, offers: seen };
+    const shelf = shelfOf(drone, built, ALL, 1, 20);
+    expect(priceOf(shelf, 'battery')).toEqual({ part: 'battery', ...seen.battery });
+    // The arms are new on the shelf.
+    expect(priceOf(shelf, 'arms').price).toBeGreaterThan(20);
+  });
+
+  it('is made again when an adult turns off something in it', () => {
+    const offers = { battery: { price: 42, made: { kind: 'several', count: 6, each: 7 } } } as const;
+    const at = (skills: SkillId[]) => priceOf(shelfOf(drone, { parts: [], launched: false, offers }, skills, 1, 42), 'battery');
+    expect(at(ALL).price).toBe(42);
+    expect(at(ALL.filter((id) => id !== 'table6' && id !== 'table7')).made).not.toEqual(offers.battery.made);
+    expect(at(START).price).toBeLessThanOrEqual(20);
+  });
+
+  it('stays for paint too', () => {
+    const red = { id: 'red', pieces: { name: { nb: 'spann', en: 'tins' }, counts: [4, 5] } };
+    const tugboat = { parts: [], launched: true, pricedFor: START };
+    const { part, ...price } = paintOffer(red, 'tugboat', { switches: {}, vehicles: { tugboat } });
+    const vehiclesNow = { tugboat: { ...tugboat, offers: { [part]: price } }, drone: { parts: [], launched: false, pricedFor: ALL } };
+    expect(paintOffer(red, 'tugboat', { switches: {}, vehicles: vehiclesNow })).toEqual({ part, ...price });
+    expect(paintOffer(red, 'drone', { switches: {}, vehicles: vehiclesNow }).price).toBeGreaterThan(price.price);
+  });
+
+  it('is never far below a new one', () => {
+    const offers = { a: { price: 12, made: { kind: 'whole' } }, b: { price: 30, made: { kind: 'whole' } } } as const;
+    expect(dearestSeen({ vehicles: {} })).toBeNull();
+    expect(dearestSeen({ vehicles: { tugboat: { parts: [], launched: false }, drone: { parts: [], launched: false, offers } } })).toBe(30);
+    for (let seed = 0; seed < SEEDS; seed += 1) {
+      const dearest = 8 + (seed % 60);
+      const part = parts[seed % parts.length]!;
+      const most = Math.max(LEAST, dearest * MOST_DEARER);
+      expect(makeOffer(part, ALL, `${seed}`, { place: 4, dearest }).price).toBeLessThanOrEqual(most);
+      expect(makePaintOffer(part, ALL, `${seed}`, dearest).price).toBeLessThanOrEqual(most);
+    }
+  });
 });

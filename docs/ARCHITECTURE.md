@@ -180,7 +180,7 @@ solveTask([{ problem, firstTry }]);
   decides what is practised next. The pay is the same.
 - The pay is in `src/progress/pay.ts`. A game has no prices of its own. The memory
   learns from every problem, but a task pays for at most three, the dearest.
-  A game with very small tasks says `paid: 1` in `game.ts`.
+  A game with very small tasks says `paid: 1` or `2` in `game.ts`.
 - A minute should pay about the same in every game. Add a new game to
   `src/test/tasks.ts`, with how it is solved and about how many seconds a task
   takes a person. `src/games/pay.test.ts` then compares it with the others.
@@ -346,9 +346,12 @@ colour that is replaced everywhere, by `repaint`. `Body` is given the new colour
 
 There are no prices in a vehicle. The Workshop makes them from what the games can pay
 for the skills that are open (`src/workshop/rules.ts`), and `economy.test.ts` builds
-every vehicle in a row, to check that nobody gets stuck, that each takes about 60
-to 120 problems, and that no topic an adult turns on makes a vehicle take more than
-40 minutes or a part more than 5. `registry.test.ts` checks the model of every vehicle.
+every vehicle in a row, to check that nobody gets stuck, that each takes about 50
+to 130 problems and is no less work than the one before, that a price that is seen
+stays, and that no topic an adult turns on makes a vehicle take more than 40 minutes or
+a part more than 5. How much work a part is, is `EFFORT` in `rules.ts`: solved problems
+for each vehicle in the order they are built. Whoever shows prices saves them with
+`progress.keepOffers`, and `shelfOf` and `paintOffer` then give the saved ones. `registry.test.ts` checks the model of every vehicle.
 
 ## Taking a vehicle out: `src/driving`
 
@@ -406,6 +409,7 @@ use:
 | --- | --- |
 | `useProgress((p) => p.kroner)` | Reads, and follows changes. See `Progress` in `saved.ts` |
 | `progress.buyPart({ vehicle, part, price, solved })` | Pays and mounts, and the memory learns from what was `solved` while paying. False when there is too little, or it is mounted already |
+| `progress.keepOffers(vehicle, offers)` | Saves the prices of parts and paint that the player has seen, so that they stay |
 | `progress.launchVehicle(vehicle)` | Marks a vehicle as finished |
 | `progress.buyFuel({ vehicle, ml, price, solved })`, `progress.burnFuel(vehicle, ml)` | Fuel in whole millilitres. `fuelIn(vehicle)` is what is left; a vehicle that has none saved has the free first tank |
 | `progress.find(place)` | Remembers a place found on a trip. True the first time |
