@@ -2,7 +2,7 @@ import { games } from '../games/registry';
 import { createRng, emptyMemory, moneyOf, openSkills, problemOf, skillOf, SKILLS } from '../maths';
 import type { Problem, SkillId } from '../maths';
 import { PAY } from '../progress/pay';
-import type { Progress, Vehicle } from '../progress/saved';
+import type { Price, Progress, Vehicle } from '../progress/saved';
 import type { PartDefinition } from '../vehicles/contract';
 
 /** Norwegian coins, then notes. */
@@ -14,16 +14,9 @@ export const COUNTER = 30;
 
 export type Most = 20 | 100 | 1000;
 
-/** What a part costs, and how the price is put together. */
-export interface Offer {
+/** What a part or paint costs. */
+export interface Offer extends Price {
   part: string;
-  price: number;
-  /**
-   * `whole` is one price. `sum` is the part and the work of fitting it.
-   * `several` is so many of the same. `less` is a price that is cut, so that the
-   * numbers can be larger than what the player can earn.
-   */
-  made: { kind: 'whole' } | { kind: 'sum'; part: number; fitting: number } | { kind: 'several'; count: number; each: number } | { kind: 'less'; full: number; off: number };
 }
 
 /** How it is paid this time. The player always lays `target` on the counter. */
@@ -40,15 +33,14 @@ export interface Bill extends Offer {
 }
 
 /**
- * The skills prices are made from. They are kept from one purchase to the next,
- * so that a price never moves while the player saves for it. An adult's choice
- * counts at once. A new vehicle goes on from the one that was built `before` it.
+ * The skills new prices are made from. They are kept from one purchase to the next.
+ * An adult's choice counts at once. A new vehicle goes on from the one that was built `before` it.
  */
 export function pricedFor({ switches }: Pick<Progress, 'switches'>, vehicle?: Vehicle, before?: Vehicle): SkillId[] {
   return openSkills({ ...emptyMemory(), opened: vehicle?.pricedFor ?? before?.pricedFor ?? emptyMemory().opened }, switches);
 }
 
-/** What paint is priced from: the most that was open at any purchase, so that a price does not move while the player saves for it. */
+/** What new paint is priced from: the most that was open at any purchase. */
 export function paintPricedFor({ switches, vehicles }: Pick<Progress, 'switches' | 'vehicles'>): SkillId[] {
   const latest = Object.values(vehicles).reduce<Vehicle | undefined>((most, vehicle) => ((vehicle.pricedFor?.length ?? 0) > (most?.pricedFor?.length ?? 0) ? vehicle : most), undefined);
   return pricedFor({ switches }, latest);
@@ -71,16 +63,29 @@ export function earns(skills: readonly SkillId[]): number {
   return each.reduce((sum, pay) => sum + pay, 0) / each.length;
 }
 
-/** Prices to aim for. One to three short rounds of a game earn one. */
-function band(skills: readonly SkillId[]): readonly [low: number, high: number] {
-  if (mostFor(skills) === 20) return [LEAST, 20];
-  const pay = earns(skills);
-  return [Math.round(Math.max(LEAST, pay * 2.6)), Math.round(Math.max(26, pay * pay * 0.9))];
-}
-/** Every price but the very first is at least this. */
-const LEAST = 14;
-/** The very first part costs less than the player starts with. */
+/**
+ * So many solved problems a part is worth, for each vehicle in the order they are
+ * built: each one is a little more work than the one before.
+ */
+const EFFORT = [3.8, 4.3, 5.1, 5.8, 6.4] as const;
+/** The same for paint. */
+const PAINT_EFFORT = 7.5;
+/** Parts of a vehicle cost this much more or less than each other. */
+const SPREAD = 0.15;
+/** A price may be so far from what it aims for, to be written in another way. */
+const NEARLY = 0.1;
+/** A new price is never more than this many times the dearest the player has seen. */
+export const MOST_DEARER = 1.5;
+/** Every price but those on the very first shelf is at least this. */
+export const LEAST = 14;
+/** The very first parts cost less than the player starts with. */
 const FIRST: readonly [number, number] = [8, 12];
+
+/** The dearest price the player has seen, or null before the first. */
+export function dearestSeen({ vehicles }: Pick<Progress, 'vehicles'>): number | null {
+  const prices = Object.values(vehicles).flatMap(({ offers = {} }) => Object.values(offers).map(({ price }) => price));
+  return prices.length > 0 ? Math.max(...prices) : null;
+}
 
 /** The problem, when the numbers fit and its skill is open. */
 export function allowed(skills: readonly SkillId[], ...numbers: Parameters<typeof problemOf>): Problem | null {
@@ -105,22 +110,35 @@ const problemIn = (skills: readonly SkillId[], made: Offer['made']): Problem | n
 
 type Sold = Pick<PartDefinition, 'id' | 'pieces'>;
 
-/** The price of a part. The same seed and skills always give the same. */
-export function makeOffer(part: Sold, skills: readonly SkillId[], seed: string, first = false): Offer {
+/** Where a part is sold. */
+export interface Sale {
+  /** The place of the vehicle in the order they are built, from 0. */
+  place?: number;
+  /** The very first shelf there is. */
+  first?: boolean;
+  /** See `dearestSeen`. */
+  dearest?: number | null;
+}
+
+/** The price of a part. The same seed, skills and sale always give the same. */
+export function makeOffer(part: Sold, skills: readonly SkillId[], seed: string, { place = 0, first = false, dearest = null }: Sale = {}): Offer {
   if (first) return { part: part.id, price: createRng(`offer ${seed} ${part.id}`).int(...FIRST), made: { kind: 'whole' } };
-  return offerIn(band(skills), part, skills, seed);
+  return offerFor(EFFORT[Math.min(place, EFFORT.length - 1)]!, part, skills, seed, dearest);
 }
 
-/** Paint costs as much as a dear part, and more. It is for the largest numbers the player has. */
-export function makePaintOffer(paint: Sold, skills: readonly SkillId[], seed: string): Offer {
-  const [low, high] = band(skills);
-  return offerIn([Math.round((low + high) / 2), Math.min(mostFor(skills), Math.round(high * 1.4))], paint, skills, seed, true);
+/** Paint costs more than a part. It is for the largest numbers the player has. */
+export function makePaintOffer(paint: Sold, skills: readonly SkillId[], seed: string, dearest: number | null = null): Offer {
+  return offerFor(PAINT_EFFORT, paint, skills, seed, dearest, true);
 }
 
-function offerIn([low, high]: readonly [number, number], part: Sold, skills: readonly SkillId[], seed: string, largest = false): Offer {
+/** First what it is worth, and then a way to write it that comes to about that. So it costs as much work however it is written. */
+function offerFor(effort: number, part: Sold, skills: readonly SkillId[], seed: string, dearest: number | null, largest = false): Offer {
   const rng = createRng(`offer ${seed} ${part.id}`);
+  const high = Math.min(mostFor(skills), Math.max(LEAST, Math.floor((dearest ?? Infinity) * MOST_DEARER)));
+  const worth = earns(skills) * effort * (1 - SPREAD + 2 * SPREAD * rng.next());
+  const price = Math.min(high, Math.max(LEAST, Math.round(worth)));
   const several = part.pieces.counts.flatMap((count) => [2, 3, 4, 5, 6, 7, 8, 9, 10].map((each) => ({ kind: 'several', count, each }) as const))
-    .filter(({ count, each }) => count * each >= (largest ? low : Math.min(low, 22)) && count * each <= high && allowed(skills, 'times', count, each));
+    .filter(({ count, each }) => count * each >= LEAST && count * each <= high && Math.abs(count * each - price) <= price * NEARLY && allowed(skills, 'times', count, each));
 
   // As large as the money the player has learned to count.
   const fulls = SKILLS_USED.filter((id) => skills.includes(id)).map((id) => skillOf(id).max).slice(largest ? -1 : 0);
@@ -129,7 +147,6 @@ function offerIn([low, high]: readonly [number, number], part: Sold, skills: rea
     const made = rng.pick(several);
     return { part: part.id, price: made.count * made.each, made };
   }
-  const price = rng.int(low, high);
   if (kinds[0] === 'less') {
     const most = rng.pick(fulls);
     const full = rng.int(Math.max(price + 5, most / 4), Math.max(price + 10, most));
@@ -145,6 +162,19 @@ function offerIn([low, high]: readonly [number, number], part: Sold, skills: rea
   return { part: part.id, price, made: { kind: 'whole' } };
 }
 
+/** The price the player has seen. It counts no longer when an adult has turned off something in it. */
+function keptOffer(part: string, built: Vehicle | undefined, skills: readonly SkillId[]): Offer | null {
+  const kept = built?.offers?.[part];
+  if (!kept || kept.price > mostFor(skills)) return null;
+  return kept.made.kind === 'whole' || problemIn(skills, kept.made) ? { part, ...kept } : null;
+}
+
+/** The price of paint for a launched vehicle. A price the player has seen stays as it is: save the others with `keepOffers`. */
+export function paintOffer(paint: Sold, slug: string, state: Pick<Progress, 'switches' | 'vehicles'>): Offer {
+  const skills = paintPricedFor(state);
+  return keptOffer(paint.id, state.vehicles[slug], skills) ?? makePaintOffer(paint, skills, `${slug} paint`, dearestSeen(state));
+}
+
 /** How the player pays, with what is in the purse. */
 export function makeBill(offer: Offer, purse: number, skills: readonly SkillId[], seed: string): Bill {
   const rng = createRng(`bill ${seed} ${offer.part}`);
@@ -152,7 +182,7 @@ export function makeBill(offer: Offer, purse: number, skills: readonly SkillId[]
   const { price } = offer;
   const inside = problemIn(skills, offer.made);
   const exact: Bill = { ...offer, way: 'exact', given: 0, target: price, problems: inside ? [inside] : [] };
-  // Only the very first part is this cheap: there the player just lays the price.
+  // Only the very first parts and a little fuel are this cheap: there the player just lays the price.
   if (price < LEAST) return exact;
   // Two sums in one bill come only when the numbers are no longer new.
   if (inside && (most === 20 || rng.chance(0.5))) return exact;
@@ -187,12 +217,13 @@ export const offBy = (bill: Bill, laid: readonly number[]): number => totalOf(la
 
 export type Shelf = { offer: Offer; part: PartDefinition }[];
 
-/** Parts that can be bought now. */
-export function shelfOf(vehicle: { slug: string; parts: readonly PartDefinition[] }, built: Vehicle | undefined, skills: readonly SkillId[], isFirstVehicle: boolean): Shelf {
+/** Parts that can be bought now. A price the player has seen stays as it is: save the others with `keepOffers`. */
+export function shelfOf(vehicle: { slug: string; parts: readonly PartDefinition[] }, built: Vehicle | undefined, skills: readonly SkillId[], place: number, dearest: number | null): Shelf {
   const mounted = built?.parts ?? [];
+  const first = place === 0 && mounted.length === 0;
   return vehicle.parts
     .filter(({ id, needs = [] }) => !mounted.includes(id) && needs.every((need) => mounted.includes(need)))
-    .map((part) => ({ part, offer: makeOffer(part, skills, `${vehicle.slug} ${mounted.length}`, isFirstVehicle && mounted.length === 0) }));
+    .map((part) => ({ part, offer: keptOffer(part.id, built, skills) ?? makeOffer(part, skills, vehicle.slug, { place, first, dearest }) }));
 }
 
 /** What stands on the shelf. The player works out what it comes to. */

@@ -4,11 +4,24 @@ import { emptyMemory, isSkillId } from '../maths';
 import type { FactMemory, MathsMemory, SkillId, SkillSwitches } from '../maths';
 import { FIRST_TANK, START_KRONER, TANK } from './pay';
 
+/** What something costs, and how the price is put together. */
+export interface Price {
+  price: number;
+  /**
+   * `whole` is one price. `sum` is the part and the work of fitting it.
+   * `several` is so many of the same. `less` is a price that is cut, so that the
+   * numbers can be larger than what the player can earn.
+   */
+  made: { kind: 'whole' } | { kind: 'sum'; part: number; fitting: number } | { kind: 'several'; count: number; each: number } | { kind: 'less'; full: number; off: number };
+}
+
 export interface Vehicle {
   /** Parts that are bought and mounted, in the order they were bought. */
   parts: readonly string[];
   /** Finished and out in the harbour. */
   launched: boolean;
+  /** The price of every part and paint that the player has seen. It stays until it is bought. */
+  offers?: Readonly<Record<string, Price>>;
   /** Skills that were open at the last purchase. The next prices are made from them. */
   pricedFor?: readonly SkillId[];
   /** Paint that is bought. It can be put on again for free. */
@@ -82,6 +95,29 @@ function paintsOf({ paints, paint }: Json): Pick<Vehicle, 'paints' | 'paint'> {
   return { paints: bought, ...(isName(paint) && bought.includes(paint) && { paint }) };
 }
 
+/** Null when it does not add up. */
+function priceOf(entry: unknown): Price | null {
+  if (!isObject(entry) || !isObject(entry.made) || !isCount(entry.price) || entry.price < 1) return null;
+  const { price, made } = entry;
+  const { kind, part, fitting, count, each, full, off } = made;
+  if (kind === 'whole') return { price, made: { kind } };
+  if (kind === 'sum' && isCount(part) && isCount(fitting) && part + fitting === price) return { price, made: { kind, part, fitting } };
+  if (kind === 'several' && isCount(count) && isCount(each) && count * each === price) return { price, made: { kind, count, each } };
+  if (kind === 'less' && isCount(full) && isCount(off) && full - off === price) return { price, made: { kind, full, off } };
+  return null;
+}
+
+/** One that is damaged is left out, and made again. */
+function offersOf({ offers }: Json): Pick<Vehicle, 'offers'> {
+  if (!isObject(offers)) return {};
+  return {
+    offers: Object.fromEntries(Object.entries(offers).flatMap(([id, entry]): [string, Price][] => {
+      const price = isName(id) ? priceOf(entry) : null;
+      return price ? [[id, price]] : [];
+    })),
+  };
+}
+
 const skillsIn = (list: readonly unknown[]): SkillId[] => list.filter((id): id is SkillId => typeof id === 'string' && isSkillId(id));
 
 function fuelOf({ fuel }: Json): Pick<Vehicle, 'fuel'> {
@@ -145,6 +181,7 @@ function clean(data: Json): { progress: Progress; whole: boolean } {
         ? {
             parts: [...new Set(entry.parts)],
             launched: entry.launched === true,
+            ...offersOf(entry),
             ...paintsOf(entry),
             ...fuelOf(entry),
             ...(isList(entry.pricedFor) && { pricedFor: skillsIn(entry.pricedFor) }),

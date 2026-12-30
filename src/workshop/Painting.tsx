@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from '../app/router';
 import { newSeed } from '../app/seed';
 import { WORDS as APP } from '../app/words';
@@ -11,7 +11,7 @@ import { PAINTS, paintOf } from '../vehicles/paints';
 import type { Paint } from '../vehicles/paints';
 import type { VehicleEntry } from '../vehicles/registry';
 import { Pay } from './Pay';
-import { makeBill, makePaintOffer, paintPricedFor, priceText } from './rules';
+import { makeBill, paintOffer, paintPricedFor, priceText } from './rules';
 import type { Bill } from './rules';
 import { WORDS } from './words';
 import styles from './Workshop.module.css';
@@ -43,10 +43,17 @@ export function Painting({ state, vehicles, vehicle, onTurnTo, building, onBuild
   const { toBase } = useWords(APP);
   const [chosen, setChosen] = useState<Paint | null>(null);
   const [bill, setBill] = useState<Bill | null>(null);
-  const { paint: wears = vehicle.paint, paints = [] } = state.vehicles[vehicle.slug] ?? {};
+  const { slug } = vehicle;
+  const { paint: wears = vehicle.paint, paints = [] } = state.vehicles[slug] ?? {};
   const { switches, vehicles: built } = state;
   const skills = useMemo(() => paintPricedFor({ switches, vehicles: built }), [switches, built]);
-  const offerOf = (paint: Paint) => makePaintOffer(sold(paint), skills, `${vehicle.slug} paint ${paints.length}`);
+  const offers = useMemo(
+    () => PAINTS.filter(({ id }) => id !== vehicle.paint).map((paint) => paintOffer(sold(paint), slug, { switches, vehicles: built })),
+    [vehicle, slug, switches, built],
+  );
+  const offerOf = (paint: Paint) => offers.find(({ part }) => part === paint.id)!;
+  // From now on these prices stay, whatever is bought or learned.
+  useEffect(() => progress.keepOffers(slug, offers), [slug, offers]);
 
   const paid = (firstTry: boolean) => {
     if (!bill) return;
@@ -80,23 +87,22 @@ export function Painting({ state, vehicles, vehicle, onTurnTo, building, onBuild
       {lacks > 0 && <Link to={{ page: 'home' }} className={buttonClass('primary')}>{t.earn}</Link>}
       <ul className={styles.shelf}>
         {PAINTS.map((paint) => {
-          const offer = offerOf(paint);
           return (
             <li key={paint.id}>
               <button
                 type="button"
                 className={styles.part}
-                data-short={!has(paint) && offer.price > state.kroner}
+                data-short={!has(paint) && offerOf(paint).price > state.kroner}
                 aria-pressed={paint.id === wears}
                 onClick={() => {
                   setChosen(paint);
                   play('click');
                   if (has(paint)) progress.wearPaint(vehicle.slug, paint.id === vehicle.paint ? null : paint.id);
-                  else if (offer.price <= state.kroner) setBill(makeBill(offer, state.kroner, skills, newSeed()));
+                  else if (offerOf(paint).price <= state.kroner) setBill(makeBill(offerOf(paint), state.kroner, skills, newSeed()));
                 }}
               >
                 <span className={styles.colour}><span className={styles.swatch} style={{ background: paint.colour }} />{paint.name[language]}</span>{' '}
-                {has(paint) ? paint.id === wears && <Icon name="check" size={20} /> : <span className={styles.price}>{priceText(offer)}</span>}
+                {has(paint) ? paint.id === wears && <Icon name="check" size={20} /> : <span className={styles.price}>{priceText(offerOf(paint))}</span>}
               </button>
             </li>
           );

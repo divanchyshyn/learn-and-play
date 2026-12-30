@@ -120,3 +120,43 @@ test('paints a launched vehicle, and it is kept', async ({ page }) => {
   await page.getByRole('button', { name: 'Neste' }).click();
   await expect(page.getByRole('button', { name: 'Grønn' })).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('keeps every price the player has seen: after a purchase, new paint and a reload', async ({ page }) => {
+  await page.goto('/workshop/');
+  // A save from before the prices were kept: a drone that is half built, by one who has learned more since.
+  await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('learnAndPlay:progress')!) as { progress: { memory: { opened: string[] } } };
+    const { memory } = saved.progress;
+    const vehicles = { tugboat: { parts: ['engine'], launched: true }, drone: { parts: ['gear', 'winch'], launched: false, pricedFor: memory.opened } };
+    const opened = [...memory.opened, 'missing20', 'doubles', 'bonds100', 'plus100', 'minus100', 'table2', 'table5', 'table10'];
+    localStorage.setItem('learnAndPlay:progress', JSON.stringify({ ...saved, progress: { ...saved.progress, kroner: 200, vehicles, memory: { ...memory, opened } } }));
+  });
+  await page.reload();
+  const shelf = async (): Promise<string[]> => {
+    await expect(page.getByRole('button', { name: /^Kamera .* kr$/ })).toBeVisible();
+    return (await page.getByRole('main').getByRole('listitem').allInnerTexts()).map((text) => text.replaceAll(/\s+/g, ' '));
+  };
+  const pay = async () => {
+    await page.getByRole('button', { name: 'Legg 1 kr', exact: true }).click();
+    await page.getByRole('button', { name: 'Betal' }).click();
+    const missing = Number((await page.getByRole('main').getByRole('status').innerText()).match(/(\d+) kr(?: for lite tilbake)?\.$/)![1]);
+    await lay(page, missing);
+    await page.getByRole('button', { name: 'Betal' }).click();
+  };
+  const before = await shelf();
+  expect(before.length).toBeGreaterThan(4);
+
+  await page.getByRole('button', { name: /^Batterier .* kr$/ }).click();
+  await pay();
+  await page.getByRole('button', { name: 'Neste' }).click();
+  const others = before.filter((text) => !text.startsWith('Batterier'));
+  expect(await shelf()).toEqual(expect.arrayContaining(others));
+
+  await page.getByRole('button', { name: 'Mal slepebåten' }).click();
+  await page.getByRole('button', { name: /^Grønn .* kr$/ }).click();
+  await pay();
+  await expect(page.getByRole('button', { name: 'Grønn' })).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  expect(await shelf()).toEqual(expect.arrayContaining(others));
+  await expectGoodLayout(page);
+});

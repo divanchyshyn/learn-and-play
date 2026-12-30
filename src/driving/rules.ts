@@ -21,7 +21,7 @@ const MOST = 10;
  * The price of a litre, compared with what a solved problem pays. A minute of play solves about 3.5 problems, and a
  * minute at full speed takes 6 litres. `driving/rules.test.ts` checks that the two minutes are about as long.
  */
-const PER_LITRE = 0.55;
+const PER_LITRE = 0.6;
 
 export interface FuelOffer {
   litres: number;

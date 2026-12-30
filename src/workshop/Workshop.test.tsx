@@ -80,7 +80,7 @@ it('launches a finished vehicle, and goes on with the next one', async () => {
   render(<Workshop />);
   expect(screen.getByRole('heading', { name: 'Dronen' })).toBeVisible();
   expect(screen.getByText('Bare skroget.')).toBeVisible();
-  await user.click(button(/^Meier \d+ kr$/));
+  await user.click(button(/^Meier .* kr$/));
   expect(button('Betal')).toBeVisible();
 });
 

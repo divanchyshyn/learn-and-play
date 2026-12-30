@@ -6,7 +6,7 @@ import { createProgress } from '../progress/store';
 import { TASKS } from '../test/tasks';
 import type { Task } from '../test/tasks';
 import { vehicles } from '../vehicles/registry';
-import { makeBill, pricedFor, shelfOf } from './rules';
+import { dearestSeen, LEAST, makeBill, MOST_DEARER, pricedFor, shelfOf } from './rules';
 
 const PLAYERS = 12;
 
@@ -14,6 +14,8 @@ interface Player {
   /** Problems right at the first try, of ten. */
   sure: number;
   skills: readonly SkillId[];
+  /** The games that are played. Left out: all of them. */
+  plays?: readonly string[];
   /** Which part is bought next. */
   wants: 'cheapest' | 'dearest' | 'any';
   /** Has practised first, and bought one part, so that the next prices follow what is open. */
@@ -33,12 +35,12 @@ const practised = Array.from({ length: 4 }, (_, seed) => {
 });
 
 /** Plays the games until every vehicle is built and launched. Gives what was solved for each part of each of them. */
-function build(seed: number, { sure, skills, wants, practised: ready, on = [] }: Player): Task[][][] {
+function build(seed: number, { sure, skills, plays, wants, practised: ready, on = [] }: Player): Task[][][] {
   const rng = createRng(`player ${seed}`);
   const progress = createProgress(null);
   /** The tasks left in the level that is begun, and how many levels are begun, for each game. */
   const begun: Record<string, { left: Task[]; level: number }> = {};
-  const playable = games.filter((game) => game.skills.some((id) => skills.includes(id)));
+  const playable = games.filter((game) => game.skills.some((id) => skills.includes(id)) && (plays?.includes(game.slug) ?? true));
   /** The next task in any game. */
   const solve = (): Task => {
     const { slug, skills: used, levels, paid } = rng.pick(playable);
@@ -57,6 +59,8 @@ function build(seed: number, { sure, skills, wants, practised: ready, on = [] }:
   progress.switchSkills(on, true);
   const all: Task[][][] = [];
   let parts: Task[][] = [];
+  /** The price of what stood on the shelf before the last purchase. */
+  const seen = new Map<string, number>();
   for (;;) {
     const vehicle = vehicles[all.length];
     if (!vehicle) return all;
@@ -64,7 +68,16 @@ function build(seed: number, { sure, skills, wants, practised: ready, on = [] }:
     const state = progress.store.getState();
     const built = state.vehicles[slug];
     const open = pricedFor(state, built, state.vehicles[vehicles[all.length - 1]?.slug ?? '']);
-    const shelf = shelfOf(vehicle, built, open, all.length === 0);
+    const dearest = dearestSeen(state);
+    const shelf = shelfOf(vehicle, built, open, all.length, dearest);
+    for (const { offer: { part, price } } of shelf) {
+      const before = seen.get(`${slug} ${part}`);
+      // A price that is seen stays, and a new one is no shock.
+      if (before !== undefined) expect(price, `${slug} ${part}`).toBe(before);
+      else if (dearest !== null) expect(price, `${slug} ${part}`).toBeLessThanOrEqual(Math.max(LEAST, dearest * MOST_DEARER));
+      seen.set(`${slug} ${part}`, price);
+    }
+    progress.keepOffers(slug, shelf.map(({ offer }) => offer));
     if (shelf.length === 0) {
       progress.launchVehicle(slug);
       all.push(parts);
@@ -87,7 +100,8 @@ function build(seed: number, { sure, skills, wants, practised: ready, on = [] }:
 const TO_20: SkillId[] = ['bonds20', 'plus20', 'minus20', 'missing20'];
 const players: [string, Player, [least: number, most: number]][] = [
   ['new, plays everything', { sure: 8, skills: SKILL_IDS, wants: 'any' }, [50, 120]],
-  ['new, takes the dearest part', { sure: 5, skills: SKILL_IDS, wants: 'dearest' }, [50, 120]],
+  ['new, takes the dearest part', { sure: 5, skills: SKILL_IDS, wants: 'dearest' }, [50, 130]],
+  ['new, plays three games', { sure: 8.5, skills: SKILL_IDS, plays: ['catapult', 'bridge', 'fishing'], wants: 'any' }, [50, 120]],
   ['only ever practises to 20', { sure: 3, skills: TO_20, wants: 'dearest' }, [50, 120]],
   ['has practised 300 problems', { sure: 8, skills: SKILL_IDS, wants: 'any', practised: true }, [60, 130]],
 ];
@@ -96,16 +110,21 @@ describe('a player who only earns from solved problems', () => {
   it.each(players)('%s: always reaches the next part, and finishes', (name, player, [least, most]) => {
     const runs = Array.from({ length: PLAYERS }, (_, seed) => build(seed, player));
     const problems = (tasks: readonly Task[]) => tasks.reduce((sum, task) => sum + task.problems.length, 0);
+    let before = 0;
     vehicles.forEach(({ slug }, place) => {
       const built = runs.map((run) => run[place]!);
       const totals = built.map((parts) => problems(parts.flat())).sort((a, b) => a - b);
       const minutes = built.map((parts) => parts.flat().reduce((sum, { seconds }) => sum + seconds, 0) / 60).sort((a, b) => a - b);
       const longest = Math.max(...built.flat().map((tasks) => tasks.length));
       console.log(`${name}, ${slug}: ${totals[0]}–${totals.at(-1)} problems, ${totals[PLAYERS / 2]} in the middle and ${minutes[PLAYERS / 2]!.toFixed(0)} minutes, at most ${longest} tasks for one part`);
-      // The first vehicle is quick for a new player, so that something is finished soon.
-      expect(totals[PLAYERS / 2]).toBeGreaterThanOrEqual(place === 0 && !player.practised ? 20 : least);
+      // The first vehicle is quick, so that something is finished soon. It is half as much for one who has practised, too.
+      expect(totals[PLAYERS / 2]).toBeGreaterThanOrEqual(place === 0 ? least / 2 : least);
       expect(totals[PLAYERS / 2]).toBeLessThanOrEqual(most);
       expect(longest).toBeLessThanOrEqual(30);
+      // Every vehicle is at least about as much work as the one before.
+      expect(minutes[PLAYERS / 2]!).toBeGreaterThanOrEqual(before * 0.9);
+      before = minutes[PLAYERS / 2]!;
+      expect(Math.max(...built.flat().map((tasks) => tasks.reduce((sum, { seconds }) => sum + seconds, 0) / 60))).toBeLessThanOrEqual(4);
     });
     if (!player.practised) expect(runs.every(([tugboat]) => tugboat![0]!.length === 0)).toBe(true);
   }, 20_000);

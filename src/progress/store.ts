@@ -4,7 +4,7 @@ import type { Language } from '../language';
 import type { Problem, SkillId, Solved } from '../maths';
 import { payFor, TANK } from './pay';
 import { fuelIn, newProgress, readProgress, writeProgress } from './saved';
-import type { Progress, Reading } from './saved';
+import type { Price, Progress, Reading } from './saved';
 
 export type SaveStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>;
 
@@ -117,6 +117,17 @@ export function createProgress(storage: SaveStorage | null) {
     reachLevel(game: string, level: number): void {
       const { levels } = get();
       if (level > (levels[game] ?? 1)) store.setState({ levels: { ...levels, [game]: level } });
+    },
+
+    /** Remembers prices the player has seen, for parts and paint, so that they stay until they are bought. */
+    keepOffers(vehicle: string, offers: readonly (Price & { part: string })[]): void {
+      const { vehicles } = get();
+      const built = vehicles[vehicle] ?? { parts: [], launched: false };
+      const isKept = ({ part, price, made }: Price & { part: string }): boolean => JSON.stringify(built.offers?.[part]) === JSON.stringify({ price, made });
+      const fresh = offers.filter((offer) => !isKept(offer));
+      if (fresh.length === 0) return;
+      const added = Object.fromEntries(fresh.map(({ part, price, made }) => [part, { price, made }]));
+      store.setState({ vehicles: { ...vehicles, [vehicle]: { ...built, offers: { ...built.offers, ...added } } } });
     },
 
     /** Pays for a part and mounts it. False, and nothing happens, when there are too few kroner or it is there already. */
