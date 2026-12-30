@@ -14,7 +14,7 @@ import type { InBuild, InHarbour } from '../vehicles/inHarbour';
 import { InPose, useVehicle, VehicleBody } from '../vehicles/VehicleScene';
 import { along } from './floating';
 import { ROCKS, yard } from './models';
-import { Barge, Eagle, Lamp, Seals, Wreck } from './PlacesScene';
+import { Balloon, Barge, Eagle, Lamp, Seals, Wreck } from './PlacesScene';
 import { advance } from './trip';
 import type { Trip } from './trip';
 import { WORDS } from './words';
@@ -93,9 +93,9 @@ function Fjord({ trip, others, building, found, towed, berth, ...sailing }: Prop
   };
   const { wake, view } = drive;
   const stern = () => {
-    const { hull } = trip.current;
+    const { hull, level } = trip.current;
     const back = wake!.stern;
-    return { x: hull.x + Math.sin(hull.heading) * back, z: hull.z + Math.cos(hull.heading) * back, heading: hull.heading, speed: along(hull) / drive.topSpeed };
+    return { x: hull.x + Math.sin(hull.heading) * back, z: hull.z + Math.cos(hull.heading) * back, heading: hull.heading, speed: level.y > 0.4 ? 0 : along(hull) / drive.topSpeed };
   };
   return (
     <>
@@ -111,6 +111,7 @@ function Fjord({ trip, others, building, found, towed, berth, ...sailing }: Prop
       <Seals trip={trip} />
       <Wreck />
       {sailing.vehicle.drives!.places.includes('nest') && <Eagle trip={trip} />}
+      <Balloon trip={trip} />
       {model.dock && <InPose {...moored(berth, model.waterline)}><Model make={dock} /></InPose>}
       <Lamp lit={found.includes('lighthouse')} />
       {building && <Building {...building} />}

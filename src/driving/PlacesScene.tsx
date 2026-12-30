@@ -6,9 +6,9 @@ import type { Group } from 'three';
 import { Glow, Model } from '../three';
 import { sealShape } from '../three/life/animals';
 import { useReducedMotion } from '../ui';
-import { barge, eagle, LAMP, LIGHTHOUSE, NEST, sealRock, topOf, wreck } from './models';
+import { balloon, barge, eagle, LAMP, LIGHTHOUSE, NEST, sealRock, topOf, wreck } from './models';
 import type { Trip } from './trip';
-import { SKERRIES, STACK, WRECK } from './world';
+import { BALLOON, SKERRIES, STACK, WRECK } from './world';
 
 /** What there is to find in the fjord. */
 
@@ -116,6 +116,36 @@ export function Eagle({ trip }: { trip: RefObject<Trip> }) {
   });
   return <group ref={bird}><Model make={eagle} scale={1.25} /></group>;
 }
+
+/** Above the basket. */
+const BURNER = 3.4;
+/** The hot-air balloon. Now and then the burner lights it from inside. */
+export function Balloon({ trip }: { trip: RefObject<Trip> }) {
+  const calm = useReducedMotion();
+  const all = useRef<Group>(null);
+  const flame = useRef<Group>(null);
+  useFrame(() => {
+    const { time } = trip.current;
+    all.current!.position.y = BALLOON.y + 0.5 + (calm ? 0 : Math.sin(time * 0.23) * 0.5);
+    all.current!.rotation.y = calm ? 0 : Math.sin(time * 0.05) * 0.6;
+    const burns = calm || Math.sin(time * 0.7) > 0.55;
+    flame.current!.visible = burns;
+    flame.current!.scale.y = calm ? 1 : 1 + Math.sin(time * 37) * 0.12;
+  });
+  return (
+    <group ref={all} position={[BALLOON.x, BALLOON.y, BALLOON.z]}>
+      <Model make={balloon} castShadow={false} />
+      <group ref={flame} position={[0, BURNER, 0]}>
+        <mesh position={[0, 1.1, 0]} scale={[0.32, 1.3, 0.32]}>
+          <sphereGeometry args={[1, 12, 10]} />
+          <meshBasicMaterial color="#ffb861" transparent opacity={0.75} blending={AdditiveBlending} depthWrite={false} fog={false} />
+        </mesh>
+        <Glow lamps={BURNS} size={9} />
+      </group>
+    </group>
+  );
+}
+const BURNS = [{ at: [0, 3, 0], colour: '#ff9a3c' }] as const;
 
 const BEAM = 62;
 /** Two beams of light that fade as they go out. */
