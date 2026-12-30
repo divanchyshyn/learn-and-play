@@ -356,22 +356,25 @@ for each vehicle in the order they are built. Whoever shows prices saves them wi
 ## Taking a vehicle out: `src/driving`
 
 The address is `/drive/<slug>/`. A vehicle can be taken out when `vehicle.ts` has
-`drives` (what it runs on, and the words for it) and its model has a `drive`:
+`drives` (what it runs on, the words for it, its sound, and what it can find) and its model has a `drive`:
 
 | In `Drive` | What it is |
 | --- | --- |
-| `step(hull, helm, seconds)` | One small step of time: a new `Hull` with its place, heading and speed |
+| `step(hull, helm, seconds, level)` | One small step of time: a new `Hull` with its place, heading and speed |
+| `flies` | For what leaves the sea: `rise` is one step up or down, `least` and `most` its heights, and `alone` steers it home or down when it is empty |
 | `shape` | Round fenders along it, how the water stops it, and its weight against others |
-| `pose(hull, time, calm)` | How it lies in the sea |
+| `pose(hull, time, calm, level)` | How it lies in the sea or in the air |
 | `topSpeed`, `view`, `wake` | For the camera and the foam |
 
-`tugboat/sail.ts` is the example. Everything that moves is a pure function, run in steps
+`tugboat/sail.ts` is the example for what floats, and `drone/fly.ts` for what flies. Parts that move, such as rotors,
+are drawn by `running.Live` in the model. Everything that moves is a pure function, run in steps
 of 1/60 s (`trip.ts`), so that it is the same on every device and can be tested without a
 picture. A heading of 0 is towards the player (+z), and a quarter turn is to +x.
 
 | File | What it has |
 | --- | --- |
 | `world.ts` | What is in the way, and where the places are, as seen from above |
+| `ground.ts` | How high the skerries are, for what lands on them |
 | `floating.ts` | Gliding, bumping into what stands still, and two hulls that push each other |
 | `trip.ts` | One trip: the boat, the barge, time, and fuel that is used |
 | `rules.ts` | What a litre lasts and costs. The bill is made by the Workshop |
@@ -379,10 +382,13 @@ picture. A heading of 0 is towards the player (+z), and a quarter turn is to +x.
 | `DrivingScene.tsx`, `PlacesScene.tsx`, `models.ts` | The picture |
 
 - `driving.test.ts` steers at random for 1,000 seeds: never inside a quay, a skerry or
-  the shore, and never stuck. Run it when something in `world.ts` moves.
+  the shore, and never stuck. `flying.test.ts` does the same in the air, and empties the
+  battery to see that it always gets home. Run both when something in `world.ts` moves.
+- What stands in the way of something that flies has a `top` in `world.ts`. A new building
+  or rock needs one, or it cannot be flown over.
 - `rules.test.ts` compares the price of fuel with what the games pay a minute.
 - `ChaseCamera` follows from behind and lets the player look around, `Wake` is the
-  foam, and `diesel()` in `src/ui/sound.ts` is the engine. They are shared.
+  foam, and `engineOf(kind)` in `src/ui/sound.ts` is the engine. They are shared.
 - A trip needs 3D, so its browser test is in `e2e/3d.spec.ts`. The demo has a button
   `+1` that finishes the next vehicle, and `window.trip` to move it.
 

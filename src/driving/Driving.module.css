@@ -22,6 +22,7 @@
 }
 
 .rudder,
+.lift,
 .throttle {
   position: relative;
   border: 1px solid var(--seam);
@@ -49,6 +50,45 @@
   background: var(--display);
   box-shadow: var(--display-edge);
   content: '';
+}
+
+.lift {
+  flex: none;
+  width: 4.5rem;
+  height: 12.5rem;
+  margin-left: auto;
+}
+
+.lift::before {
+  position: absolute;
+  inset: 15% calc(50% - 5px);
+  width: 10px;
+  border-radius: 5px;
+  background: var(--display);
+  box-shadow: var(--display-edge);
+  content: '';
+}
+
+/* Across, because it moves up and down. */
+.lift .knob {
+  left: 50%;
+  width: 3.4rem;
+  height: 3.4rem;
+  margin: -1.7rem;
+  transform: rotate(90deg);
+}
+
+.fleet {
+  position: absolute;
+  inset: 4.5rem 0 auto;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 var(--space-3);
+  pointer-events: none;
+}
+
+.fleet > * {
+  pointer-events: auto;
 }
 
 .ways {
@@ -125,12 +165,49 @@
   transition: bottom var(--quick);
 }
 
+/* A narrow phone with three levers: the rudder needs room for a thumb that moves. */
+@media (max-width: 480px) {
+  .helm:has(.lift) {
+    gap: var(--space-2);
+    padding: var(--space-2);
+  }
+
+  .helm:has(.lift) .throttle {
+    width: 7.4rem;
+  }
+
+  .helm:has(.lift) .gear {
+    left: 3.7rem;
+  }
+
+  .helm:has(.lift) .throttle::before {
+    left: 1.6rem;
+  }
+
+  .helm:has(.lift) .lever {
+    left: 0.35rem;
+    width: 2.9rem;
+  }
+
+  .lift {
+    width: 3.75rem;
+  }
+
+  .lift .knob,
+  .helm:has(.lift) .rudder .knob {
+    width: 3.1rem;
+    height: 3.1rem;
+    margin: -1.55rem;
+  }
+}
+
 /* A phone on its side has little height. */
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
   .rudder {
     height: 4.75rem;
   }
 
+  .lift,
   .throttle {
     height: 10.5rem;
   }

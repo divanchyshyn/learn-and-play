@@ -1,19 +1,20 @@
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { RefObject } from 'react';
 import type { Group } from 'three';
 import { useLanguage, useWords } from '../language/useLanguage';
-import { ChaseCamera, Crane, CRANE_AT, Harbour, Model, Stage, StillShadows, Wake } from '../three';
+import { ChaseCamera, Crane, CRANE_AT, Harbour, Model, moored, Stage, StillShadows, Wake } from '../three';
 import type { Point } from '../three';
+import { simplify } from '../three/simplify';
 import { fuelIn, progress } from '../progress';
 import { useReducedMotion } from '../ui';
 import type { Drive, Helm, VehicleModel } from '../vehicles/contract';
 import { Afloat, Building } from '../vehicles/HarbourScene';
 import type { InBuild, InHarbour } from '../vehicles/inHarbour';
-import { useVehicle, VehicleBody } from '../vehicles/VehicleScene';
+import { InPose, useVehicle, VehicleBody } from '../vehicles/VehicleScene';
 import { along } from './floating';
 import { ROCKS, yard } from './models';
-import { Barge, Lamp, Seals, Wreck } from './PlacesScene';
+import { Barge, Eagle, Lamp, Seals, Wreck } from './PlacesScene';
 import { advance } from './trip';
 import type { Trip } from './trip';
 import { WORDS } from './words';
@@ -21,6 +22,8 @@ import type { Place, Round } from './world';
 
 /** The camera is never close, so corners nearer each other than this can be one. */
 const GRID = 0.05;
+/** And for what is only passed by. */
+const FAR = 0.11;
 
 interface Props extends InHarbour {
   trip: RefObject<Trip>;
@@ -40,54 +43,65 @@ interface Props extends InHarbour {
   onPlace: (place: Place) => void;
   /** It touched something, this hard. */
   onBump: (speed: number) => void;
+  /** The engine works this hard from now on, from 0 to 1. Null when it is off. */
+  onPower: (power: number | null) => void;
   onReady?: (ready: boolean) => void;
 }
 
 /** Used fuel is written down when it is this much, about once a second. */
 const SAVED_ML = 100;
 
-function Sailing({ vehicle, model, drive, trip, helm, there, parts, colour, onBurn, onPlace, onBump }: Pick<Props, 'vehicle' | 'trip' | 'helm' | 'there' | 'parts' | 'colour' | 'onBurn' | 'onPlace' | 'onBump'> & { model: VehicleModel; drive: Drive }) {
+function Sailing({ vehicle, model, drive, trip, helm, there, parts, colour, onBurn, onPlace, onBump, onPower }: Pick<Props, 'vehicle' | 'trip' | 'helm' | 'there' | 'parts' | 'colour' | 'onBurn' | 'onPlace' | 'onBump' | 'onPower'> & { model: VehicleModel; drive: Drive }) {
   const calm = useReducedMotion();
   const place = useRef<Group>(null);
+  const heard = useRef<number | null>(null);
   useFrame((_, delta) => {
     const now = trip.current;
     const fuel = fuelIn(progress.store.getState().vehicles[vehicle.slug]);
     const { bump, place: here } = advance(now, drive, helm.current, there, Math.min(delta, 0.1), fuel);
     if (bump > 0.5) onBump(bump);
     if (here) onPlace(here);
+    const power = now.power === null ? null : Math.round(now.power * 10) / 10;
+    if (power !== heard.current) {
+      heard.current = power;
+      onPower(power);
+    }
     const whole = Math.floor(now.burnt);
     if (whole >= Math.min(SAVED_ML, fuel) && whole > 0) {
       now.burnt -= whole;
       onBurn(whole);
     }
-    const { position, heading, tilt, roll = 0 } = drive.pose(now.hull, now.time, calm);
+    const { position, heading, tilt, roll = 0 } = drive.pose(now.hull, now.time, calm, now.level);
     place.current!.position.set(...position);
     place.current!.rotation.set(-tilt, (heading * Math.PI) / 180, roll, 'YXZ');
   }, -1);
   return (
     <group ref={place}>
-      <group rotation={[0, -Math.PI / 2, 0]}><VehicleBody model={model} parts={parts} colour={colour} grid={GRID} /></group>
+      <group rotation={[0, -Math.PI / 2, 0]}><VehicleBody model={model} parts={parts} colour={colour} grid={GRID} trip={() => trip.current} /></group>
     </group>
   );
 }
 
-function Fjord({ trip, others, building, found, towed, ...sailing }: Props) {
+function Fjord({ trip, others, building, found, towed, berth, ...sailing }: Props) {
   const model = useVehicle(sailing.vehicle);
   const calm = useReducedMotion();
   const drive = model.drive!;
+  const dock = useMemo(() => () => simplify(model.dock!(), FAR), [model]);
   const followed = () => {
-    const { hull } = trip.current;
-    return { x: hull.x, y: 0, z: hull.z, heading: hull.heading, moves: Math.abs(along(hull)) > 0.6 };
+    const { hull, level } = trip.current;
+    return { x: hull.x, y: level.y, z: hull.z, heading: hull.heading, moves: Math.abs(along(hull)) > 0.6 };
   };
+  const { wake, view } = drive;
   const stern = () => {
     const { hull } = trip.current;
-    return { x: hull.x + Math.sin(hull.heading) * drive.wake.stern, z: hull.z + Math.cos(hull.heading) * drive.wake.stern, heading: hull.heading, speed: along(hull) / drive.topSpeed };
+    const back = wake!.stern;
+    return { x: hull.x + Math.sin(hull.heading) * back, z: hull.z + Math.cos(hull.heading) * back, heading: hull.heading, speed: along(hull) / drive.topSpeed };
   };
   return (
     <>
       <Sailing {...sailing} model={model} drive={drive} trip={trip} />
-      <ChaseCamera key={`camera ${towed}`} follow={followed} {...drive.view} stiff={calm} />
-      <Wake key={`wake ${towed}`} follow={stern} wide={drive.wake.wide} />
+      <ChaseCamera key={`camera ${towed}`} follow={followed} {...view} stiff={calm} />
+      {wake && <Wake key={`wake ${towed}`} follow={stern} wide={wake.wide} />}
       <StillShadows moving every={2} />
       <Harbour />
       <Crane at={CRANE_AT} hook={[3, 15, -9]} />
@@ -96,6 +110,8 @@ function Fjord({ trip, others, building, found, towed, ...sailing }: Props) {
       <Barge trip={trip} />
       <Seals trip={trip} />
       <Wreck />
+      {sailing.vehicle.drives!.places.includes('nest') && <Eagle trip={trip} />}
+      {model.dock && <InPose {...moored(berth, model.waterline)}><Model make={dock} /></InPose>}
       <Lamp lit={found.includes('lighthouse')} />
       {building && <Building {...building} />}
       {others.map((other) => <Afloat key={other.vehicle.slug} {...other} />)}
@@ -109,8 +125,8 @@ export default function DrivingScene(props: Props) {
   const language = useLanguage();
   const t = useWords(WORDS);
   const middle = (): Point => {
-    const { hull } = trip.current;
-    return [hull.x, 0, hull.z];
+    const { hull, level } = trip.current;
+    return [hull.x, level.y, hull.z];
   };
   useEffect(() => {
     // So that a test can put it somewhere. Not on the site.

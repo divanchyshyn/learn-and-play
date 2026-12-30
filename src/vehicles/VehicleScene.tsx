@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Glow, Model } from '../three';
 import type { Lamp, Pose } from '../three';
 import { simplify } from '../three/simplify';
+import type { Trip } from '../driving/trip';
 import type { VehicleModel } from './contract';
 import type { VehicleEntry } from './registry';
 import { repaint } from './repaint';
@@ -34,11 +35,11 @@ export function InPose({ position, heading, tilt, children }: Pose & { children:
 
 /**
  * A vehicle with these parts mounted, in two or three draw calls however many there are.
- * `colour` is given when it is painted over. `time` is given while it is launched. `far` is for the base: it stands on
+ * `colour` is given when it is painted over. `time` is given while it is launched, and `trip` while the player has it out. `far` is for the base: it stands on
  * its dock, and small things are left out: those smaller than `grid`, in metres.
  */
-export function VehicleBody({ model, parts, colour, time, far = false, grid = far ? FAR_GRID : 0 }: { model: VehicleModel; parts: readonly string[]; colour?: string; time?: () => number; far?: boolean; grid?: number }) {
-  const running = time ? model.running : undefined;
+export function VehicleBody({ model, parts, colour, time, trip, far = false, grid = far ? FAR_GRID : 0 }: { model: VehicleModel; parts: readonly string[]; colour?: string; time?: () => number; trip?: () => Trip; far?: boolean; grid?: number }) {
+  const running = time || (trip && model.running?.Live) ? model.running : undefined;
   const names = parts.filter((part) => part in model.parts && !running?.parts.includes(part)).join(' ');
   const make = useCallback(() => {
     const pieces = names.split(' ').map((part) => model.parts[part]!.make()).map((piece) => (colour ? repaint(piece, model.painted, colour) : piece));
@@ -52,6 +53,7 @@ export function VehicleBody({ model, parts, colour, time, far = false, grid = fa
       {names && <Model make={make} />}
       {lamps.length > 0 && <Glow lamps={lamps} size={1.3} />}
       {running && time && <running.Look time={time} />}
+      {running?.Live && trip && <running.Live trip={trip} />}
     </>
   );
 }

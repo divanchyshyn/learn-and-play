@@ -10,6 +10,16 @@ export default defineVehicle({
   },
   paint: 'white',
   order: 20,
+  drives: {
+    name: { nb: 'Strøm', en: 'Power' },
+    unit: { one: { nb: 'kWh', en: 'kWh' }, many: { nb: 'kWh', en: 'kWh' } },
+    empty: { nb: 'Batteriet er tomt. Autopiloten flyr hjem.', en: 'The battery is empty. The autopilot flies home.' },
+    home: { nb: 'Hjem nå', en: 'Home now' },
+    engine: 'rotors',
+    places: ['lighthouse', 'seals', 'wreck', 'nest'],
+    lever: true,
+    rests: 1.25,
+  },
   parts: [
     {
       id: 'gear',

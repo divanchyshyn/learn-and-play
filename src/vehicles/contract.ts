@@ -1,11 +1,13 @@
 import type { BufferGeometry } from 'three';
 import type { ComponentType } from 'react';
 import type { Hull, HullShape } from '../driving/floating';
+import type { Level, Trip } from '../driving/trip';
+import type { Place } from '../driving/world';
 import type { Text } from '../language';
 import type { View } from '../three/framing';
 import type { Pose } from '../three/harbour/places';
 import type { Point } from '../three/shapes';
-import type { Tone } from '../ui/sound';
+import type { EngineKind, Tone } from '../ui/sound';
 import type { PaintId } from './paints';
 
 /** One thing the Workshop sells. */
@@ -34,6 +36,20 @@ export interface Energy {
   empty: Text;
 }
 
+/** What the page has to know about taking it out, before the model is loaded. */
+export interface Drives extends Energy {
+  /** The button that takes it back to its berth for free: `Slep meg hjem`. */
+  home: Text;
+  /** How it sounds. */
+  engine: EngineKind;
+  /** What can be found with it, in the order it is shown. */
+  places: readonly Place[];
+  /** It has a lever for up and down. */
+  lever?: boolean;
+  /** How high its `pose` is at its berth, when it does not float there. */
+  rests?: number;
+}
+
 export interface VehicleDefinition {
   /** `Slepebåten`, and with the article in English too: `The tugboat`. */
   title: Text;
@@ -54,7 +70,7 @@ export interface VehicleDefinition {
   order: number;
   parts: readonly PartDefinition[];
   /** The player can take it out when it is launched. Then the model has a `drive`. */
-  drives?: Energy;
+  drives?: Drives;
   /** The 3D model, loaded with the scene: `() => import('./model')`. */
   load: () => Promise<{ default: VehicleModel }>;
 }
@@ -93,6 +109,8 @@ export interface Running {
   parts: readonly string[];
   /** `time` goes from 0 to 1. At 1 everything is where `make` put it. */
   Look: ComponentType<{ time: () => number }>;
+  /** The same parts while the player has it out: they follow what the engine does. */
+  Live?: ComponentType<{ trip: () => Trip }>;
 }
 
 /** What the player does with the controls right now. */
@@ -101,21 +119,37 @@ export interface Helm {
   turn: number;
   /** −1 is back, 0 is stop, 1 is full. */
   throttle: number;
+  /** −1 is down, 1 is up, and 0 stays where it is. */
+  lift?: number;
+}
+
+/** For what can leave the surface of the sea. */
+export interface Flies {
+  /** One small step of time up or down. It is kept between the ground and `most` afterwards. */
+  rise: (level: Level, hull: Hull, helm: Helm, seconds: number) => Level;
+  /** Metres above the sea: the lowest it gets where there is nothing to land on, and the highest. */
+  least: number;
+  most: number;
+  /** What going straight up uses, compared with full throttle. */
+  climbs: number;
+  /** What it does by itself when it has nothing left to run on. This is free. */
+  alone: (trip: Trip) => Helm;
 }
 
 /** How a vehicle is driven. Pure functions of time, so that they can be tested without a picture. */
 export interface Drive {
   shape: HullShape;
   /** One small step of time. What is in the way is taken care of afterwards. */
-  step: (hull: Hull, helm: Helm, seconds: number) => Hull;
+  step: (hull: Hull, helm: Helm, seconds: number, level: Level) => Hull;
+  flies?: Flies;
   /** How it lies in the sea. `calm` is for those who prefer less movement. */
-  pose: (hull: Hull, time: number, calm: boolean) => Pose;
+  pose: (hull: Hull, time: number, calm: boolean, level: Level) => Pose;
   /** Metres a second. */
   topSpeed: number;
-  /** The camera: metres behind it and above the sea, and how far ahead of it to look. */
+  /** The camera: metres behind it and above it, and how far ahead of it to look. */
   view: { back: number; up: number; ahead: number };
-  /** Where the foam behind it begins, and half its width there. */
-  wake: { stern: number; wide: number };
+  /** Where the foam behind it begins, and half its width there. Left out for what does not touch the sea. */
+  wake?: { stern: number; wide: number };
 }
 
 /**

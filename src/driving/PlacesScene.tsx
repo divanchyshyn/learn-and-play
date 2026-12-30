@@ -6,9 +6,9 @@ import type { Group } from 'three';
 import { Glow, Model } from '../three';
 import { sealShape } from '../three/life/animals';
 import { useReducedMotion } from '../ui';
-import { barge, LAMP, LIGHTHOUSE, sealRock, topOf, wreck } from './models';
+import { barge, eagle, LAMP, LIGHTHOUSE, NEST, sealRock, topOf, wreck } from './models';
 import type { Trip } from './trip';
-import { SKERRIES, WRECK } from './world';
+import { SKERRIES, STACK, WRECK } from './world';
 
 /** What there is to find in the fjord. */
 
@@ -75,8 +75,9 @@ export function Seals({ trip }: { trip: RefObject<Trip> }) {
   const gone = useRef(0);
   const away = useRef(false);
   useFrame((_, delta) => {
-    const { hull, time } = trip.current;
-    const far = Math.hypot(hull.x - SEAL_ROCK.x, hull.z - SEAL_ROCK.z) - SEAL_ROCK.radius;
+    const { hull, level, time } = trip.current;
+    // What flies high above them does not scare them.
+    const far = Math.hypot(hull.x - SEAL_ROCK.x, hull.z - SEAL_ROCK.z, level.y) - SEAL_ROCK.radius;
     if (far < SHY) away.current = true;
     else if (far > BACK) away.current = false;
     gone.current = away.current ? Math.min(1.6, gone.current + Math.min(delta, 0.1) / SLIDES) : 0;
@@ -97,6 +98,23 @@ export function Seals({ trip }: { trip: RefObject<Trip> }) {
       {lying.map(({ long }, i) => <mesh key={i} geometry={shape} scale={long} castShadow><meshStandardMaterial vertexColors roughness={0.55} side={DoubleSide} /></mesh>)}
     </group>
   );
+}
+
+/** Metres from the rock to the eagle, and seconds it takes to go round. */
+const SOARS = { wide: 19, high: STACK.top + 9, round: 17 } as const;
+/** The eagle that owns the nest. It never comes near what flies there. */
+export function Eagle({ trip }: { trip: RefObject<Trip> }) {
+  const calm = useReducedMotion();
+  const bird = useRef<Group>(null);
+  useFrame(() => {
+    const { time } = trip.current;
+    const angle = calm ? 2 : (time / SOARS.round) * Math.PI * 2;
+    // It soars, with a few beats now and then.
+    const beat = calm ? 0 : Math.max(0, Math.sin(time * 0.6)) ** 4 * Math.sin(time * 7) * 0.5;
+    bird.current!.position.set(STACK.x + NEST.x + Math.cos(angle) * SOARS.wide, SOARS.high + Math.sin(angle * 1.7) * 2 + beat * 0.3, STACK.z + NEST.z - Math.sin(angle) * SOARS.wide);
+    bird.current!.rotation.set(-0.35, angle + Math.PI / 2, 0.04 + beat * 0.1, 'YXZ');
+  });
+  return <group ref={bird}><Model make={eagle} scale={1.25} /></group>;
 }
 
 const BEAM = 62;

@@ -35,10 +35,17 @@ bought can be put on again for free.
 
 ## Ut på tur
 
-A launched vehicle can be taken out. The tugboat is the first; the others follow. The
+A launched vehicle can be taken out. The tugboat and the drone can; the others follow. The
 player steers freely in the fjord, with a rudder for the left thumb and a throttle for
-the right one, or the arrow keys. Pulling the picture looks around. Quays, skerries and
-the shore stop the boat softly: nothing breaks.
+the right one, or the arrow keys. What can go up and down has one more lever, or `E` and
+`Q`. Let go, and it levels out and holds its height. Pulling the picture looks around.
+Whatever is in the way stops a vehicle softly: nothing breaks. Arrows change to another
+vehicle.
+
+| Vehicle | Runs on | Its own | When it is empty |
+| --- | --- | --- | --- |
+| Tugboat | Diesel | Pushes the loose barge | Drifts, and is towed home |
+| Drone | Battery | Hovers, and lands on roofs and rocks. Finds an eagle's nest on a sea stack | The autopilot flies it home |
 
 **Fuel is what limits it.** The first tank is free and lasts two minutes at full speed.
 After that fuel is bought, and a minute at full speed costs about what a minute of
@@ -46,12 +53,13 @@ the games pays. The player chooses how many litres, sees `7 liter à 4 kr`, and 
 money without being told the sum. Before the tables are open the whole price is shown.
 The price changes only when fuel is bought, never while the player saves for it.
 
-- Fuel falls with the throttle, never with the clock. Lying still is free, and slow
-  goes further. What is left is kept.
-- When the tank is empty the engine stops. Then the player buys more on the spot, is
-  towed home for free, or goes to the games to earn. Nobody gets stuck.
+- Fuel falls with the throttle, never with the clock. Lying still and hovering are free,
+  going up costs as much as slow, and slow goes further. What is left is kept.
+- With nothing left, the player buys more on the spot, goes home for free, or goes to
+  the games to earn. Nobody gets stuck.
 - There are places to find: a lighthouse that lights up and stays lit, seals, a
   wreck, and a loose barge that can be pushed. They are remembered, and pay nothing.
+  Only those that this vehicle can find are shown.
 
 A trip is a reward and not a game, so the rules below about maths every 20 seconds do
 not apply to it. There are no tasks, points, races or damage out there.

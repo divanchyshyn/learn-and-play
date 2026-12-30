@@ -1,9 +1,10 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useTitle } from '../app/useTitle';
+import { navigate } from '../app/router';
 import { useLanguage, useWords } from '../language/useLanguage';
 import { fuelIn, progress, useProgress } from '../progress';
 import { moored } from '../three/harbour/places';
-import { diesel, noise, play, ReadAloud, tone } from '../ui';
+import { Button, engineOf, noise, play, ReadAloud, tone } from '../ui';
 import type { Engine } from '../ui';
 import type { Helm } from '../vehicles/contract';
 import type { VehicleEntry } from '../vehicles/registry';
@@ -16,7 +17,7 @@ import { Pump } from './Pump';
 import { newTrip, towHome } from './trip';
 import type { Trip } from './trip';
 import { WORDS } from './words';
-import { mooredAt } from './world';
+import { mooredAt, ON_SLIP } from './world';
 import type { Place } from './world';
 import styles from './Driving.module.css';
 
@@ -37,6 +38,7 @@ const atBerth = (berth: number): Hull => {
 /** Out with a finished vehicle. */
 export default function Driving({ vehicle }: { vehicle: VehicleEntry }) {
   const { slug } = vehicle;
+  const drives = vehicle.drives!;
   const language = useLanguage();
   const t = useWords(WORDS);
   useTitle(t.title);
@@ -48,10 +50,17 @@ export default function Driving({ vehicle }: { vehicle: VehicleEntry }) {
   const [{ afloat, building }] = useState(() => inHarbour(built));
   const own = afloat.find((one) => one.vehicle === vehicle)!;
   const [others] = useState(() => afloat.filter((one) => one !== own));
-  const [there] = useState(() => others.map(({ berth }) => mooredAt(berth, 11)));
+  const [there] = useState(() => [
+    ...others.map(({ berth }) => mooredAt(berth, 11)),
+    ...(building ? [ON_SLIP] : []),
+    // The float it came from.
+    ...(drives.rests ? [{ ...mooredAt(own.berth, 6), top: drives.rests }] : []),
+  ]);
   const [berth] = useState(() => atBerth(own.berth));
+  /** Those that can be taken out, in the order they were built. */
+  const [fleet] = useState(() => afloat.filter((one) => one.vehicle.drives).map((one) => one.vehicle.slug));
 
-  const trip = useRef<Trip>(newTrip(berth));
+  const trip = useRef<Trip>(newTrip(berth, drives.rests));
   const helm = useRef<Helm>({ turn: 0, throttle: 0 });
   const [gear, setGear] = useState(STOP);
   const [ready, setReady] = useState(false);
@@ -64,22 +73,28 @@ export default function Driving({ vehicle }: { vehicle: VehicleEntry }) {
 
   const engine = useRef<Engine | null>(null);
   useEffect(() => {
-    const running = diesel();
+    const running = engineOf(drives.engine);
     engine.current = running;
     return () => running.stop();
-  }, []);
-  useEffect(() => {
-    engine.current?.set(empty ? null : GEARS[gear]!.power);
-  }, [empty, gear]);
+  }, [drives]);
 
   const shift = (to: number) => {
     setGear(to);
     helm.current.throttle = GEARS[to]!.power;
     if (to !== STOP) setAway(true);
   };
+  const lift = (to: number) => {
+    helm.current.lift = to;
+    if (to > 0) setAway(true);
+  };
   const stop = () => {
     shift(STOP);
     helm.current.turn = 0;
+    helm.current.lift = 0;
+  };
+  const turnTo = (by: number) => {
+    play('click');
+    navigate({ page: 'drive', slug: fleet[(fleet.indexOf(slug) + by + fleet.length) % fleet.length]! });
   };
 
   useEffect(() => {
@@ -115,13 +130,13 @@ export default function Driving({ vehicle }: { vehicle: VehicleEntry }) {
   useEffect(() => {
     if (!dark) return undefined;
     const home = setTimeout(() => {
-      towHome(trip.current, berth);
+      towHome(trip.current, berth, drives.rests);
       setTowed((times) => times + 1);
       setAway(false);
       setDark(false);
     }, DARK_MS);
     return () => clearTimeout(home);
-  }, [dark, berth]);
+  }, [dark, berth, drives]);
 
   const pumping = ready && (empty || buying);
   return (
@@ -141,14 +156,15 @@ export default function Driving({ vehicle }: { vehicle: VehicleEntry }) {
             onBurn={burn}
             onPlace={arrive}
             onBump={bump}
+            onPower={(power) => engine.current?.set(power)}
             onReady={setReady}
           />
         </Suspense>
       </div>
       {ready && (
         <div className={styles.top}>
-          {!pumping && <Gauge energy={vehicle.drives!} ml={ml} onOpen={() => { stop(); setBuying(true); }} />}
-          <Found found={found} />
+          {!pumping && <Gauge energy={drives} ml={ml} onOpen={() => { stop(); setBuying(true); }} />}
+          <Found places={drives.places} found={found} />
         </div>
       )}
       {ready && news && !pumping && (
@@ -157,7 +173,13 @@ export default function Driving({ vehicle }: { vehicle: VehicleEntry }) {
           <ReadAloud text={t.found[news]} />
         </p>
       )}
-      {ready && !pumping && <Controls gear={gear} onGear={shift} onTurn={(turn) => { helm.current.turn = turn; }} />}
+      {ready && !pumping && gear === STOP && !news && fleet.length > 1 && (
+        <div className={styles.fleet}>
+          <Button aria-label={t.previous} onClick={() => turnTo(-1)}>←</Button>
+          <Button aria-label={t.next} onClick={() => turnTo(1)}>→</Button>
+        </div>
+      )}
+      {ready && !pumping && <Controls gear={gear} onGear={shift} onTurn={(turn) => { helm.current.turn = turn; }} onLift={drives.lever ? lift : undefined} />}
       {pumping && (
         <div className={styles.pump}>
           <Pump vehicle={vehicle} onBack={empty ? undefined : () => setBuying(false)} onTow={away && !dark ? () => setDark(true) : undefined} onFilled={() => setBuying(false)} />

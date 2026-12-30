@@ -6,7 +6,7 @@ import type { Finish } from '../three';
 import { bar, cable, rod, skin, turned } from '../three/shapes';
 import { simplify } from '../three/simplify';
 import { tilingNoise } from '../three/textures';
-import { SKERRIES } from './world';
+import { SKERRIES, STACK, STACKS } from './world';
 
 const rock: Finish = { colour: '#77726a', roughness: 0.92, metalness: 0, wear: 0.55 };
 const wetRock: Finish = { colour: '#2c2d28', roughness: 0.6, metalness: 0, wear: 0.3 };
@@ -57,6 +57,76 @@ export function lighthouse(): BufferGeometry {
   for (const y of [13.6, 14.1]) solid.add(turned([[y - 0.03, 2.35], [y - 0.03, 2.42], [y + 0.03, 2.42], [y + 0.03, 2.35]], 28), black);
   for (const y of [3.4, 7, 10.6]) solid.add(bar(0.7, 1, 0.3).translate(0, y, wide(y)), black);
   return solid.add(bar(1.1, 2.1, 0.4).translate(0, 1.4, wide(1.4) - 0.05), black).build();
+}
+
+/** A rock that the sea has cut free from the mountain: straight sides in broad ledges, and a flat top with grass on it. */
+export function seaStack(): BufferGeometry {
+  const { radius, top } = STACK;
+  const rng = createRng('stack');
+  const waves = Array.from({ length: 6 }, (_, i) => ({ times: i + 2, size: 0.05 + rng.next() * 0.05, turn: rng.next() * 6 }));
+  const cracks = tilingNoise(SIZE, 6, 4, 'stack', true);
+  const crack = (u: number, y: number): number => cracks[(Math.floor(y * 1.3 + 640) % SIZE) * SIZE + (Math.round(u * SIZE) % SIZE)]! - 0.5;
+  // Wider at the foot, and a little wider again below the top.
+  const wide = (y: number): number => radius * (0.8 + 0.26 * Math.exp(-(y + 2) / 7) + 0.06 * Math.sin(y * 0.42) * Math.sin(y * 0.17 + 1));
+  const reach = (u: number, y: number): number => {
+    const ledge = Math.floor(y / 3.1 + crack(u, 0) * 1.6);
+    const bays = waves.reduce((sum, { times, size, turn }) => sum + size * (1 + Math.sin(-u * Math.PI * 2 * times + turn + ledge * 0.5)) * 0.42, 0);
+    // Upright cracks, and ledges between the layers.
+    return wide(y) * (1 - bays) + crack(u, y) * 1.3 + crack(u * 3, 0) * 1.1 + (((ledge % 3) + 3) % 3) * 0.32;
+  };
+  const side = (from: number, to: number, rows: number) => skin((u, v, out) => {
+    const angle = -u * Math.PI * 2;
+    const y = from + (to - from) * v;
+    const far = reach(u, y);
+    out.set(Math.cos(angle) * far, y, Math.sin(angle) * far);
+  }, 60, rows);
+  const lid = skin((u, v, out) => {
+    const angle = -u * Math.PI * 2;
+    const far = reach(u, top - 0.7) * (1 - v);
+    out.set(Math.cos(angle) * far, top - 0.1 - 0.6 * (1 - v) ** 5 + crack(u, v * 9) * 0.3 * v * (1 - v), Math.sin(angle) * far);
+  }, 60, 5);
+  return new Solid().add(side(-2.5, 1.2, 3), wetRock).add(side(1.2, top - 0.7, 30), rock).add(lid, { colour: '#5f6a45', roughness: 1, metalness: 0, wear: 0.4 }).build();
+}
+
+/** The nest of a sea eagle: big sticks, many years of them, with grass and two eggs inside. */
+export function nest(): BufferGeometry {
+  const rng = createRng('nest');
+  const [stick, pale] = [{ colour: '#5b4a38', roughness: 1, metalness: 0, wear: 0.3 }, { colour: '#857560', roughness: 1, metalness: 0, wear: 0.3 }] as const;
+  const solid = new Solid();
+  for (let i = 0; i < 90; i += 1) {
+    const layer = Math.floor(i / 30);
+    const [angle, far, long] = [rng.next() * Math.PI * 2, 0.95 + layer * 0.14 + rng.next() * 0.2, 0.5 + rng.next() * 0.5];
+    const along = angle + Math.PI / 2 + (rng.next() - 0.5) * 0.8;
+    const [x, y, z] = [Math.cos(angle) * far, 0.1 + layer * 0.17 + rng.next() * 0.14, Math.sin(angle) * far];
+    solid.add(rod([x - Math.cos(along) * long, y - 0.06 + rng.next() * 0.1, z - Math.sin(along) * long], [x + Math.cos(along) * long, y + rng.next() * 0.16, z + Math.sin(along) * long], 0.025 + rng.next() * 0.025, 4), i % 3 ? stick : pale);
+  }
+  solid.add(turned([[0.05, 1.05], [0.34, 1.1], [0.42, 0.95], [0.26, 0.5], [0.22, 0]], 18), { colour: '#8d8150', roughness: 1, metalness: 0, wear: 0.3 });
+  for (const [x, z] of [[0.14, 0.06], [-0.12, -0.05]] as const) solid.add(turned([[-0.12, 0], [-0.09, 0.07], [0, 0.1], [0.08, 0.075], [0.14, 0]], 12).rotateZ(1.3).translate(x, 0.36, z), finish.painted('#efe9da', 0));
+  return solid.build();
+}
+
+/** A sea eagle, 2.4 m from tip to tip: broad, dark wings with fingers, a yellow beak and a white tail. x is forwards. */
+export function eagle(): BufferGeometry {
+  const solid = new Solid();
+  const [brown, dark, head, tail, beak] = ['#5a4632', '#33271c', '#a58f6c', '#eeeade', '#e0a92e'].map((colour) => finish.painted(colour!, 0));
+  solid.add(turned([[-0.42, 0.02], [-0.3, 0.09], [0, 0.15], [0.2, 0.13], [0.3, 0.09], [0.3, 0]], 14).rotateZ(-Math.PI / 2), brown!);
+  solid.add(turned([[0.26, 0.1], [0.36, 0.085], [0.45, 0.075], [0.5, 0.03], [0.5, 0]], 12).rotateZ(-Math.PI / 2).translate(0, 0.03, 0), head!);
+  solid.add(cable([[0.48, 0.03, 0], [0.56, 0.035, 0], [0.59, -0.02, 0]], 0.028, 5, 6), beak!);
+  for (const side of [1, -1]) {
+    const wing = (from: number, to: number) => skin((u, v, out) => {
+      const far = from + (to - from) * u;
+      const chord = 0.46 - 0.08 * far;
+      out.set(0.2 + 0.05 * Math.sin(far * 3) - v * chord, 0.08 + 0.03 * Math.sin(v * Math.PI) + 0.08 * far, side * (0.08 + far));
+    }, 10, 3);
+    solid.add(wing(0, 0.55), brown!).add(wing(0.55, 0.92), dark!);
+    // The outer feathers stand apart like fingers.
+    for (let i = 0; i < 5; i += 1) {
+      const from = 0.2 - i * 0.085;
+      solid.add(skin((u, v, out) => out.set(from - v * 0.06 + (1 - i) * 0.05 * u, 0.16 + 0.07 * u, side * (0.98 + u * (0.3 - i * 0.025))), 3, 1), dark!);
+    }
+  }
+  solid.add(skin((u, v, out) => out.set(-0.36 - u * 0.24, 0.01, (v - 0.5) * (0.16 + u * 0.24)), 3, 4), tail!);
+  return solid.build();
 }
 
 const [LIGHT_ROCK, SEAL_ROCK, FAR_ROCK] = SKERRIES as readonly [(typeof SKERRIES)[number], (typeof SKERRIES)[number], (typeof SKERRIES)[number]];
@@ -173,23 +243,20 @@ export const sealRock = (): BufferGeometry => skerry(SEAL_ROCK.radius, 1.5, 'sea
 const COLOURS = ['#7c3426', '#28566b', '#8b8f88', '#8a6a24', '#3d5a4e'];
 /** What the harbour does not need when it is seen from the slip: stacks of containers and more sheds further in on the quay. */
 export function yard(): BufferGeometry {
-  const rng = createRng('stacks');
   const boxes = COLOURS.map((colour) => simplify(container(colour), 0.2));
-  const stacks: BufferGeometry[] = [];
-  for (const x of [46, 53, 60, 72, 79]) {
-    for (const z of [-8, -5, 8, 11, 14, 30, 33]) {
-      const high = rng.int(0, 3);
-      for (let layer = 0; layer < high; layer += 1) stacks.push(placed(rng.pick(boxes).clone(), [x + rng.next() * 0.12, QUAY + layer * CONTAINER[1], z], rng.next() * 0.8));
-    }
-  }
+  const stacks = STACKS.flatMap(({ x, z, layers }) => layers.map(({ colour, aside, turn }, layer) => placed(boxes[colour]!.clone(), [x + aside, QUAY + layer * CONTAINER[1], z], turn)));
   boxes.forEach((one) => one.dispose());
   const store = simplify(shed(), 0.11);
   return mergeGeometries([...stacks, placed(store.clone(), [30, QUAY, 38], 90), placed(store, [14, QUAY, 62], 180)]);
 }
+
+/** Where the nest is on top of the rock, from its middle. */
+export const NEST = { x: -2.6, z: -2.2 } as const;
 
 /** The skerries, each by itself, so that only those in the picture are drawn. */
 export const ROCKS: readonly (() => BufferGeometry)[] = [
   () => mergeGeometries([placed(skerry(LIGHT_ROCK.radius, 3, 'light'), [LIGHT_ROCK.x, 0, LIGHT_ROCK.z]), placed(lighthouse(), [...LIGHTHOUSE])]),
   () => placed(sealRock(), [SEAL_ROCK.x, 0, SEAL_ROCK.z]),
   () => placed(skerry(FAR_ROCK.radius, 2.2, 'far'), [FAR_ROCK.x, 0, FAR_ROCK.z]),
+  () => mergeGeometries([placed(seaStack(), [STACK.x, 0, STACK.z]), placed(nest(), [STACK.x + NEST.x, STACK.top - 0.12, STACK.z + NEST.z])]),
 ];
