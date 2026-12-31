@@ -50,8 +50,8 @@ Everything follows rule 7: realistic materials and proportions. People are small
 
 ### Stage 2: the harbour island
 
-- [ ] **6. Buildings and greenery** on the empty parts of the quay, and the wooded knoll. Keep the spots in `OFFICES` (`src/base/places.tsx`), the slip, the berths and the press areas free.
-- [ ] **7. Life on the quay:** forklift, workers, gulls, marina and moored boats, string lights. Browser tests, pull request 2.
+- [x] **6. Buildings and greenery** on the empty parts of the quay, and the wooded knoll. Keep the spots in `OFFICES` (`src/base/places.tsx`), the slip, the berths and the press areas free.
+- [x] **7. Life on the quay:** forklift, workers, gulls, marina and moored boats, string lights. Browser tests, pull request 2.
 
 ### Stage 3: the fjord
 
@@ -67,7 +67,11 @@ Everything follows rule 7: realistic materials and proportions. People are small
 
 ## Next
 
-Stage 1 is done, in pull request 1. Wait for what the user says about the look on a phone, then step 6: buildings and greenery on the quay.
+Stage 1 is merged (#118). Stage 2 is built, in `src/three/island`: `places.ts` (numbers), `quarter.ts` (the square, the marina, the hill: trips only), `yard.ts` (what the base sees), `Movers.tsx`. Next: step 8, then a browser test run and pull request 2 for stages 2 and 3 together. The user said to go on without stopping between the stages.
+
+- Small things are in layer 1, which the mirror in the sea leaves out.
+- Measured at 1280 × 800: base 108 calls, 483,000 triangles; drone trip 149 calls, 544,000. Step 13 must bring the trips down.
+- A boat moored where the barge drifts can pin the tugboat: the 1,000 trips in `driving.test.ts` find it.
 
 - In a cloud container the browser tests need `executablePath: '/opt/pw-browsers/chromium'`, from a config outside the repository.
 - `offline.spec.ts`, "a new version waits for the next page", fails now and then on `main` too (5 of 20). When it fails, the 3D tests are skipped: run them with `--project=3d --no-deps`.

@@ -4,7 +4,7 @@ import type { RefObject } from 'react';
 import { MathUtils } from 'three';
 import type { Group } from 'three';
 import { useLanguage, useWords } from '../language/useLanguage';
-import { ChaseCamera, Crane, CRANE_AT, Harbour, Model, moored, Stage, StillShadows, Wake } from '../three';
+import { ChaseCamera, Crane, CRANE_AT, Harbour, Model, moored, Quarter, Stage, StillShadows, Wake } from '../three';
 import type { Point } from '../three';
 import { landAt } from '../three/harbour/land';
 import { builtAt } from '../three/shore/sites';
@@ -120,6 +120,7 @@ function Fjord({ trip, others, building, found, towed, berth, ...sailing }: Prop
         <Harbour />
         <Crane at={CRANE_AT} hook={[3, 15, -9]} />
         <Model make={yard} />
+        <Quarter />
         <Balloon trip={trip} />
       </group>
       {ROCKS.map((make, i) => <Model key={i} make={make} />)}

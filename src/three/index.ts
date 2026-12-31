@@ -16,3 +16,4 @@ export { look, paint } from './look';
 export { hasWebGL } from './support';
 export type { Point } from './shapes';
 export * from './harbour';
+export { Quarter } from './island/Island';

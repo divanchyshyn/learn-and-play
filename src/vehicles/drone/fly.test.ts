@@ -53,7 +53,7 @@ describe('the drone', () => {
     expect(lands(29, -3)).toBeCloseTo(10.4, 1);
     expect(lands(STACK.x, STACK.z)).toBeCloseTo(STACK.top, 1);
     expect(lands(SKERRIES[1]!.x, SKERRIES[1]!.z)).toBeGreaterThan(1);
-    expect(lands(60, 60)).toBeCloseTo(2, 1);
+    expect(lands(0, 80)).toBeCloseTo(2, 1);
     expect(lands(0, -140)).toBeCloseTo(1.2, 1);
   });
 

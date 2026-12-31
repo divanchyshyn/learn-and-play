@@ -1,4 +1,6 @@
 import { createRng } from '../maths';
+import { BIRCHES, CABINS, FIRS, FLAG, GREENHOUSE, knollAt, KNOLLS, MARINA, QUARTER, TOWER, TRAWLER } from '../three/island/places';
+import { topOfSite } from '../three/shore/sites';
 import { BERTHS, BUILD_AT, CRANE_AT, QUAY, QUAYS, SHED_AT, shore, slipHeight, slipTop } from '../three/harbour/places';
 
 /** Where a vehicle can go in the fjord, seen from above: x to the right, z towards the player, in metres. */
@@ -53,7 +55,7 @@ export const SKERRIES: readonly Round[] = [
 export const WRECK = { x: 98, z: -124, heading: 1.77 } as const;
 const wreckRounds: readonly Round[] = [-11, -4, 3, 10].map((ahead) => ({ x: WRECK.x + Math.sin(WRECK.heading) * ahead, z: WRECK.z + Math.cos(WRECK.heading) * ahead, radius: 4.6 }));
 /** Everything round that never moves. */
-const ROUNDS: readonly Round[] = [...SKERRIES, STACK, ...wreckRounds];
+const ROUNDS: readonly Round[] = [...SKERRIES, STACK, ...wreckRounds, ...KNOLLS];
 
 /** What there is to find on a trip. The names are saved in the progress, so they never change. */
 export const PLACES = ['lighthouse', 'seals', 'wreck', 'barge', 'nest', 'balloon', 'plane', 'chest', 'summit', 'clouds'] as const;
@@ -79,7 +81,12 @@ export const placeAt = (x: number, z: number, y = 0): Place | null =>
 /** The slip goes on under the sea, and is in the way for as long as the keel would touch it. */
 const DRAUGHT = 2.2;
 const slipReaches = slipTop - (slipHeight(slipTop) + DRAUGHT) / ((slipHeight(slipTop) - slipHeight(slipTop - 12)) / 12);
-const BLOCKS: readonly Block[] = [...QUAYS, { x: [-5, 5], z: [slipReaches, slipTop] }];
+/** The small boats south of the quay, and the fishing boat north of it. */
+const MOORED: readonly Block[] = [
+  { x: MARINA.x, z: MARINA.z, top: 3.4 },
+  { x: [TRAWLER.x - TRAWLER.long / 2, TRAWLER.x + TRAWLER.long / 2], z: [TRAWLER.z - TRAWLER.wide / 2, -20], top: TRAWLER.top },
+];
+const BLOCKS: readonly Block[] = [...QUAYS, ...MOORED, { x: [-5, 5], z: [slipReaches, slipTop] }];
 
 /** Containers on the quay behind the crane, drawn by `yard`. */
 export const STACKS: readonly { x: number; z: number; layers: readonly { colour: number; aside: number; turn: number }[] }[] = (() => {
@@ -100,6 +107,11 @@ const FLOWN_BLOCKS: readonly Block[] = [
   // The two sheds further in.
   { x: [24.5, 35.5], z: [22, 38], top: QUAY + RIDGE }, { x: [-2, 14], z: [56.5, 67.5], top: QUAY + RIDGE },
   ...STACKS.filter(({ layers }) => layers.length > 0).map(({ x, z, layers }) => boxes(x, z, layers.length)),
+  ...MOORED,
+  ...QUARTER.map((site) => ({ x: [site.x - site.wide / 2 - 0.6, site.x + site.wide / 2 + 0.6] as const, z: [site.z - site.deep / 2 - 0.6, site.z + site.deep / 2 + 0.6] as const, top: topOfSite(site) })),
+  { x: [TOWER.x - 2.7, TOWER.x + 2.7], z: [TOWER.z - 2.7, TOWER.z + 2.7], top: QUAY + TOWER.top },
+  { x: [GREENHOUSE.x - GREENHOUSE.wide / 2, GREENHOUSE.x + GREENHOUSE.wide / 2], z: [GREENHOUSE.z - GREENHOUSE.deep / 2, GREENHOUSE.z + GREENHOUSE.deep / 2], top: QUAY + GREENHOUSE.high },
+  boxes(25.5, 17.5, 1, 2.5, 2.2),
   boxes(27.1, 11, 2), boxes(27.4, 14.2, 1), boxes(35, 12, 1, 1.3, 3.1),
 ];
 const FLOWN_ROUNDS: readonly Round[] = [
@@ -113,6 +125,16 @@ const FLOWN_ROUNDS: readonly Round[] = [
   ...[[3, 15.5], [6, 21.5], [9.5, 29.5]].map(([out, top]) => ({ x: CRANE_X - out! * 0.98, z: CRANE_Z - out! * 0.21, radius: 1.6, top })),
   { x: 7, z: 1.5, radius: 0.6, top: 11.2 }, { x: 19, z: 12, radius: 0.6, top: 11.2 },
 ];
+/** Trees and small things on the island. All of them are inside `LAND`, so most of the fjord need not look at them. */
+const FLOWN_ISLAND: readonly Round[] = [
+  ...BIRCHES.map(([x, z, tall]) => ({ x, z, radius: tall * 0.3, top: QUAY + tall })),
+  ...FIRS.map(({ x, y, z, tall }) => ({ x, z, radius: tall * 0.2, top: y + tall })),
+  ...CABINS.map((cabin) => ({ x: cabin.x, z: cabin.z, radius: 5.5, top: topOfSite(cabin) })),
+  { x: FLAG.x, z: FLAG.z, radius: 0.5, top: knollAt(FLAG.x, FLAG.z) + FLAG.high },
+  { x: 42, z: 56, radius: 2, top: QUAY + 5.6 },
+  // The masts in the marina, two rows of them.
+  ...[97, 102, 107, 112].flatMap((z) => [35, 45].map((x) => ({ x, z, radius: 1, top: 11.5 }))),
+];
 /** It gets over an edge that is no higher than this. */
 const STEP_UP = 0.6;
 /** Without `y` it is asked for something that floats, and then everything is too high. */
@@ -122,7 +144,7 @@ const TALL = 5;
 
 /** All blocks stand in here, so that most of the fjord need not look at each of them. */
 const LAND: Block = {
-  x: [Math.min(...FLOWN_BLOCKS.concat(BLOCKS).map(({ x }) => x[0])), Math.max(...FLOWN_BLOCKS.concat(BLOCKS).map(({ x }) => x[1]))],
+  x: [Math.min(...FLOWN_BLOCKS.concat(BLOCKS).map(({ x }) => x[0])), Math.max(...FLOWN_BLOCKS.concat(BLOCKS).map(({ x }) => x[1]), ...KNOLLS.map(({ x, radius }) => x + radius))],
   z: [Math.min(...FLOWN_BLOCKS.concat(BLOCKS).map(({ z }) => z[0])), Math.max(...FLOWN_BLOCKS.concat(BLOCKS).map(({ z }) => z[1]))],
 };
 const isByQuay = (x: number, z: number, radius: number): boolean => x > LAND.x[0] - radius && x < LAND.x[1] + radius && z > LAND.z[0] - radius && z < LAND.z[1] + radius;
@@ -140,7 +162,7 @@ export function floorAt(x: number, z: number, y: number, radius: number, there: 
     if (one.top! <= high || isWall(one, y)) continue;
     if (Math.hypot(x - Math.max(one.x[0], Math.min(one.x[1], x)), z - Math.max(one.z[0], Math.min(one.z[1], z))) < radius) high = one.top!;
   }
-  for (const list of [FLOWN_ROUNDS, there]) {
+  for (const list of [FLOWN_ROUNDS, isByQuay(x, z, radius) ? FLOWN_ISLAND : [], there]) {
     for (const one of list) {
       if (one.top === undefined || one.top <= high || isWall(one, y) || (one.foot !== undefined && y < one.foot)) continue;
       if (Math.hypot(x - one.x, z - one.z) < radius + one.radius) high = one.top;
@@ -181,7 +203,7 @@ export function pushOff(x: number, z: number, radius: number, there: readonly Ro
         [toX, toZ] = ways.reduce((best, way) => (Math.hypot(way[0] - toX, way[1] - toZ) < Math.hypot(best[0] - toX, best[1] - toZ) ? way : best));
       }
     }
-    for (const list of [rounds, there]) {
+    for (const list of [rounds, y !== undefined && isByQuay(toX, toZ, radius) ? FLOWN_ISLAND : [], there]) {
       for (const one of list) {
         if (!isWall(one, y)) continue;
         const [dx, dz] = [toX - one.x, toZ - one.z];

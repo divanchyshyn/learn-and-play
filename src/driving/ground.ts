@@ -1,3 +1,4 @@
+import { knollAt } from '../three/island/places';
 import { sealRock, skerry, topOf } from './models';
 import { SKERRIES } from './world';
 
@@ -27,5 +28,5 @@ export function rockAt(x: number, z: number): number {
     const [fx, fz] = [across - a, down - b];
     return (at(0, 0) * (1 - fx) + at(1, 0) * fx) * (1 - fz) + (at(0, 1) * (1 - fx) + at(1, 1) * fx) * fz;
   }
-  return 0;
+  return Math.max(0, knollAt(x, z));
 }
