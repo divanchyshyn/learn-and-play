@@ -1,10 +1,9 @@
 import type { BufferGeometry } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { fishingBoat } from '../harbour/fishingBoat';
+import { distantBoat } from '../harbour/fishingBoat';
 import type { Lamp } from '../harbour/Lamps';
 import { QUAY } from '../harbour/places';
 import { bar, box, rod } from '../shapes';
-import { simplify } from '../simplify';
 import { Panes } from '../shore/houses';
 import { birch } from '../shore/plants';
 import { finish, Solid } from '../solid';
@@ -93,7 +92,7 @@ export function yardLife(): Built {
 
   // A larger fishing boat at the north quay.
   const { x: bx, z: bz, scale } = TRAWLER;
-  pieces.push(simplify(fishingBoat(), 0.13).scale(scale, scale, scale).rotateY(Math.PI).translate(bx, 0, bz));
+  pieces.push(distantBoat(0.13).scale(scale, scale, scale).rotateY(Math.PI).translate(bx, 0, bz));
   lamps.push({ at: [bx - 1, 7.7, bz], colour: '#fff0d2' });
   return { solid: mergeGeometries(pieces), small: mergeGeometries([solid.build(), ...small]), panes: panes.build(), lamps, bulbs };
 }
