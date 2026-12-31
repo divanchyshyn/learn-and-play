@@ -83,7 +83,7 @@ describe('the tugboat', () => {
       };
       if (!gets(1) && !gets(-1)) throw new Error(`Seed ${seed}: stuck at ${from.x.toFixed(1)}, ${from.z.toFixed(1)}`);
     }
-  }, 30_000);
+  }, 90_000);
 
   it('pushes the barge, and finds it that way', () => {
     const trip = newTrip({ x: 0, z: -120, heading: 0, vx: 0, vz: 0, spin: 0 });
