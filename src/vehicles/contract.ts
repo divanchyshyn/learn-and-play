@@ -138,6 +138,8 @@ export interface Flies {
   floats?: boolean;
   /** It dives instead: so many metres above the bed of the fjord it stops. Its heights are below 0. */
   keel?: number;
+  /** And so many metres above its own height it needs, to go under something. */
+  tall?: number;
   /** It cannot stop in the air: so many metres ahead it looks for what it has to get over, and how steeply it climbs. */
   looks?: { metres: number; slope: number };
   /** It flies over the mountains, and always this many metres above everything until it lands. */

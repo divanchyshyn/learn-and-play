@@ -1,6 +1,6 @@
 import { QUAYS } from '../three/harbour/places';
 import { KNOLLS } from '../three/island/places';
-import { edge, SKERRIES, STACK, WRECK } from './world';
+import { edge, SKERRIES, STACK, SUNK, WRECK } from './world';
 
 /** The bed of the fjord: how far down it is, everywhere. Only the submarine gets to see it. */
 
@@ -15,6 +15,9 @@ const BY_QUAY = 7;
 const BY_SHORE = 9;
 /** What rises from the bed, with the depth at its edge. */
 const MOUNDS = [...SKERRIES, STACK, ...KNOLLS, { x: WRECK.x, z: WRECK.z, radius: 6 }];
+
+/** Even ground under what is large: so deep, all of it so far out, and none of it from there on. */
+const EVEN = [{ ...SUNK.fortress, deep: 22.5, all: 27, none: 42 }, { ...SUNK.ship, deep: 22.5, all: 19, none: 32 }];
 
 /** Ledges and gullies in the sides of what rises. */
 const crags = (x: number, z: number): number => 1.5 * Math.sin(x * 0.31 + 2 * Math.sin(z * 0.17)) * Math.sin(z * 0.27 + 1.4 * Math.sin(x * 0.13)) + 0.8 * Math.abs(Math.sin(x * 0.52 + z * 0.33)) - 0.5;
@@ -31,6 +34,10 @@ export function bedAt(x: number, z: number): number {
   for (const { x: atX, z: atZ, radius } of MOUNDS) {
     const away = Math.hypot(x - atX, z - atZ) - radius * 1.08;
     if (away < 34) deep = Math.min(deep, 0.5 + (DEEP + 2) * smooth(-3, 34, away) ** 1.15 + crags(x, z) * smooth(0, 7, away) * (1 - smooth(20, 34, away)));
+  }
+  for (const one of EVEN) {
+    const away = Math.hypot(x - one.x, z - one.z);
+    if (away < one.none) deep = one.deep + waves * 0.12 + (deep - one.deep - waves * 0.12) * smooth(one.all, one.none, away);
   }
   const inside = edge(Math.atan2(-z, x)) - Math.hypot(x, z);
   return -Math.max(0.6, BY_SHORE + (deep - BY_SHORE) * smooth(-10, 60, inside));

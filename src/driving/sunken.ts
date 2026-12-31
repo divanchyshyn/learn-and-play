@@ -1,4 +1,3 @@
-import { BufferAttribute } from 'three';
 import type { BufferGeometry } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createRng } from '../maths';
@@ -6,18 +5,12 @@ import { finish, QUAYS, Solid } from '../three';
 import type { Finish, Point } from '../three';
 import { bar, box, cable, propeller, rod, skin, turned } from '../three/shapes';
 import { bedAt } from './bed';
+import { swaying } from './growth';
 
 /** What stands and lies on the bed of the fjord. y = 0 is the bed. */
 
 const weed: Finish = { colour: '#4d5a2a', roughness: 0.7, metalness: 0, wear: 0.4 };
 const stone: Finish = { colour: '#6d675c', roughness: 0.95, metalness: 0, wear: 0.8 };
-
-/** Tells how much each corner sways, by its height. Kelp does, and nothing else. */
-function swaying(geometry: BufferGeometry, by: (y: number) => number = () => 0): BufferGeometry {
-  const at = geometry.getAttribute('position');
-  geometry.setAttribute('sway', new BufferAttribute(Float32Array.from({ length: at.count }, (_, i) => by(at.getY(i))), 1));
-  return geometry;
-}
 
 /** A group of tangle: stalks that stand up, each with a hand of long blades. */
 export function kelp(): BufferGeometry {

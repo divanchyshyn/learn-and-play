@@ -42,7 +42,12 @@ export const STACK = { x: -30, z: -196, radius: 8.5, top: 38 } as const;
 export const BALLOON = { x: -128, z: -96, y: 68, radius: 9, tall: 27 } as const;
 
 /** What lies on the bed of the fjord. */
-export const SUNK = { plane: { x: 48, z: -160, heading: 0.7 }, chest: { x: -72, z: -104, heading: 2.2 } } as const;
+export const SUNK = {
+  plane: { x: 48, z: -160, heading: 0.7 },
+  chest: { x: -72, z: -104, heading: 2.2 },
+  ship: { x: -57, z: -66, heading: 1.15 },
+  fortress: { x: -60, z: 15, heading: -0.45 },
+} as const;
 
 /** Skerries, with the lighthouse on the first. */
 export const SKERRIES: readonly Round[] = [
@@ -78,9 +83,9 @@ const offshore = (degrees: number): { x: number; z: number } => {
   return { x: Math.cos(angle) * edge(angle), z: -Math.sin(angle) * edge(angle) };
 };
 /** What there is to find on a trip. The names are saved in the progress, so they never change. */
-export const PLACES = ['lighthouse', 'seals', 'wreck', 'barge', 'nest', 'balloon', 'plane', 'chest', 'summit', 'clouds', 'town', 'village', 'ferry', 'farm', 'cabin', 'resort'] as const;
+export const PLACES = ['lighthouse', 'seals', 'wreck', 'barge', 'nest', 'balloon', 'plane', 'chest', 'summit', 'clouds', 'town', 'village', 'ferry', 'farm', 'cabin', 'resort', 'ship', 'fortress', 'whale'] as const;
 export type Place = (typeof PLACES)[number];
-/** Those that are found by coming this close, and at the right height. The barge has to be touched, and the ferry moves: `advance` knows where it is. */
+/** Those that are found by coming this close, and at the right height. The barge has to be touched, and the ferry and the whale move: `advance` knows where they are. */
 const NEAR: readonly (Round & { place: Place; from?: number })[] = [
   { place: 'lighthouse', ...SKERRIES[0]!, radius: 46 },
   { place: 'seals', ...SKERRIES[1]!, radius: 38 },
@@ -89,6 +94,8 @@ const NEAR: readonly (Round & { place: Place; from?: number })[] = [
   { place: 'balloon', x: BALLOON.x, z: BALLOON.z, radius: 48, from: BALLOON.y - 14, top: Infinity },
   { place: 'plane', ...SUNK.plane, radius: 26, from: -Infinity, top: -8 },
   { place: 'chest', ...SUNK.chest, radius: 22, from: -Infinity, top: -8 },
+  { place: 'ship', ...SUNK.ship, radius: 32, from: -Infinity, top: -8 },
+  { place: 'fortress', ...SUNK.fortress, radius: 34, from: -Infinity, top: -6 },
   { place: 'summit', ...SUMMIT, radius: 26, from: SUMMIT.top - 5, top: SUMMIT.top + 12 },
   { place: 'clouds', x: 0, z: 0, radius: Infinity, from: ABOVE, top: Infinity },
   { place: 'cabin', x: CABIN.x, z: CABIN.z, radius: 42 },

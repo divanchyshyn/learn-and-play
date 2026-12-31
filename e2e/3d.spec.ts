@@ -349,8 +349,8 @@ for (const { locale, says } of [
 }
 
 for (const { locale, says } of [
-  { locale: 'nb-NO', says: { go: 'Ut på tur', gauge: /^Strøm: 12 kWh/, lift: 'Dybde', found: /^Du fant en kiste full av gull\./, empty: /^Batteriet er tomt\. Ubåten stiger opp\./, home: 'Slep meg hjem' } },
-  { locale: 'en-GB', says: { go: 'Go for a trip', gauge: /^Power: 12 kWh/, lift: 'Depth', found: /^You found a chest full of gold\./, empty: /^The battery is empty\. The submarine comes up\./, home: 'Tow me home' } },
+  { locale: 'nb-NO', says: { go: 'Ut på tur', gauge: /^Strøm: 12 kWh/, lift: 'Dybde', found: /^Du fant en kiste full av gull\./, fortress: /^Du fant en gammel festning\./, empty: /^Batteriet er tomt\. Ubåten stiger opp\./, home: 'Slep meg hjem' } },
+  { locale: 'en-GB', says: { go: 'Go for a trip', gauge: /^Power: 12 kWh/, lift: 'Depth', found: /^You found a chest full of gold\./, fortress: /^You found an old fortress\./, empty: /^The battery is empty\. The submarine comes up\./, home: 'Tow me home' } },
 ]) {
   test.describe(locale, () => {
     test.use({ locale });
@@ -377,6 +377,12 @@ for (const { locale, says } of [
         level.y = -14;
       });
       await expect(page.getByText(says.found)).toBeVisible({ timeout: 20_000 });
+      await page.evaluate(() => {
+        const { hull, level } = (window as unknown as Out).trip.current;
+        Object.assign(hull, { x: -52, z: -2 });
+        level.y = -18;
+      });
+      await expect(page.getByText(says.fortress)).toBeVisible({ timeout: 20_000 });
       await page.evaluate(() => {
         const { current } = (window as unknown as Out).trip;
         current.burnt = 12_000;

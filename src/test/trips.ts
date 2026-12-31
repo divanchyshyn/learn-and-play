@@ -3,6 +3,7 @@ import type { Round } from '../driving/world';
 import { rockAt } from '../driving/ground';
 import type { Hull } from '../driving/floating';
 import { COURSES, roundsOfVessel } from '../driving/traffic';
+import { between, wallsAt } from '../driving/ruins';
 import { newTrip } from '../driving/trip';
 import type { Trip } from '../driving/trip';
 import type { Rng } from '../maths';
@@ -28,7 +29,12 @@ export const outAt = (berth: number, x: number, z: number, y: number, heading = 
 export function depthIn({ hull, level: { y } }: Trip, { shape, flies }: Drive, there: readonly Round[]): number {
   const { radius } = shape.fenders[0]!;
   const high = flies?.keel !== undefined || (flies?.floats && y < 1) ? undefined : y;
-  const push = pushOff(hull.x, hull.z, radius, there, high);
+  const room = flies?.keel === undefined ? null : { keel: flies.keel, tall: flies.tall! };
+  const push = pushOff(hull.x, hull.z, radius, room ? [...there, ...wallsAt(hull.x, hull.z, y, room)] : there, high);
+  if (room) {
+    const { floor, roof } = between(hull, shape, y, room);
+    return Math.max(push ? Math.hypot(push.x, push.z) : 0, floor - y, y - roof);
+  }
   const ground = high === undefined ? y : Math.max(rockAt(hull.x, hull.z), floorAt(hull.x, hull.z, y, radius, there));
   return Math.max(push ? Math.hypot(push.x, push.z) : 0, ground - y);
 }

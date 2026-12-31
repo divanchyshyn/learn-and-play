@@ -42,5 +42,5 @@ export function lies(hull: Hull, time: number, calm: boolean, { y, vy }: Level):
 export const drive: Drive = {
   shape, step: sail, pose: lies, topSpeed: TOP_SPEED, view: { back: 16.5, up: 5.2, ahead: 6 }, wake: { stern: -4.6, wide: 1.1 },
   // Without power it lets the air into its tanks, and comes up.
-  flies: { rise, alone: () => ({ turn: 0, throttle: 0, lift: 1 }), least: -30, most: 0, climbs: 0.3, keel: 3.1 },
+  flies: { rise, alone: () => ({ turn: 0, throttle: 0, lift: 1 }), least: -30, most: 0, climbs: 0.3, keel: 3.1, tall: 3.9 },
 };

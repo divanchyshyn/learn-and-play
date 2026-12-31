@@ -338,6 +338,7 @@ with the shadows and the mirror in the sea, one picture has at most this after t
 | --- | --- | --- |
 | A trip with the tugboat | 289,000 triangles | 445,000 triangles |
 | The base with all the vehicles | 415,000 triangles | not counted |
+| Under water, at the gate of the fortress | 310,000 triangles | not counted |
 
 The picture itself is about half of it. The mirror costs nearly as much again, so small things are put in layer 1, which it leaves
 out, and the shadows are never drawn in the same picture as the mirror (`turns.ts`). A slower phone gets fewer mirrors and a
@@ -430,6 +431,8 @@ picture. A heading of 0 is towards the player (+z), and a quarter turn is to +x.
 | `ground.ts` | How high the skerries are, for what lands on them |
 | `bed.ts` | How deep the fjord is, everywhere |
 | `UnderScene.tsx`, `sunken.ts` | The fjord under water, only drawn while the camera is down there: light, bed, plants, fish, and what lies on the bed. The bed is made around the camera as it moves |
+| `ruins.ts`, `fortress.ts`, `ship.ts`, `growth.ts` | The sunken fortress and the ship: what is in the way down there and how high it is, what they look like, and the coral and guns on them |
+| `whale.ts` | Where the whale is, by time |
 | `HighScene.tsx` | High up: the pad on the mountain, and the clouds, which come into sight on the way up |
 | `floating.ts` | Gliding, bumping into what stands still, and two hulls that push each other |
 | `trip.ts` | One trip: the boat, the barge, the traffic, time, and fuel that is used |
@@ -443,6 +446,9 @@ picture. A heading of 0 is towards the player (+z), and a quarter turn is to +x.
 - `driving.test.ts` steers at random for 1,000 seeds: never inside a quay, a skerry or
   the shore, and never stuck. `fly.test.ts` of a vehicle does the same in the air, and empties the
   battery to see that it always gets home. Run both when something in `world.ts` moves.
+- What stands on the bed is in the way at its own depth only: the submarine goes over what is lower (`keel`) and under what
+  has a `foot` (`tall`). Change the numbers in `ruins.ts`, which the models are drawn from too. `ruins.test.ts` checks that the
+  two agree, and that it always gets out and up. What is between the camera and the submarine is left out of the picture (`RUIN` in `UnderScene.tsx`).
 - What stands in the way of something that flies has a `top` in `world.ts`. A new building
   or rock needs one, or it cannot be flown over.
 - `rules.test.ts` compares the price of fuel with what the games pay a minute.

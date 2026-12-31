@@ -15,5 +15,20 @@ function bells(delay: number): void {
   });
 }
 
+/** A ship's bell under water: two and two strokes. */
+function shipsBell(delay: number): void {
+  [0, 0.35, 1.3, 1.65].forEach((at) => {
+    for (const [times, part] of [[1, 1], [2.02, 0.6], [2.98, 0.35], [4.1, 0.15]] as const) tone({ frequency: 520 * times, delay: delay + at, duration: 1.9 / Math.sqrt(times), volume: 0.05 * part });
+  });
+}
+
+/** The song of a humpback whale: long notes that slide up and down. */
+function whaleSong(delay: number): void {
+  for (const [at, from, to, duration] of [[0, 180, 320, 1.5], [1.7, 340, 150, 1.9], [3.9, 220, 430, 1.1], [5.2, 420, 190, 2.2]] as const) {
+    tone({ frequency: from, to, delay: delay + at, duration, volume: 0.09 });
+    tone({ frequency: from * 2.01, to: to * 2.01, delay: delay + at + 0.05, duration, volume: 0.03 });
+  }
+}
+
 /** What answers when a place is found for the first time. */
-export const ANSWERS: Partial<Record<Place, () => void>> = { town: () => bells(1), ferry: () => horn(1) };
+export const ANSWERS: Partial<Record<Place, () => void>> = { town: () => bells(1), ferry: () => horn(1), ship: () => shipsBell(1), whale: () => whaleSong(0.8) };

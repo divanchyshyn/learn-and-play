@@ -47,7 +47,7 @@ vehicle.
 | Tugboat | Diesel | Pushes the loose barge | Drifts, and is towed home |
 | Drone | Battery | Hovers, and lands on roofs and rocks. Finds an eagle's nest on a sea stack | The autopilot flies it home |
 | Seaplane | Petrol | A boat until it is fast, and then it takes off. Never stalls, and turns back by itself at the mountains. Finds a hot-air balloon | Glides down to the sea, and is towed home |
-| Submarine | Battery | Dives to the bed of the fjord: kelp, shoals, seals under water, and the undersides of the quays. Finds a sunken plane and a chest, by the bubbles that rise from them | Comes up by itself, and is towed home |
+| Submarine | Battery | Dives to the bed of the fjord: kelp, shoals, seals under water, and the undersides of the quays. Finds an old sailing ship that broke in two, a sunken fortress with a gate to sail through, a plane and a chest, by the bubbles that rise from them, and meets a humpback whale that sings | Comes up by itself, and is towed home |
 | Rocket | Rocket fuel | Burns upwards, coasts, and always brakes and lands by itself on the nearest pad, to 300 m. Finds a landing pad on a mountain top, and the clouds seen from above | Lands on its reserve |
 
 **Fuel is what limits it.** The first tank is free and lasts two minutes at full speed.
