@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { shore } from '../three/harbour/places';
 import { COURSES, courseAt, FERRY_QUAYS, newTraffic, roundsOfVessel, sail } from './traffic';
 import type { Vessel } from './traffic';
-import { edge, pushOff } from './world';
+import { advance, newTrip } from './trip';
+import { edge, placeAt, PLACES, pushOff } from './world';
+import type { Place } from './world';
+import { drive as tugboat } from '../vehicles/tugboat/sail';
 
 const [ferry] = COURSES;
 
@@ -64,4 +67,39 @@ describe('the traffic in the fjord', () => {
       }
     }
   });
+});
+
+/** Heights where each vehicle can look for something. */
+const HEIGHTS: Readonly<Record<string, readonly number[]>> = { tugboat: [0], drone: [3, 20, 44], seaplane: [0, 20, 44, 70], submarine: [0, -6, -12, -18], rocket: [30, 60, 100, 120, 200, 230] };
+it('has places that the vehicles can come to, and each vehicle all of its own', async () => {
+  const all = new Set<Place>();
+  for (const [slug, heights] of Object.entries(HEIGHTS)) {
+    const { default: { drives } } = (await import(`../vehicles/${slug}/vehicle.ts`)) as { default: { drives: { places: readonly Place[] } } };
+    const flies = heights.some((y) => y > 0);
+    const seen = new Set<Place>(['barge']);
+    for (let x = -260; x <= 320; x += 10) {
+      for (let z = -460; z <= 260; z += 10) {
+        for (const y of heights) {
+          // Boats and what dives keep to where a boat can be. The rocket flies inland.
+          if (slug !== 'rocket' && pushOff(x, z, 5, [], flies && y > 0 ? y : undefined)) continue;
+          const place = placeAt(x, z, y);
+          if (place) seen.add(place);
+        }
+      }
+    }
+    seen.add('ferry');
+    for (const place of drives.places) expect([...seen], `${slug} ${place}`).toContain(place);
+    drives.places.forEach((place) => all.add(place));
+  }
+  expect([...all].sort()).toEqual([...PLACES].sort());
+});
+
+it('finds the ferry by meeting it, where it is', () => {
+  const { x, z } = courseAt(ferry!, newTraffic()[0]!.at);
+  const meets = (dx: number, y = 0) => {
+    const trip = newTrip({ x: x + dx, z: z + 26, heading: 0, vx: 0, vz: 0, spin: 0 }, y);
+    return advance(trip, tugboat, { throttle: 0, turn: 0 }, [], 0.1).place;
+  };
+  expect(meets(0)).toBe('ferry');
+  expect(meets(-60)).not.toBe('ferry');
 });

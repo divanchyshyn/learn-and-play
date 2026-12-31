@@ -52,16 +52,22 @@ interface Props extends InHarbour {
   onBump: (speed: number) => void;
   /** The engine works this hard from now on, from 0 to 1. Null when it is off. */
   onPower: (power: number | null) => void;
+  /** The ferry has to wait for it. */
+  onWarned: () => void;
   onReady?: (ready: boolean) => void;
 }
 
 /** Used fuel is written down when it is this much, about once a second. */
 const SAVED_ML = 100;
 
-function Sailing({ vehicle, model, drive, trip, helm, there, parts, colour, onBurn, onPlace, onBump, onPower }: Pick<Props, 'vehicle' | 'trip' | 'helm' | 'there' | 'parts' | 'colour' | 'onBurn' | 'onPlace' | 'onBump' | 'onPower'> & { model: VehicleModel; drive: Drive }) {
+/** Seconds between two warnings from the ferry. */
+const HORN_REST = 12;
+
+function Sailing({ vehicle, model, drive, trip, helm, there, parts, colour, onBurn, onPlace, onBump, onWarned, onPower }: Pick<Props, 'vehicle' | 'trip' | 'helm' | 'there' | 'parts' | 'colour' | 'onBurn' | 'onPlace' | 'onBump' | 'onWarned' | 'onPower'> & { model: VehicleModel; drive: Drive }) {
   const calm = useReducedMotion();
   const place = useRef<Group>(null);
   const heard = useRef<number | null>(null);
+  const warned = useRef(-Infinity);
   useFrame((_, delta) => {
     const now = trip.current;
     now.calm = calm;
@@ -69,6 +75,11 @@ function Sailing({ vehicle, model, drive, trip, helm, there, parts, colour, onBu
     const { bump, place: here } = advance(now, drive, helm.current, there, Math.min(delta, 0.1), fuel);
     if (bump > 0.5) onBump(bump);
     if (here) onPlace(here);
+    // It sounds its horn once, and not again before it has gone on for a while.
+    if (now.traffic[0]!.held) {
+      if (now.time - warned.current > HORN_REST) onWarned();
+      warned.current = now.time;
+    }
     const power = now.power === null ? null : Math.round(now.power * 10) / 10;
     if (power !== heard.current) {
       heard.current = power;

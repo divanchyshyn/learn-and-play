@@ -61,13 +61,13 @@ Everything follows rule 7: realistic materials and proportions. People are small
 
 ### Stage 4: things to find, and reactions
 
-- [ ] **11. Six new finds:** town, fishing village, ferry, fish farm, cabin islet, ski resort. Names and lines in both languages, and a chart mark for each. The ski resort is for the rocket. The others go to the vehicles that can reach them.
-- [ ] **12. Reactions:** the ferry sounds its horn, church bells ring, the cabin lights up and stays lit once found (as the lighthouse does), sheep look up.
+- [x] **11. Six new finds:** town, fishing village, ferry, fish farm, cabin islet, ski resort. Names and lines in both languages, and a chart mark for each. The ski resort is for the rocket. The others go to the vehicles that can reach them.
+- [x] **12. Reactions:** the ferry sounds its horn, church bells ring, the cabin lights up and stays lit once found (as the lighthouse does), sheep look up.
 - [ ] **13. Finish:** measure, tune for slower phones, update `docs/PRODUCT.md` and the limits in `docs/ARCHITECTURE.md`, delete `docs/WORLD_PLAN.md`. Pull request 4.
 
 ## Next
 
-Stage 1 is merged (#118). Stage 2 is built, in `src/three/island`: `places.ts` (numbers), `quarter.ts` (the square, the marina, the hill: trips only), `yard.ts` (what the base sees), `Movers.tsx`. Stage 3 is built too: `src/driving/traffic.ts` (courses and rules of the boats), `afloat.ts` (models), `AfloatScene.tsx`. Next: steps 11 and 12, then 13: bring the triangles down, a browser test run, and pull request 2 for all of it. The user said to go on without stopping between the stages.
+Stage 1 is merged (#118). Stage 2 is built, in `src/three/island`: `places.ts` (numbers), `quarter.ts` (the square, the marina, the hill: trips only), `yard.ts` (what the base sees), `Movers.tsx`. Stage 3 is built too: `src/driving/traffic.ts` (courses and rules of the boats), `afloat.ts` (models), `AfloatScene.tsx`. Steps 11 and 12 are built, all but the sheep. Next: step 13: docs, a browser test run, and pull request 2 for all of it. The user said to go on without stopping between the stages.
 
 - Small things are in layer 1, which the mirror in the sea leaves out.
 - Measured at 1280 × 800: base 108 calls, 483,000 triangles; drone trip 149 calls, 544,000. Step 13 must bring the trips down.

@@ -136,7 +136,7 @@ function dwelling(to: Builder, site: Site): void {
   to.add(gabled(half, long, high, ridge).rotateY(way), finish.painted(colour, kind === 'house' ? 0.2 : 0.4));
   to.add(roof(half, long, high, ridge).rotateY(way), finish.painted(site.roof, 0.35));
   const floors = Math.max(1, Math.floor(high / 2.6));
-  const lit = kind === 'wharf' ? 0.62 : kind === 'barn' ? 0.25 : 0.5;
+  const lit = site.home ? 2 : kind === 'wharf' ? 0.62 : kind === 'barn' ? 0.25 : 0.5;
   for (let floor = 0; floor < floors; floor += 1) {
     const at = 1.75 + floor * 2.7;
     const front = spread(Math.max(2, Math.round(wide / 2.7)), wide * 0.94);

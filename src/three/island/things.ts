@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Lamp } from '../harbour/Lamps';
 import { bar, box, cable, rod, skin, turned } from '../shapes';
 import type { Point } from '../shapes';
+import { simplify } from '../simplify';
 import { finish, Solid } from '../solid';
 import type { Finish } from '../solid';
 
@@ -85,13 +86,20 @@ export function buoys(): BufferGeometry {
 }
 
 /** A car seen from the front along +z. */
-export function car(colour: string): BufferGeometry {
+function car(colour: string): BufferGeometry {
   const paint = { ...finish.painted(colour, 0.15), roughness: 0.3 };
   const solid = new Solid()
     .add(box(1.8, 0.62, 4.2, 0.12).translate(0, 0.66, 0), paint).add(box(1.56, 0.56, 2.2, 0.16).translate(0, 1.2, -0.25), finish.glass).add(box(1.5, 0.08, 1.7, 0.03).translate(0, 1.48, -0.28), paint);
   for (const x of [-0.82, 0.82]) for (const z of [-1.3, 1.3]) solid.add(rod([x - 0.1, 0.34, z], [x + 0.1, 0.34, z], 0.34, 12), finish.rubber).add(rod([x - 0.11, 0.34, z], [x + 0.11, 0.34, z], 0.18, 8), finish.steel);
   for (const x of [-0.6, 0.6]) solid.add(bar(0.34, 0.14, 0.05).translate(x, 0.75, 2.1), finish.painted('#fff3d0', 0)).add(bar(0.34, 0.12, 0.05).translate(x, 0.78, -2.1), finish.painted('#a31c12', 0));
   return solid.build();
+}
+
+/** A car seen from further away, with corners closer than `grid` made one. */
+export function farCar(colour: string, grid: number): BufferGeometry {
+  const light = simplify(car(colour), grid);
+  // To be welded together with others that have an index.
+  return light.setIndex(Array.from({ length: light.getAttribute('position').count }, (_, i) => i));
 }
 
 /** A forklift that carries a crate. It drives along +z. */

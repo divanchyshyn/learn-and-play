@@ -187,7 +187,16 @@ export function advance(trip: Trip, drive: Drive, helm: Helm, there: readonly Ro
     const rests = effort === 0 && flies && (hasLanded(trip) || flies.keel !== undefined || (flies.floats && !fuelled));
     trip.power = (fuelled || flies) && !rests ? trip.level.thrust ?? effort : null;
   }
-  return { bump, place: touched ? 'barge' : placeAt(trip.hull.x, trip.hull.z, trip.level.y) };
+  const { hull: { x, z }, level: { y } } = trip;
+  // The ferry goes on. The rest is still there afterwards.
+  return { bump, place: touched ? 'barge' : isByFerry(trip) ? 'ferry' : placeAt(x, z, y) };
+}
+
+/** Metres from the ferry to someone who meets it, and how far below or above it that may be. */
+const MEETS = { far: 42, below: -22, above: 40 } as const;
+function isByFerry({ hull, level, traffic: [ferry] }: Trip): boolean {
+  const { x, z } = courseAt(COURSES[0]!, ferry!.at);
+  return level.y > MEETS.below && level.y < MEETS.above && Math.hypot(x - hull.x, z - hull.z) < MEETS.far;
 }
 
 /** Back at its berth, with a barge that is not in the way there. */

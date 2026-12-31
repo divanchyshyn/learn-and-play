@@ -10,7 +10,7 @@ import { birch, fir } from '../shore/plants';
 import { finish, Solid } from '../solid';
 import { BIRCHES, CABINS, FIRS, FLAG, GREENHOUSE, knollAt, KNOLL_AREA, MARINA, QUARTER, TOWER } from './places';
 import { tilingNoise } from '../textures';
-import { bench, car, festoon, flag, HAIR, standing, streetLamp, yacht } from './things';
+import { bench, farCar, festoon, flag, HAIR, standing, streetLamp, yacht } from './things';
 
 /** The harbour quarter behind the yard, the marina, and the hill at the end of the island. Seen on a trip. */
 
@@ -46,7 +46,7 @@ function square(small: BufferGeometry[], solid: Solid, lamps: Lamp[], bulbs: Lam
     lamps.push(lampAt(x, floor + 3.9, z));
   }
   for (const [a, b] of [[[20, 45], [42, 45]], [[42, 45], [64, 45]], [[20, 67.5], [42, 67.5]], [[42, 67.5], [64, 67.5]], [[42, 45], [42, 67.5]]] as const) festoon(solid, bulbs, [a[0], floor + 4, a[1]], [b[0], floor + 4, b[1]], 0.7, 1.7);
-  [['#8e2f22', 26], ['#c9c8c0', 29], ['#2b4a66', 38], ['#5d6b64', 52], ['#b9862c', 55]].forEach(([colour, x], i) => small.push(car(colour as string).rotateY(i % 2 ? 0.05 : Math.PI).translate(x as number, floor, 41)));
+  [['#8e2f22', 26], ['#c9c8c0', 29], ['#2b4a66', 38], ['#5d6b64', 52], ['#b9862c', 55]].forEach(([colour, x], i) => small.push(farCar(colour as string, 0.1).rotateY(i % 2 ? 0.05 : Math.PI).translate(x as number, floor, 41)));
 }
 
 function buildings(small: BufferGeometry[], solid: Solid, panes: Panes, bulbs: Lamp[]): void {
@@ -136,7 +136,7 @@ function hill(): BufferGeometry {
   const ground = new Solid().add(skin((u, v, out) => {
     const [x, z] = [x0 + (x1 - x0) * v, z0 + (z1 - z0) * u];
     out.set(x, knollAt(x, z), z);
-  }, 76, 44), { ...finish.painted('#ffffff', 0.3), roughness: 0.97 }).build().toNonIndexed();
+  }, 60, 34), { ...finish.painted('#ffffff', 0.3), roughness: 0.97 }).build().toNonIndexed();
   const [at, facing, colour] = ['position', 'normal', 'color'].map((name) => ground.getAttribute(name)) as [BufferAttribute, BufferAttribute, BufferAttribute];
   // Rock breaks along edges, so each face catches the light for itself. Where it is green it is soft.
   const crack = tilingNoise(64, 6, 4, 'knoll rock', true);

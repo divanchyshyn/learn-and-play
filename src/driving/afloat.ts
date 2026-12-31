@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { finish, placed, Solid } from '../three';
 import type { Finish, Point } from '../three';
 import type { Lamp } from '../three/harbour/Lamps';
-import { bench, car, flag, yacht } from '../three/island/things';
+import { bench, farCar, flag, yacht } from '../three/island/things';
 import { bar, box, cable, rod, skin, turned } from '../three/shapes';
 import { Panes, raise } from '../three/shore/houses';
 import { birch, fir } from '../three/shore/plants';
@@ -72,20 +72,20 @@ export function ferry(): { solid: BufferGeometry; panes: BufferGeometry; lamps: 
   const cars = [['#8e2f22', -9, 1.4], ['#c9c8c0', -3.6, 1.6], ['#2b4a66', 2, 1.4], ['#5d6b64', 8, 1.5], ['#b9862c', -6, -1.5], ['#3a3f42', 5, -1.5]] as const;
   const lamps: Lamp[] = [{ at: [0, DECK + 11.3, 0], colour: '#fff0d2' }, { at: [0, DECK + 9, 3], colour: '#58d68a' }, { at: [0, DECK + 9, -3], colour: '#e8452c' }];
   for (const x of [-9, -3, 3, 9]) for (const z of [-3.9, 3.9]) lamps.push({ at: [x, DECK + 3.4, z], colour: '#ffd9a0' });
-  return { solid: mergeGeometries([solid.build(), ...cars.map(([colour, x, z]) => car(colour).rotateY(Math.PI / 2).translate(x, DECK, z))]), panes: panes.build(), lamps };
+  return { solid: mergeGeometries([solid.build(), ...cars.map(([colour, x, z]) => farCar(colour, 0.16).rotateY(Math.PI / 2).translate(x, DECK, z))]), panes: panes.build(), lamps };
 }
 
 /** Rings with nets, seen above and below the sea, and the house on its barge. */
 export function fishFarm(): { solid: BufferGeometry; panes: BufferGeometry; lamps: readonly Lamp[] } {
   const [solid, panes, lamps] = [new Solid(), new Panes(), [] as Lamp[]];
   const [pipe, net] = [finish.painted('#14181a', 0.3), { ...finish.painted('#2b3a34', 0.2), roughness: 1 }];
-  const ring = (radius: number, y: number, thick: number, sides: number) => cable(Array.from({ length: 25 }, (_, i): Point => [Math.cos((i / 24) * Math.PI * 2) * radius, y, Math.sin((i / 24) * Math.PI * 2) * radius]), thick, 40, sides);
+  const ring = (radius: number, y: number, thick: number, sides: number) => cable(Array.from({ length: 25 }, (_, i): Point => [Math.cos((i / 24) * Math.PI * 2) * radius, y, Math.sin((i / 24) * Math.PI * 2) * radius]), thick, 30, sides);
   for (const { x, z, radius } of FARM.rings) {
     const put = (g: BufferGeometry) => g.translate(x, 0, z);
-    solid.add(put(ring(radius - 0.2, 0.12, 0.26, 6)), pipe).add(put(ring(radius - 0.95, 0.12, 0.26, 6)), pipe).add(put(ring(radius - 0.95, 1.15, 0.05, 4)), pipe);
-    for (let i = 0; i < 16; i += 1) {
-      const [cos, sin] = [Math.cos((i / 16) * Math.PI * 2), Math.sin((i / 16) * Math.PI * 2)];
-      solid.add(put(rod([cos * (radius - 0.95), 0.1, sin * (radius - 0.95)], [cos * (radius - 0.95), 1.15, sin * (radius - 0.95)], 0.06, 4)), pipe);
+    solid.add(put(ring(radius - 0.2, 0.12, 0.26, 5)), pipe).add(put(ring(radius - 0.95, 0.12, 0.26, 5)), pipe).add(put(ring(radius - 0.95, 1.15, 0.05, 3)), pipe);
+    for (let i = 0; i < 12; i += 1) {
+      const [cos, sin] = [Math.cos((i / 12) * Math.PI * 2), Math.sin((i / 12) * Math.PI * 2)];
+      solid.add(put(rod([cos * (radius - 0.95), 0.1, sin * (radius - 0.95)], [cos * (radius - 0.95), 1.15, sin * (radius - 0.95)], 0.06, 3)), pipe);
       // The net over the ring that keeps the gulls out hangs from its middle.
       solid.add(put(rod([cos * (radius - 0.95), 1.15, sin * (radius - 0.95)], [cos * 0.4, 1.9, sin * 0.4], 0.018, 3)), net);
     }
@@ -130,7 +130,7 @@ export function islet(): { solid: BufferGeometry; panes: BufferGeometry } {
   const [midX, midZ] = [x, 110];
   const high = (atX: number, atZ: number): number => topOf(rock, atX - midX, atZ - midZ, 1.4);
   const floor = Math.max(...[[0, 0], [3.5, 2.5], [-3.5, 2.5], [3.5, -2.5], [-3.5, -2.5]].map(([dx, dz]) => high(x + dx!, z + dz!))) + 0.15;
-  const cabin: Site = { kind: 'house', x, z, y: floor, foot: 0.8, turn, wide: 8.4, deep: 6.2, high: 2.9, gable: false, colour: '#84291d', roof: '#4b5a34', open: true, seed: 0.42 };
+  const cabin: Site = { kind: 'house', x, z, y: floor, foot: 0.8, turn, wide: 8.4, deep: 6.2, high: 2.9, gable: false, colour: '#84291d', roof: '#4b5a34', open: true, home: true, seed: 0.42 };
   raise(solid, panes, cabin);
   const wood = finish.timber;
   // The jetty out from the front of the cabin, with a boat.

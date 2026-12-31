@@ -43,7 +43,7 @@ function Standing({ make, dark = false }: { make: () => Made; /** Nobody has put
   );
 }
 
-const trawler = (): BufferGeometry => simplify(fishingBoat(), 0.1).scale(2, 2, 2);
+const trawler = (): BufferGeometry => simplify(fishingBoat(), 0.17).scale(2, 2, 2);
 /** Under sail: the yacht with its cloth up. */
 const sailing = (): Made => {
   const cloth = { ...finish.painted('#e6e0d0', 0.1), roughness: 1 };

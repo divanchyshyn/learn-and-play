@@ -1,6 +1,6 @@
 import { createRng } from '../maths';
 import { BIRCHES, CABINS, FIRS, FLAG, GREENHOUSE, knollAt, KNOLLS, MARINA, QUARTER, TOWER, TRAWLER } from '../three/island/places';
-import { topOfSite } from '../three/shore/sites';
+import { RESORT, topOfSite } from '../three/shore/sites';
 import { BERTHS, BUILD_AT, CRANE_AT, QUAY, QUAYS, SHED_AT, shore, slipHeight, slipTop } from '../three/harbour/places';
 
 /** Where a vehicle can go in the fjord, seen from above: x to the right, z towards the player, in metres. */
@@ -72,10 +72,15 @@ const wreckRounds: readonly Round[] = [-11, -4, 3, 10].map((ahead) => ({ x: WREC
 /** Everything round that never moves. */
 const ROUNDS: readonly Round[] = [...SKERRIES, STACK, ...wreckRounds, ...KNOLLS, ...AFLOAT];
 
+/** On the edge of the fjord in this direction, in degrees. */
+const offshore = (degrees: number): { x: number; z: number } => {
+  const angle = (degrees * Math.PI) / 180;
+  return { x: Math.cos(angle) * edge(angle), z: -Math.sin(angle) * edge(angle) };
+};
 /** What there is to find on a trip. The names are saved in the progress, so they never change. */
-export const PLACES = ['lighthouse', 'seals', 'wreck', 'barge', 'nest', 'balloon', 'plane', 'chest', 'summit', 'clouds'] as const;
+export const PLACES = ['lighthouse', 'seals', 'wreck', 'barge', 'nest', 'balloon', 'plane', 'chest', 'summit', 'clouds', 'town', 'village', 'ferry', 'farm', 'cabin', 'resort'] as const;
 export type Place = (typeof PLACES)[number];
-/** Those that are found by coming this close, and at the right height. The barge has to be touched. */
+/** Those that are found by coming this close, and at the right height. The barge has to be touched, and the ferry moves: `advance` knows where it is. */
 const NEAR: readonly (Round & { place: Place; from?: number })[] = [
   { place: 'lighthouse', ...SKERRIES[0]!, radius: 46 },
   { place: 'seals', ...SKERRIES[1]!, radius: 38 },
@@ -86,6 +91,13 @@ const NEAR: readonly (Round & { place: Place; from?: number })[] = [
   { place: 'chest', ...SUNK.chest, radius: 22, from: -Infinity, top: -8 },
   { place: 'summit', ...SUMMIT, radius: 26, from: SUMMIT.top - 5, top: SUMMIT.top + 12 },
   { place: 'clouds', x: 0, z: 0, radius: Infinity, from: ABOVE, top: Infinity },
+  { place: 'cabin', x: CABIN.x, z: CABIN.z, radius: 42 },
+  // Its nets go far down.
+  { place: 'farm', x: 166, z: 29, radius: 46, from: -Infinity },
+  // Seen from the water, where the boats turn.
+  { place: 'town', ...offshore(46), radius: 52 },
+  { place: 'village', ...offshore(92), radius: 42 },
+  { place: 'resort', ...RESORT, radius: 120, from: 40, top: CLOUDS_AT },
 ];
 /** From higher up than this, what is on the sea is too far away to be seen well. */
 const SIGHT = 45;
