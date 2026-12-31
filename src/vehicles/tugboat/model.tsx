@@ -6,6 +6,7 @@ import { beam, box, rod } from '../../three/shapes';
 import { finish, Solid } from '../../three/solid';
 import { paint as hull } from '../../three/look';
 import { Model } from '../../three/Model';
+import { ownShadow } from '../../three/ownShadow';
 import type { Point } from '../../three/shapes';
 import type { VehicleModel } from '../contract';
 import { BEAM, hullPaint, hullShell, shell, WATERLINE } from './hull';
@@ -30,7 +31,7 @@ function Body({ colour = hull.hullBlue, far = false }: { colour?: string; far?: 
   }, [steel, paint, gl, invalidate]);
   return (
     <>
-      <mesh geometry={steel} castShadow receiveShadow>
+      <mesh ref={ownShadow} geometry={steel} castShadow receiveShadow>
         <meshStandardMaterial map={paint.colour} bumpMap={paint.relief} bumpScale={2.2} roughness={0.36} side={DoubleSide} />
       </mesh>
       <Model make={fittedHull} />

@@ -267,6 +267,7 @@ cover the game with its own keyboard.
 | `Glow`, `Floodlight` | Lamps that shine, and one that lights things. At most two floodlights |
 | `Shade` | Soft darkness under something large |
 | `StillShadows` | Draws shadows only when `version` changes or while `moving`. Use it when most things stand still |
+| `ownShadow` | The `ref` of a mesh that moves and has a lit material of its own. Shadows are not drawn in every picture, and without it they flicker on what moves. `Model` has it already |
 
 A small scene is:
 
