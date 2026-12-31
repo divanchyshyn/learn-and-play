@@ -113,6 +113,84 @@ test('takes no press before the harbour is in the picture', async ({ page }) => 
   await expect(page.getByRole('heading', { level: 1, name: 'Basen' })).toBeAttached();
 });
 
+test('has one picture at a time when changing page, and holds no more after three rounds', async ({ page }) => {
+  test.slow();
+  // Counts the canvases that draw, and what is in their buffers and textures.
+  await page.addInitScript(() => {
+    const live = new Map<WebGL2RenderingContext, Set<object>>();
+    const seen = { most: 0, made: 0, things: () => [...live.values()].reduce((sum, own) => sum + own.size, 0) };
+    Object.assign(window, { seen });
+    const { prototype } = WebGL2RenderingContext;
+    for (const kind of ['Buffer', 'Texture', 'Renderbuffer'] as const) {
+      const [make, free] = [prototype[`create${kind}`], prototype[`delete${kind}`]] as [() => object, (thing: object | null) => void];
+      Object.assign(prototype, {
+        [`create${kind}`](this: WebGL2RenderingContext) {
+          const thing = make.call(this);
+          live.get(this)?.add(thing);
+          return thing;
+        },
+        [`delete${kind}`](this: WebGL2RenderingContext, thing: object | null) {
+          if (thing) live.get(this)?.delete(thing);
+          free.call(this, thing);
+        },
+      });
+    }
+    const context = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, ...args: unknown[]) => RenderingContext | null;
+    Object.assign(HTMLCanvasElement.prototype, {
+      getContext(this: HTMLCanvasElement, ...args: unknown[]) {
+        const gl = context.apply(this, args);
+        // The app also asks once, with a canvas that is never shown, whether there is WebGL.
+        if (gl instanceof WebGL2RenderingContext && this.isConnected && !live.has(gl)) {
+          live.set(gl, new Set());
+          seen.made += 1;
+          seen.most = Math.max(seen.most, live.size);
+          this.addEventListener('webglcontextlost', () => live.delete(gl));
+        }
+        return gl;
+      },
+    });
+  });
+  const problems = watch(page, demo);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(demo);
+  await page.getByRole('button', { name: /finished vehicle/ }).click();
+  const canvas = page.locator('canvas');
+  const seen = () => page.evaluate(() => {
+    const { most, made, things } = (window as unknown as { seen: { most: number; made: number; things: () => number } }).seen;
+    return { most, made, things: things() };
+  });
+  const held: number[] = [];
+  for (let round = 0; round < 3; round += 1) {
+    await expect(canvas).toHaveCSS('opacity', '1', { timeout: 60_000 });
+    held.push((await seen()).things);
+    await page.getByRole('link', { name: 'Verkstedet' }).click();
+    await expect(page.getByRole('link', { name: 'Til basen' }).first()).toBeVisible();
+    await expect(canvas).toHaveCSS('opacity', '1', { timeout: 60_000 });
+    await page.getByRole('link', { name: 'Til basen' }).first().click();
+  }
+  expect(held[0]).toBeGreaterThan(50);
+  expect(held[2]).toBeLessThanOrEqual(held[1]! + 2);
+  const { most, made } = await seen();
+  expect(made).toBeGreaterThanOrEqual(6);
+  expect(most).toBe(1);
+  expect(problems).toEqual([]);
+});
+
+test('draws the scene again from the start when the browser took the picture away', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(demo);
+  const canvas = page.locator('canvas');
+  await expect(canvas).toHaveCSS('opacity', '1', { timeout: 60_000 });
+  const old = (await canvas.elementHandle())!;
+  await old.evaluate((element) => {
+    const lose = (element as HTMLCanvasElement).getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
+    lose.loseContext();
+    setTimeout(() => lose.restoreContext(), 300);
+  });
+  await expect.poll(() => old.evaluate((element) => element.isConnected), { timeout: 20_000 }).toBe(false);
+  await expect(canvas).toHaveCSS('opacity', '1', { timeout: 60_000 });
+});
+
 interface Out {
   trip: { current: { level: { y: number; floor: number }; hull: { x: number; z: number; heading: number; vx: number; vz: number; spin: number }; burnt: number } };
 }

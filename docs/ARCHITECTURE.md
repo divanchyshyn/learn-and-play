@@ -229,7 +229,9 @@ cover the game with its own keyboard.
 
 - One unit is one metre, and y is up.
 - `Stage` is the only canvas: it has sky, sun, shadows and tone mapping, lowers
-  the sharpness when frames are slow, and frees everything when it is left. Do not
+  the sharpness when frames are slow, draws at most 60 pictures a second on a
+  screen of 120, and frees everything when it is left. If the browser takes the
+  picture away and gives it back, the scene is made again from the start. Do not
   make a `Canvas` of your own. The picture fades in when the whole scene has
   loaded, and `onReady` tells when that is.
 - `still` draws only when something changes. Use it when nothing moves by itself,
@@ -320,6 +322,13 @@ things that stand still together with `mergeGeometries` and `placed`, and keep
 apart only what moves. A game can add to the material of `Surface` with `extra`, as the
 light through the waves in `src/games/fishing/sea.ts`. For many equal things that move, use an instanced mesh.
 
+What is the same in nearly every scene and takes long to build, such as the mountains and the town, is made
+`once` (`src/three/once.ts`) and kept, so that changing page is quick. What a component makes for itself with `useMemo`
+it must also `dispose`.
+
+A scene that shows vehicles puts everything inside `WithVehicles`. Without it, React builds the whole scene again
+for every vehicle that is still loading, which was seven times on the first visit. The demo is one file and does not show this.
+
 A phone should manage 30 frames a second: stay below about 90 draw calls and
 350,000 triangles, and create nothing inside `useFrame`. Counted at the WebGL calls,
 with the shadows and the mirror in the sea, one picture has at most this after the first few:
@@ -332,6 +341,11 @@ with the shadows and the mirror in the sea, one picture has at most this after t
 The picture itself is about half of it. The mirror costs nearly as much again, so small things are put in layer 1, which it leaves
 out, and the shadows are never drawn in the same picture as the mirror (`turns.ts`). A slower phone gets fewer mirrors and a
 less sharp picture (`frameRate.ts`). None of this has been measured on a real phone yet.
+
+Changing page is the hardest moment for a device: the old scene is freed, and about 40 shaders and 45 to 85 MB of buffers,
+textures and shadows are made, besides the picture itself. Most of it is two things: the shadow map (32 MB) and the paint of
+the tugboat (24 MB near by, 6 MB `far` away). The demo has a button
+`×30` at the base that finishes every vehicle and changes page 30 times, to try on a device.
 The slowest phone it is made for is one with a Snapdragon 7s Gen 2.
 
 ## A new vehicle
