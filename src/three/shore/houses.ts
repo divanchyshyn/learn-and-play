@@ -113,6 +113,14 @@ class Builder {
 
 const spread = (count: number, wide: number): number[] => Array.from({ length: count }, (_, i) => ((i + 0.5) / count - 0.5) * wide);
 
+/** How far along the ridge the chimney is. */
+const chimneyAt = ({ seed, gable, deep, wide }: Site): number => (seed - 0.5) * (gable ? deep : wide) * 0.5;
+/** The top of the chimney of a house. */
+export function chimney(site: Site): Point {
+  const [along, turn] = [chimneyAt(site), site.turn + (site.gable ? 0 : Math.PI / 2)];
+  return [site.x + Math.sin(turn) * along, site.y + site.high + rises(site) + 1, site.z + Math.cos(turn) * along];
+}
+
 /** A house, a wharf house or a barn: walls, a roof, rows of windows, and a chimney. */
 function dwelling(to: Builder, site: Site): void {
   const { kind, wide, deep, high, gable, foot, y, colour } = site;
@@ -135,7 +143,8 @@ function dwelling(to: Builder, site: Site): void {
   }
   if (gable) to.window(0, 0, high + rises(site) * 0.3, deep / 2, 1, 1.2, lit);
   if (kind === 'house') {
-    const [along, height] = [(site.seed - 0.5) * long * 0.5, ridge + 1];
+    const along = chimneyAt(site);
+    const height = ridge + 1;
     to.add(crate(-0.4, 0.4, high, height, along - 0.4, along + 0.4).rotateY(way), finish.painted('#8a5a48', 0.4));
   }
 }

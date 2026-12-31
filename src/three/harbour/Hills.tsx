@@ -1,8 +1,9 @@
 import { useEffect, useMemo } from 'react';
-import { BufferAttribute, MeshStandardMaterial } from 'three';
+import { BufferAttribute, MeshStandardMaterial, Vector3 } from 'three';
 import type { BufferGeometry } from 'three';
 import { skin } from '../shapes';
 import { Shoreline } from '../shore/Shoreline';
+import { RESORT } from '../shore/sites';
 import { cragTexture, noiseTexture } from '../textures';
 import { DRAWN, INLAND, mountainAt } from './land';
 import { shore } from './places';
@@ -51,7 +52,9 @@ vec2 lean = (crag.rg - 0.5) * 1.5 + (stone.gr - 0.5) * 0.9;
 float high = vAt.y + (patches.r - 0.5) * 34.0 + (crag.b - 0.5) * 22.0;
 float steep = 1.0 - normalize(vec3(facing.x + lean.x * 0.5, facing.y, facing.z + lean.y * 0.5)).y;
 float bare = smoothstep(58.0, 80.0, high + steep * 40.0 + (grain.r - 0.5) * 16.0);
-float snow = smoothstep(84.0, 96.0, high - steep * 62.0 + vHollow * 9.0 + (grain.r - 0.5) * 14.0);
+// At the ski resort it lies further down.
+float resort = 1.0 - smoothstep(uResort.z * 0.45, uResort.z, distance(vAt.xz, uResort.xy) + (patches.g - 0.5) * 50.0);
+float snow = smoothstep(84.0 - 86.0 * resort, 96.0 - 82.0 * resort, high - steep * 62.0 + vHollow * 9.0 + (grain.r - 0.5) * 14.0);
 vec3 forest = mix(vec3(0.016, 0.03, 0.018), vec3(0.05, 0.068, 0.03), grain.b * 0.65 + patches.g * 0.35);
 vec3 rock = vec3(0.112, 0.114, 0.112) * (0.45 + 0.65 * stone.b + 0.45 * patches.b);
 vec3 ground = mix(mix(forest, rock, bare), vec3(0.6, 0.66, 0.7), snow);
@@ -67,12 +70,12 @@ export function Hills() {
   const { ground, material } = useMemo(() => {
     const made = new MeshStandardMaterial({ roughness: 1 });
     made.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, { uNoise: { value: noiseTexture() }, uCrags: { value: cragTexture() } });
+      Object.assign(shader.uniforms, { uNoise: { value: noiseTexture() }, uCrags: { value: cragTexture() }, uResort: { value: new Vector3(RESORT.x, RESORT.z, RESORT.radius) } });
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nattribute float hollow;\nvarying float vHollow;\nvarying vec3 vAt;\nvarying vec3 vFacing;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position;\nvFacing = normal;\nvHollow = hollow;');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying float vHollow;\nvarying vec3 vAt;\nvarying vec3 vFacing;\nuniform sampler2D uNoise;\nuniform sampler2D uCrags;')
+        .replace('#include <common>', '#include <common>\nvarying float vHollow;\nvarying vec3 vAt;\nvarying vec3 vFacing;\nuniform sampler2D uNoise;\nuniform sampler2D uCrags;\nuniform vec3 uResort;')
         .replace('#include <color_fragment>', GROUND)
         .replace('#include <normal_fragment_maps>', 'normal = normalize(mat3(viewMatrix) * vec3(facing.x + lean.x, facing.y, facing.z + lean.y));');
     };

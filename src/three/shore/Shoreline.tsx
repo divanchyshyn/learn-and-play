@@ -8,8 +8,11 @@ import { Surface } from '../surface';
 import { Panes, raise } from './houses';
 import { fields } from './fields';
 import { Forest } from './Forest';
+import { Resort } from './Resort';
 import { roads } from './road';
+import { Smoke } from './Smoke';
 import { sites } from './sites';
+import { slopes } from './slope';
 import { streetLamps } from './street';
 import { Traffic } from './Traffic';
 
@@ -17,7 +20,7 @@ function build(): { walls: BufferGeometry; panes: BufferGeometry; lamps: readonl
   const [solid, panes] = [new Solid(), new Panes()];
   for (const site of sites()) raise(solid, panes, site);
   fields(solid);
-  const lamps = [...streetLamps(solid), ...roads(solid)];
+  const lamps = [...streetLamps(solid), ...roads(solid), ...slopes(solid)];
   return { walls: solid.build(), panes: panes.build(), lamps };
 }
 
@@ -33,9 +36,11 @@ export function Shoreline() {
     <>
       <mesh geometry={walls}><Surface /></mesh>
       <mesh geometry={panes} material={glass} />
-      <Glow lamps={lamps} size={7} />
+      <Glow lamps={lamps} size={11} />
       <Forest />
       <Traffic />
+      <Resort />
+      <Smoke />
     </>
   );
 }

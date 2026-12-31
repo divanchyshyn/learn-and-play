@@ -1,6 +1,7 @@
 import { createRng } from '../../maths';
 import { drawnAt } from '../harbour/land';
 import { tilingNoise } from '../textures';
+import { onLift, runPoint } from './slope';
 import { FARMS, inland, reach, sites } from './sites';
 
 export interface Tree {
@@ -25,6 +26,7 @@ export function forest(): Tree[][] {
   const rng = createRng('forest');
   const thick = tilingNoise(64, 9, 3, 'groves');
   const built = sites();
+  const clearing = Array.from({ length: 25 }, (_, i) => [runPoint(0, i / 24), runPoint(1, i / 24), onLift(i / 24)]).flat();
   return Array.from({ length: PARTS }, (_, part) => {
     const trees: Tree[] = [];
     for (let tries = 0; tries < EACH * 12 && trees.length < EACH; tries += 1) {
@@ -37,6 +39,7 @@ export function forest(): Tree[][] {
       if (y < 3 || y > TREE_LINE - rng.next() * 18) continue;
       const { x, z } = inland(angle, metres);
       if (FARMS.some(({ field }) => angle > field.from - 0.01 && angle < field.to + 0.01 && metres < field.far + 4)) continue;
+      if (metres > 100 && clearing.some((point) => Math.hypot(point[0] - x, point[2] - z) < 12)) continue;
       if (built.some((site) => Math.hypot(site.x - x, site.z - z) < reach(site) + 2)) continue;
       trees.push({ x, y, z, tall: (6 + rng.next() * 7) * (1 - (y / TREE_LINE) * 0.35), yellow: rng.chance(0.1), shade: rng.next() });
     }

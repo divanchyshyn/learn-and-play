@@ -46,6 +46,11 @@ export const VILLAGE = { from: 86 * degrees, to: 103 * degrees } as const;
 /** The old wharf in the middle of the town: narrow houses side by side. */
 export const WHARF = { from: 43 * degrees, to: 52.4 * degrees, inland: 7 } as const;
 
+/** The chairlift, in metres in from the shore, and its height above the ground. The town ends below it. */
+export const LIFT = { angle: 36.8 * degrees, from: 112, to: 208, high: 9 } as const;
+/** How far around the middle of the resort the snow lies lower than elsewhere. */
+export const RESORT = { ...inland(36.6 * degrees, 168), radius: 125 } as const;
+
 const WHITE = '#dcdad0';
 const HOUSES = [WHITE, WHITE, WHITE, '#d3c9ae', '#b88a3c', '#8e3426', '#8e3426', '#6f8478', '#5c7383', '#b7a68a'] as const;
 const WHARVES = ['#8e2f22', '#c08a35', '#dcdad0', '#7a2a20', '#a9632d', '#cfae62', '#6c3a2a'] as const;
@@ -96,6 +101,8 @@ function rows(into: Site[], rng: Rng, { from, to }: { from: number; to: number }
       const [up, twist] = [metres + (rng.next() - 0.5) * 6, (rng.next() - 0.5) * 0.24];
       const site = stand(angle, up, twist, rng, house(rng));
       if (!rng.chance(share * (0.5 + 0.5 * end))) continue;
+      // Up there is the ski resort.
+      if (metres > 92 && angle > 32.5 * degrees && angle < 41 * degrees) continue;
       // Too steep to build on.
       if (site.foot < 0.6 || site.y - site.foot > 4.6) continue;
       if (!into.some((other) => overlap(site, other, 1.2))) into.push(site);
@@ -116,6 +123,18 @@ function town(): Site[] {
     angle += (wide + 0.7) / (Math.cos(all.at(-1)!.turn - Math.atan2(-Math.cos(angle), Math.sin(angle))) * (shore(angle) + WHARF.inland));
   }
   rows(all, rng, TOWN, [[14, 1], [28, 1], [42, 1], [56, 0.95], [70, 0.85], [85, 0.7], [101, 0.5], [118, 0.3]]);
+  return all;
+}
+
+/** The lodge at the bottom of the runs, and cabins beside them. */
+function resort(): Site[] {
+  const rng = createRng('resort');
+  const wood = ['#6b4526', '#7d5530', '#5a3c26'] as const;
+  const all = [stand(36.4 * degrees, 97, 0, rng, { kind: 'house', wide: 22, deep: 10, high: 5.6, gable: false, colour: '#6b4526', roof: '#3a3a3a' })];
+  for (const [angle, metres] of [[32.6, 112], [31.8, 126], [33, 128], [32, 142], [40.4, 112], [41.2, 124], [40.2, 128], [41.4, 140], [41, 154], [32.4, 158]] as const) {
+    const site = stand(angle * degrees, metres, (rng.next() - 0.5) * 0.5, rng, { kind: 'house', wide: 8.5, deep: 7, high: 3, gable: rng.chance(0.5), colour: rng.pick(wood), roof: '#d9dee2' });
+    if (!all.some((other) => overlap(site, other, 1))) all.push(site);
+  }
   return all;
 }
 
@@ -160,7 +179,7 @@ function farms(): Site[] {
 
 let made: readonly Site[] | null = null;
 /** Every building around the fjord, worked out once. */
-export const sites = (): readonly Site[] => (made ??= [...town(), ...village(), ...farms()]);
+export const sites = (): readonly Site[] => (made ??= [...resort(), ...town(), ...village(), ...farms()]);
 
 /** How high a roof is above the eaves. */
 export const rises = ({ kind, wide, deep, gable }: Site): number => (kind === 'hotel' ? 4.2 : (gable ? wide : deep) * (kind === 'church' ? 0.62 : 0.42));
@@ -185,6 +204,15 @@ function bridgeTop(x: number, z: number, radius: number): number {
   return Math.hypot(x - a.x - dx * t, z - a.z - dz * t) < radius + 6 ? tower + 2 : 0;
 }
 
+function liftTop(x: number, z: number, radius: number): number {
+  const [a, b] = [inland(LIFT.angle, LIFT.from), inland(LIFT.angle, LIFT.to)];
+  const long = Math.hypot(b.x - a.x, b.z - a.z);
+  const [dx, dz] = [(b.x - a.x) / long, (b.z - a.z) / long];
+  const t = Math.min(long, Math.max(0, (x - a.x) * dx + (z - a.z) * dz));
+  const [atX, atZ] = [a.x + dx * t, a.z + dz * t];
+  return Math.hypot(x - atX, z - atZ) < radius + 5 ? landAt(atX, atZ) + LIFT.high + 4 : 0;
+}
+
 const CELL = 24;
 let near: Map<string, Site[]> | null = null;
 /** The top of what is built here, for something this wide that flies over it. 0 where there is nothing. */
@@ -196,7 +224,7 @@ export function builtAt(x: number, z: number, radius = 0): number {
       near.set(key, [...(near.get(key) ?? []), site]);
     }
   }
-  let top = bridgeTop(x, z, radius);
+  let top = Math.max(bridgeTop(x, z, radius), liftTop(x, z, radius));
   const [far, a, b] = [Math.ceil((radius + 21) / CELL), Math.floor(x / CELL), Math.floor(z / CELL)];
   for (let i = a - far; i <= a + far; i += 1) {
     for (let j = b - far; j <= b + far; j += 1) {

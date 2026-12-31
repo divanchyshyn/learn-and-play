@@ -43,7 +43,7 @@ Everything follows rule 7: realistic materials and proportions. People are small
 - [x] **1. Sites and houses.** New `src/three/shore/sites.ts` (pure data: seeded positions, sizes, heights) and `houses.ts` (few-triangle houses, boathouse, barn, church, hotel). Foundations reach into the slope. Test: every house stands on land and none overlap.
 - [x] **2. Town and fishing village**, drawn by a new `Shoreline` inside `Hills`, so every scene gets them. Real lit windows and lamps replace the random `townLights`.
 - [x] **3. Forest, farms, road and bridge.** Instanced spruces thin out up the slope, and cars move along the road.
-- [ ] **4. Ski resort.** Snow lies lower there, in the `GROUND` shader. Runs drape over the terrain and glow as if floodlit. Chairs and skiers move.
+- [x] **4. Ski resort.** Snow lies lower there, in the `GROUND` shader. Runs drape over the terrain and glow as if floodlit. Chairs and skiers move.
 - [ ] **5. Chimney smoke**, then tune the look from the base, each game and a trip. Browser tests, pull request 1.
 
 **Pause here:** the user looks at a demo build on a phone before the rest is built, since this stage sets the style.
@@ -67,10 +67,11 @@ Everything follows rule 7: realistic materials and proportions. People are small
 
 ## Next
 
-Step 4: ski resort, above the town at about 36°, from 110 m to 210 m inland.
+Step 5: smoke is in. Left: look at every game, browser tests, pull request 1.
 
 - Everything drawn in one picture, with shadows and the mirror of the sea, counted at the WebGL calls (this is more than the numbers in `ARCHITECTURE.md`, which leave the mirror out). Before: base 1280 × 800 74 calls and 322,000 triangles; base at 375 × 812 with all vehicles 85 and 401,000; tugboat trip 41 and 326,000. After step 2: base 78 and 342,000.
 - After step 3: base 88 calls and 417,000 triangles, tugboat trip 53 and 408,000.
+- After step 4: base 94 calls and 428,000 triangles, tugboat trip 61 and 432,000.
 - `drawnAt(angle, metres)` in `land.ts` is the ground exactly as drawn. Use it for what lies on the ground.
 - The town goes from 29° to 66°, climbing the slope, because an upright phone sees 47° to 69° from the base.
 - `src/three/shore/`: `sites.ts` has positions, `houses.ts` shapes, `street.ts` quays and lamps, `Shoreline.tsx` draws. `builtAt` is how the rocket knows the roofs. The ground may be stood on by a new building only through `sites()`.

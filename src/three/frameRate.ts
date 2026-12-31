@@ -5,7 +5,8 @@ const WINDOW_MS = 1000;
 const PAUSE_MS = 500;
 /** The first seconds go to preparing shaders and say nothing about the scene. */
 const WARM_UP_WINDOWS = 2;
-const COMFORTABLE = 45;
+/** The world should move at 30 pictures a second or more. Above this, a sharp picture is worth more than a faster one. */
+const COMFORTABLE = 33;
 /** So many slow windows in a row, so that one hiccup changes nothing. */
 const SLOW_WINDOWS = 2;
 
