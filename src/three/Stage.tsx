@@ -1,10 +1,10 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Suspense, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { WebGLRenderer } from 'three';
 import { useWords } from '../language/useLanguage';
 import { Button } from '../ui/Button';
-import { FrameMeter, pixelRatio, SHARPNESS } from './frameRate';
+import { FrameMeter, Pace, pixelRatio, SHARPNESS } from './frameRate';
 import { look } from './look';
 import { Quality } from './quality';
 import { Sky, Sun } from './Sky';
@@ -32,12 +32,24 @@ interface Props {
 /** A lost picture often comes back by itself. */
 const PATIENCE_MS = 3000;
 
-function AdaptiveSharpness({ onSlow }: { onSlow: () => void }) {
+/** For a scene that moves: draws it all the time, but not more often than anyone needs, and tells when that is too much for the device. */
+function Moving({ onSlow }: { onSlow: () => void }) {
   const [meter] = useState(() => new FrameMeter());
-  // A scene that draws only now and then says nothing about speed.
-  const always = useThree((state) => state.frameloop === 'always');
+  const advance = useThree((state) => state.advance);
+  useEffect(() => {
+    const pace = new Pace();
+    let start: number | null = null;
+    let next = 0;
+    const draw = (now: number) => {
+      next = requestAnimationFrame(draw);
+      start ??= now;
+      if (pace.due(now)) advance((now - start) / 1000);
+    };
+    next = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(next);
+  }, [advance]);
   useFrame(() => {
-    if (always && meter.push(performance.now())) onSlow();
+    if (meter.push(performance.now())) onSlow();
   });
   return null;
 }
@@ -101,7 +113,11 @@ export function Stage({ label, children, fallback, still = false, shadowReach, s
         // Leaving the page also loses the picture, on purpose.
         if (canvas.isConnected) setLost(true);
       }, PATIENCE_MS);
-      canvas.addEventListener('webglcontextrestored', () => clearTimeout(giveUp), { once: true });
+      canvas.addEventListener('webglcontextrestored', () => {
+        clearTimeout(giveUp);
+        // The light from the sky and the shadows are drawn only once, and are gone. A new canvas makes everything again.
+        if (canvas.isConnected) setAttempt((now) => now + 1);
+      }, { once: true });
     });
   };
 
@@ -110,8 +126,9 @@ export function Stage({ label, children, fallback, still = false, shadowReach, s
       <Canvas
         key={attempt}
         shadows="percentage"
-        dpr={pixelRatio(window.devicePixelRatio, SHARPNESS[step]!)}
-        frameloop={still ? 'demand' : 'always'}
+        dpr={pixelRatio(window.devicePixelRatio, SHARPNESS[step]!, window.innerWidth * window.innerHeight)}
+        // `Moving` draws the others.
+        frameloop={still ? 'demand' : 'never'}
         camera={{ fov: 35, near: 0.1, far: 1500 }}
         gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: look.toneMapping, toneMappingExposure: look.exposure }}
         onCreated={watch}
@@ -121,7 +138,7 @@ export function Stage({ label, children, fallback, still = false, shadowReach, s
         <Quality value={step}>
           <Sky />
           <Sun reach={shadowReach} follow={shadowsFollow} />
-          <AdaptiveSharpness onSlow={() => setStep((now) => Math.min(now + 1, SHARPNESS.length - 1))} />
+          {!still && <Moving onSlow={() => setStep((now) => Math.min(now + 1, SHARPNESS.length - 1))} />}
           <Suspense>
             {children}
             <Shown

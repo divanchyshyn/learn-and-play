@@ -1,6 +1,6 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { FrameMeter, pixelRatio, SHARPNESS } from './frameRate';
+import { FrameMeter, Pace, pixelRatio, SHARPNESS } from './frameRate';
 import { framing } from './framing';
 
 describe('framing', () => {
@@ -41,5 +41,24 @@ describe('sharpness', () => {
   it('never draws more pixels than anyone can see', () => {
     expect(pixelRatio(3, SHARPNESS[0])).toBe(1.75);
     expect(pixelRatio(1, SHARPNESS[1])).toBe(0.85);
+  });
+
+  it('is the same on a phone and a tablet, less in a very large window, and never blurred by it', () => {
+    expect(pixelRatio(3, 1, 375 * 812)).toBe(1.75);
+    expect(pixelRatio(2, 1, 1280 * 800)).toBe(1.75);
+    const large = pixelRatio(2, 1, 1920 * 1080);
+    expect(large).toBeLessThan(1.3);
+    expect(1920 * 1080 * large ** 2).toBeCloseTo(3_300_000, 0);
+    expect(pixelRatio(2, 1, 3840 * 2160)).toBe(1);
+  });
+});
+
+describe('pace', () => {
+  it.each([[30, 30], [60, 60], [90, 90], [120, 60], [144, 72], [240, 80]])('on a screen with %d pictures a second it draws %d, evenly', (screen, drawn) => {
+    const pace = new Pace();
+    const times = Array.from({ length: screen }, (_, i) => (i * 1000) / screen).filter((now) => pace.due(now));
+    expect(times).toHaveLength(drawn);
+    const gaps = times.slice(1).map((time, i) => time - times[i]!);
+    expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(0.001);
   });
 });

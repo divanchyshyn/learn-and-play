@@ -437,6 +437,7 @@ export function UnderWater({ trip, dry }: { trip: RefObject<Trip>; /** What stan
   const roof = useRef<Mesh>(null);
   const fill = useRef<HemisphereLight>(null);
   const above = useRef<DirectionalLight>(null);
+  const sun = useRef<DirectionalLight>(undefined);
   const made = useMemo(() => {
     const dome = new Mesh(new SphereGeometry(10, 24, 16), around());
     dome.frustumCulled = false;
@@ -452,7 +453,10 @@ export function UnderWater({ trip, dry }: { trip: RefObject<Trip>; /** What stan
   useFrame(({ scene, camera }, delta) => {
     if (!calm) tick(Math.min(delta, 0.1));
     const under = camera.position.y < 0;
-    if (under !== all.current!.visible || under) light(scene, under, camera.position.y, fill.current!, above.current!);
+    if (under !== all.current!.visible || under) {
+      sun.current ??= sunIn(scene);
+      light(scene, sun.current, under, camera.position.y, fill.current!, above.current!);
+    }
     all.current!.visible = under;
     dry.current!.visible = !under;
     if (under) roof.current!.position.set(camera.position.x, -0.04, camera.position.z);
@@ -486,10 +490,9 @@ function UnderQuays() {
 }
 
 /** From the light of the evening to that of the sea, or back. */
-function light(scene: Scene, under: boolean, y: number, fill: HemisphereLight, above: DirectionalLight): void {
+function light(scene: Scene, sun: DirectionalLight | undefined, under: boolean, y: number, fill: HemisphereLight, above: DirectionalLight): void {
   const fog = scene.fog as FogExp2 | null;
   if (!fog) return;
-  const sun = sunIn(scene);
   if (under) filmed(waterAt(y - 1.5, fog.color));
   else fog.color.set(look.haze.colour);
   fog.density = under ? THICK : look.haze.density;
