@@ -7,7 +7,7 @@ import { Crane, CRANE_AT, FitCamera, Harbour, Model, moored, Sign, Stage, StillS
 import { useReducedMotion } from '../ui';
 import { Afloat, Building } from '../vehicles/HarbourScene';
 import type { InBuild, InHarbour } from '../vehicles/inHarbour';
-import { InPose, useVehicle } from '../vehicles/VehicleScene';
+import { InPose, useVehicle, WithVehicles } from '../vehicles/VehicleScene';
 import { buildPlaces, placesFor, SIGN, SIGN_COLOURS, SIGN_TURN } from './places';
 import { WORDS } from './words';
 
@@ -171,16 +171,18 @@ export default function BaseScene({ activities, pointed, onOpen, onTrip, buildin
   const label = useWords(WORDS).scene(building && building.vehicle.title[language], afloat.map(({ vehicle }) => vehicle.words.launched[language]));
   return (
     <Stage label={label} shadowReach={34} still={calm}>
-      <View />
-      <StillShadows version={`${activities.length} ${afloat.length}`} />
-      <Harbour />
-      <PassingBy />
-      <Porpoises />
-      <Crane at={CRANE_AT} hook={[3, 15, -9]} />
-      {building && <Building {...building} />}
-      {afloat.map((entry) => <Afloat key={entry.vehicle.slug} {...entry} />)}
-      {afloat.filter(({ vehicle }) => vehicle.drives).map((entry) => <Waiting key={entry.vehicle.slug} entry={entry} onTrip={onTrip} />)}
-      <Places activities={activities} pointed={pointed} onOpen={onOpen} />
+      <WithVehicles vehicles={[...afloat, ...(building ? [building] : [])].map(({ vehicle }) => vehicle)}>
+        <View />
+        <StillShadows version={`${activities.length} ${afloat.length}`} />
+        <Harbour />
+        <PassingBy />
+        <Porpoises />
+        <Crane at={CRANE_AT} hook={[3, 15, -9]} />
+        {building && <Building {...building} />}
+        {afloat.map((entry) => <Afloat key={entry.vehicle.slug} {...entry} />)}
+        {afloat.filter(({ vehicle }) => vehicle.drives).map((entry) => <Waiting key={entry.vehicle.slug} entry={entry} onTrip={onTrip} />)}
+        <Places activities={activities} pointed={pointed} onOpen={onOpen} />
+      </WithVehicles>
     </Stage>
   );
 }

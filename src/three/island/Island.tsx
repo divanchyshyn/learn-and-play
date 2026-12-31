@@ -3,6 +3,7 @@ import { useContext, useEffect, useMemo, useRef } from 'react';
 import { MeshBasicMaterial } from 'three';
 import type { Mesh } from 'three';
 import { Glow } from '../harbour/Lamps';
+import { once } from '../once';
 import { Quality } from '../quality';
 import { Surface } from '../surface';
 import { Forklift, Gulls, Walkers } from './Movers';
@@ -39,6 +40,7 @@ function Standing({ make, seen }: { make: () => Built; seen: Seen }) {
   );
 }
 
+const [yardOnce, quarterOnce] = [once(yardLife), once(quarter)];
 const YARD: Seen = { x: 12, z: -2, far: 130, shadows: true };
 const SQUARE: Seen = { x: 50, z: 66, far: 140, shadows: false };
 const AROUND_YARD = { x: 22, z: -24, y: 17, wide: 21 } as const;
@@ -46,7 +48,7 @@ const AROUND_YARD = { x: 22, z: -24, y: 17, wide: 21 } as const;
 export function YardLife() {
   return (
     <>
-      <Standing make={yardLife} seen={YARD} />
+      <Standing make={yardOnce} seen={YARD} />
       <Forklift />
       <Gulls {...AROUND_YARD} />
     </>
@@ -58,7 +60,7 @@ const AROUND_MARINA = { x: 52, z: 92, y: 18, wide: 26 } as const;
 export function Quarter() {
   return (
     <>
-      <Standing make={quarter} seen={SQUARE} />
+      <Standing make={quarterOnce} seen={SQUARE} />
       <Walkers />
       <Gulls {...AROUND_MARINA} />
     </>

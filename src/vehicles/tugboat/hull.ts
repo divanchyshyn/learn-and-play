@@ -148,10 +148,8 @@ export function follow(h: number, away: number, from = 0, steps = 34): Point[] {
 
 export const strip = (h: number, away: number, radius: number, from = 0): BufferGeometry => cable(follow(h, away, from), radius, 150, 8);
 
-const PIXELS = 2048;
-
-/** Paint, weld seams, draught marks, name and wear, drawn once. */
-export function hullPaint(name: string, port: string, painted: string): { colour: CanvasTexture; relief: CanvasTexture; draw: () => void } {
+/** Paint, weld seams, draught marks, name and wear, drawn once. `pixels` is how wide the picture is: at 2048 it takes 24 MB of the graphics memory. */
+export function hullPaint(name: string, port: string, painted: string, pixels: number): { colour: CanvasTexture; relief: CanvasTexture; draw: () => void } {
   const sheet = (width: number): CanvasRenderingContext2D => {
     const canvas = document.createElement('canvas');
     canvas.width = width;
@@ -163,8 +161,8 @@ export function hullPaint(name: string, port: string, painted: string): { colour
   // White letters and a white line, and black ones on light paint.
   const { r, g, b } = new Color(painted);
   const letters = 0.21 * r + 0.72 * g + 0.07 * b > 0.25 ? paint.black : '#e4e4da';
-  const colour = sheet(PIXELS);
-  const relief = sheet(PIXELS / 2);
+  const colour = sheet(pixels);
+  const relief = sheet(pixels / 2);
   const drawAll = (): void => {
     const { next } = createRng('hull');
     relief.fillStyle = '#808080';

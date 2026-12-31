@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { BufferAttribute, MeshStandardMaterial, Vector3 } from 'three';
 import type { BufferGeometry } from 'three';
+import { once } from '../once';
 import { skin } from '../shapes';
 import { Shoreline } from '../shore/Shoreline';
 import { RESORT } from '../shore/sites';
@@ -9,7 +10,7 @@ import { DRAWN, INLAND, mountainAt } from './land';
 import { shore } from './places';
 
 /** Mountains around a fjord. Their colours are in `GROUND`. */
-function land(): BufferGeometry {
+const land = once((): BufferGeometry => {
   const { around, out, bend } = DRAWN;
   const geometry = skin((u, t, at) => {
     const angle = Math.PI * 2 * (1 - u);
@@ -37,7 +38,7 @@ function land(): BufferGeometry {
   }
   geometry.setAttribute('hollow', new BufferAttribute(hollow, 1));
   return geometry;
-}
+});
 
 /** Forest below, rock above and where it is steep, and snow at the top. */
 const GROUND = /* glsl */ `

@@ -1,8 +1,11 @@
 import { use, useEffect, useMemo } from 'react';
 import { Color, DoubleSide, InstancedMesh, Matrix4, MeshStandardMaterial } from 'three';
 import { Quality } from '../quality';
+import { once } from '../once';
 import { spruce } from './plants';
 import { forest } from './trees';
+
+const trees = once(forest);
 
 const [DARK, LIGHT, YELLOW, RUSSET] = ['#172318', '#2c3a22', '#7d6229', '#5e4120'].map((colour) => new Color(colour)) as [Color, Color, Color, Color];
 
@@ -14,9 +17,9 @@ export function Forest() {
     const bark = new MeshStandardMaterial({ roughness: 1, side: DoubleSide });
     const at = new Matrix4();
     const colour = new Color();
-    const all = forest().map((trees) => {
-      const mesh = new InstancedMesh(shape, bark, trees.length);
-      trees.forEach(({ x, y, z, tall, yellow, shade }, i) => {
+    const all = trees().map((part) => {
+      const mesh = new InstancedMesh(shape, bark, part.length);
+      part.forEach(({ x, y, z, tall, yellow, shade }, i) => {
         const wide = tall * (0.85 + shade * 0.4);
         mesh.setMatrixAt(i, at.makeRotationY(shade * 6).scale({ x: wide, y: tall, z: wide } as never).setPosition(x, y - 0.6, z));
         mesh.setColorAt(i, colour.lerpColors(yellow ? RUSSET : DARK, yellow ? YELLOW : LIGHT, shade));

@@ -1,8 +1,9 @@
-import { useMemo } from 'react';
+import { useEffect } from 'react';
 import type { BufferGeometry } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Model } from '../Model';
 import { paint } from '../look';
+import { once } from '../once';
 import { bar, beam, box, cable, rod } from '../shapes';
 import type { Point } from '../shapes';
 import { finish, Solid } from '../solid';
@@ -31,19 +32,19 @@ export function quayEdge(from: Point, to: Point): BufferGeometry {
 }
 
 /** The concrete: quays on both sides of the slip, a pier head, and the slip itself. */
-function ground(): BufferGeometry {
+const ground = once((): BufferGeometry => {
   const block = (x0: number, x1: number, z0: number, z1: number) => bar(x1 - x0, 6, z1 - z0).translate((x0 + x1) / 2, QUAY - 3, (z0 + z1) / 2);
   return mergeGeometries([
     ...QUAYS.map(({ x, z }) => block(...x, ...z)),
     beam([0, slipHeight(slipTop) - 0.5, slipTop], [0, slipHeight(slipEnd) - 0.5, slipEnd], 9.98, 1),
   ]);
-}
+});
 
 const MASTS: readonly { at: Point; turn: number }[] = [{ at: [7, QUAY, 1.5], turn: 180 }, { at: [19, QUAY, 12], turn: 200 }];
 const LAMPS = MASTS.map(({ at: [x, y, z] }) => ({ at: [x - 0.3, y + 8.4, z] as Point }));
 
 /** Everything that stands still, in one piece. */
-function yard(): BufferGeometry {
+const yard = once((): BufferGeometry => {
   const solid = new Solid();
   for (const x of [-1.9, 1.9]) solid.add(beam([x, slipHeight(slipTop) + 0.05, slipTop], [x, slipHeight(slipEnd) + 0.05, slipEnd], 0.13, 0.16), finish.darkSteel);
   for (const z of [-2.6, 2.6]) solid.add(beam([8.5, QUAY + 0.03, CRANE_AT[2] + z], [20, QUAY + 0.03, CRANE_AT[2] + z], 0.1, 0.14), finish.steel);
@@ -81,10 +82,12 @@ function yard(): BufferGeometry {
     placed(container('#8b8f88'), [27.4, QUAY, 14.2], 1),
     placed(container('#8a6a24'), [35, QUAY, 12], 88),
   ]);
-}
+});
 
+const inside = once(shedInside);
 function Inside() {
-  const geometry = useMemo(() => shedInside(), []);
+  const geometry = inside();
+  useEffect(() => () => geometry.dispose(), [geometry]);
   return (
     <mesh geometry={geometry} position={[...SHED_AT]} receiveShadow>
       <Surface emissive="#ffb865" emissiveIntensity={0.23} />
@@ -97,7 +100,8 @@ function Inside() {
  * Six draw calls. A game with a place of its own can build with the same pieces.
  */
 export function Harbour() {
-  const concrete = useMemo(() => ground(), []);
+  const concrete = ground();
+  useEffect(() => () => concrete.dispose(), [concrete]);
   return (
     <>
       <Water />
