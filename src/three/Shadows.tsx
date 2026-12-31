@@ -2,6 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import { CanvasTexture } from 'three';
 import type { Point } from './shapes';
+import { ShadowTurns, turns } from './turns';
 
 /**
  * Draws the shadows again only when `version` changes, or while `moving`. Put it
@@ -20,11 +21,10 @@ export function StillShadows({ version = 0, moving = false, every = 1 }: { versi
   useEffect(() => {
     more.current = 6;
   }, [version, moving]);
-  const frame = useRef(0);
+  const pictures = useRef(new ShadowTurns());
   useFrame(() => {
-    frame.current += 1;
     if (!moving && more.current <= 0) return;
-    if (frame.current % every !== 0) return;
+    if (!pictures.current.next(every, turns.mirrorNext)) return;
     gl.shadowMap.needsUpdate = true;
     more.current -= 1;
   });

@@ -321,9 +321,18 @@ apart only what moves. A game can add to the material of `Surface` with `extra`,
 light through the waves in `src/games/fishing/sea.ts`. For many equal things that move, use an instanced mesh.
 
 A phone should manage 30 frames a second: stay below about 90 draw calls and
-350,000 triangles, and create nothing inside `useFrame`. On a phone screen the
-heaviest pages had 53 calls (Katapulten) and 175,000 triangles (the base with all
-the vehicles) before the shore, the island and the traffic were built. SIZES The slowest phone it is made for is one with a Snapdragon 7s Gen 2.
+350,000 triangles, and create nothing inside `useFrame`. Counted at the WebGL calls,
+with the shadows and the mirror in the sea, one picture has at most this after the first few:
+
+| Page | 375 × 812 | 1280 × 800 |
+| --- | --- | --- |
+| A trip with the tugboat | 289,000 triangles | 445,000 triangles |
+| The base with all the vehicles | 415,000 triangles | not counted |
+
+The picture itself is about half of it. The mirror costs nearly as much again, so small things are put in layer 1, which it leaves
+out, and the shadows are never drawn in the same picture as the mirror (`turns.ts`). A slower phone gets fewer mirrors and a
+less sharp picture (`frameRate.ts`). None of this has been measured on a real phone yet.
+The slowest phone it is made for is one with a Snapdragon 7s Gen 2.
 
 ## A new vehicle
 
