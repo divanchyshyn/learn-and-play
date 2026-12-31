@@ -44,7 +44,7 @@ Everything follows rule 7: realistic materials and proportions. People are small
 - [x] **2. Town and fishing village**, drawn by a new `Shoreline` inside `Hills`, so every scene gets them. Real lit windows and lamps replace the random `townLights`.
 - [x] **3. Forest, farms, road and bridge.** Instanced spruces thin out up the slope, and cars move along the road.
 - [x] **4. Ski resort.** Snow lies lower there, in the `GROUND` shader. Runs drape over the terrain and glow as if floodlit. Chairs and skiers move.
-- [ ] **5. Chimney smoke**, then tune the look from the base, each game and a trip. Browser tests, pull request 1.
+- [x] **5. Chimney smoke**, then tune the look from the base, each game and a trip. Browser tests, pull request 1.
 
 **Pause here:** the user looks at a demo build on a phone before the rest is built, since this stage sets the style.
 
@@ -67,7 +67,10 @@ Everything follows rule 7: realistic materials and proportions. People are small
 
 ## Next
 
-Step 5: smoke is in. Left: look at every game, browser tests, pull request 1.
+Stage 1 is done, in pull request 1. Wait for what the user says about the look on a phone, then step 6: buildings and greenery on the quay.
+
+- In a cloud container the browser tests need `executablePath: '/opt/pw-browsers/chromium'`, from a config outside the repository.
+- `offline.spec.ts`, "a new version waits for the next page", fails now and then on `main` too (5 of 20). When it fails, the 3D tests are skipped: run them with `--project=3d --no-deps`.
 
 - Everything drawn in one picture, with shadows and the mirror of the sea, counted at the WebGL calls (this is more than the numbers in `ARCHITECTURE.md`, which leave the mirror out). Before: base 1280 × 800 74 calls and 322,000 triangles; base at 375 × 812 with all vehicles 85 and 401,000; tugboat trip 41 and 326,000. After step 2: base 78 and 342,000.
 - After step 3: base 88 calls and 417,000 triangles, tugboat trip 53 and 408,000.
