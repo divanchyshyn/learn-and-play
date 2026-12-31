@@ -4,16 +4,15 @@ import type { BufferGeometry } from 'three';
 import { skin } from '../shapes';
 import { Shoreline } from '../shore/Shoreline';
 import { cragTexture, noiseTexture } from '../textures';
-import { INLAND, mountainAt } from './land';
+import { DRAWN, INLAND, mountainAt } from './land';
 import { shore } from './places';
 
 /** Mountains around a fjord. Their colours are in `GROUND`. */
 function land(): BufferGeometry {
-  const [around, out] = [420, 36];
+  const { around, out, bend } = DRAWN;
   const geometry = skin((u, t, at) => {
     const angle = Math.PI * 2 * (1 - u);
-    // The rows are closest at the front, where the slopes are seen best.
-    const v = t ** 1.4;
+    const v = t ** bend;
     const far = shore(angle) + v * INLAND;
     at.set(Math.cos(angle) * far, mountainAt(angle, v), -Math.sin(angle) * far);
   }, around, out);

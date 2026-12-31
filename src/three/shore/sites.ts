@@ -2,6 +2,7 @@ import { createRng } from '../../maths';
 import type { Rng } from '../../maths';
 import { landAt } from '../harbour/land';
 import { shore } from '../harbour/places';
+import type { Point } from '../shapes';
 
 /** Where people live around the fjord. Only numbers here: `houses.ts` has the shapes. */
 
@@ -126,18 +127,63 @@ function village(): Site[] {
     const site = stand(angle, -2.5 - rng.next() * 2, (rng.next() - 0.5) * 0.12, rng, { kind: 'boathouse', wide: 6.4 + rng.next() * 1.4, deep: 10 + rng.next() * 2, high: 3.4 + rng.next(), gable: true, colour: rng.pick(SHEDS), roof: rng.pick(ROOFS) }, 1.9);
     if (!all.some((other) => overlap(site, other, 1.5))) all.push(site);
   }
-  rows(all, rng, VILLAGE, [[17, 0.9], [32, 0.75], [48, 0.5]]);
+  rows(all, rng, VILLAGE, [[24, 0.95], [38, 0.75], [53, 0.55]]);
+  return all;
+}
+
+/** Farms on the nearest shore, each with a red barn, and where their fields are: in from the shore, and along it, from and to. */
+export const FARMS = [
+  { angle: 182 * degrees, field: { from: 184 * degrees, to: 194 * degrees, near: 18, far: 74 } },
+  { angle: 197 * degrees, field: { from: 199.5 * degrees, to: 208 * degrees, near: 18, far: 72 } },
+  { angle: 337 * degrees, field: { from: 326 * degrees, to: 334.5 * degrees, near: 18, far: 78 } },
+] as const;
+
+function farms(): Site[] {
+  const rng = createRng('farms');
+  const all: Site[] = [];
+  for (const { angle } of FARMS) {
+    all.push(stand(angle, 44, 0.5, rng, { kind: 'barn', wide: 19, deep: 11, high: 6, gable: false, colour: '#84291d', roof: '#3c3a38' }));
+    all.push(stand(angle - 0.012, 22, -0.1, rng, { kind: 'house', wide: 12, deep: 8, high: 5.4, gable: false, colour: WHITE, roof: '#33363a' }));
+  }
+  // Houses that stand alone, or two together, all around the fjord.
+  for (let at = -34; at < 326; at += 5 + rng.next() * 6) {
+    const angle = at * degrees;
+    if ([TOWN, VILLAGE].some(({ from, to }) => angle > from - 0.03 && angle < to + 0.03)) continue;
+    for (let i = rng.int(1, 3); i > 0; i -= 1) {
+      const site = stand(angle + (rng.next() - 0.5) * 0.09, 17 + rng.next() * 34, (rng.next() - 0.5) * 0.5, rng, house(rng));
+      const inField = FARMS.some(({ field }) => { const way = Math.atan2(-site.z, site.x); const turn = way < 0 ? way + Math.PI * 2 : way; return turn > field.from - 0.04 && turn < field.to + 0.04; });
+      if (site.foot > 0.6 && site.y - site.foot < 4.6 && !inField && !all.some((other) => overlap(site, other, 3))) all.push(site);
+    }
+  }
   return all;
 }
 
 let made: readonly Site[] | null = null;
 /** Every building around the fjord, worked out once. */
-export const sites = (): readonly Site[] => (made ??= [...town(), ...village()]);
+export const sites = (): readonly Site[] => (made ??= [...town(), ...village(), ...farms()]);
 
 /** How high a roof is above the eaves. */
 export const rises = ({ kind, wide, deep, gable }: Site): number => (kind === 'hotel' ? 4.2 : (gable ? wide : deep) * (kind === 'church' ? 0.62 : 0.42));
 /** The highest point of a building, spires and chimneys too. */
 export const topOfSite = (site: Site): number => site.y + (site.kind === 'church' ? 27 : site.high + rises(site) + 1.2);
+
+/** The road bridge over the mouth of the fjord: its two ends, and how high its towers are. */
+export const BRIDGE = (() => {
+  const [a, b] = [inland(103.6 * degrees, 7), inland(119.5 * degrees, 7)];
+  return { a, b, long: Math.hypot(b.x - a.x, b.z - a.z), low: 3.2, high: 20, tower: 47, towers: [0.24, 0.76] } as const;
+})();
+/** The road on the bridge, from 0 to 1. */
+export function onBridge(t: number, aside = 0): Point {
+  const { a, b, long, low, high } = BRIDGE;
+  const [dx, dz] = [(b.x - a.x) / long, (b.z - a.z) / long];
+  return [a.x + (b.x - a.x) * t - dz * aside, low + (high - low) * Math.sin(Math.PI * t) ** 0.8, a.z + (b.z - a.z) * t + dx * aside];
+}
+function bridgeTop(x: number, z: number, radius: number): number {
+  const { a, b, long, tower } = BRIDGE;
+  const [dx, dz] = [(b.x - a.x) / long, (b.z - a.z) / long];
+  const t = Math.min(long, Math.max(0, (x - a.x) * dx + (z - a.z) * dz));
+  return Math.hypot(x - a.x - dx * t, z - a.z - dz * t) < radius + 6 ? tower + 2 : 0;
+}
 
 const CELL = 24;
 let near: Map<string, Site[]> | null = null;
@@ -150,7 +196,7 @@ export function builtAt(x: number, z: number, radius = 0): number {
       near.set(key, [...(near.get(key) ?? []), site]);
     }
   }
-  let top = 0;
+  let top = bridgeTop(x, z, radius);
   const [far, a, b] = [Math.ceil((radius + 21) / CELL), Math.floor(x / CELL), Math.floor(z / CELL)];
   for (let i = a - far; i <= a + far; i += 1) {
     for (let j = b - far; j <= b + far; j += 1) {

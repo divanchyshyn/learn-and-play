@@ -3,7 +3,9 @@ import { edge } from '../../driving/world';
 import { landAt } from '../harbour/land';
 import { Solid } from '../solid';
 import { Panes, raise } from './houses';
-import { builtAt, overlap, reach, sites, topOfSite } from './sites';
+import { road } from './road';
+import { BRIDGE, builtAt, onBridge, overlap, reach, sites, topOfSite } from './sites';
+import { forest } from './trees';
 
 const all = sites();
 
@@ -42,4 +44,23 @@ it('is light to draw, and no higher than it says', () => {
 it('knows how high the roofs are for what flies over them', () => {
   for (const site of all) expect(builtAt(site.x, site.z)).toBeGreaterThanOrEqual(topOfSite(site));
   expect(builtAt(0, -100, 8)).toBe(0);
+});
+
+it('builds the bridge and the road where no boat gets, and no house stands on the road', () => {
+  const { points } = road();
+  for (const [x, , z] of points) {
+    expect(Math.hypot(x, z)).toBeGreaterThan(edge(Math.atan2(-z, x)) + 15);
+    for (const site of all) if (Math.hypot(x - site.x, z - site.z) < Math.min(site.wide, site.deep) / 2 + 1.5) throw new Error(`${site.kind} on the road at ${x.toFixed(0)}, ${z.toFixed(0)}`);
+  }
+  const [x, , z] = onBridge(0.5);
+  expect(builtAt(x, z)).toBeGreaterThan(BRIDGE.tower);
+});
+
+it('grows trees on the ground, clear of the houses', () => {
+  const trees = forest().flat();
+  expect(trees.length).toBeGreaterThan(900);
+  for (const { x, y, z } of trees) {
+    expect(Math.abs(landAt(x, z) - y)).toBeLessThan(7);
+    for (const site of all) expect(Math.hypot(x - site.x, z - site.z)).toBeGreaterThan(reach(site));
+  }
 });
