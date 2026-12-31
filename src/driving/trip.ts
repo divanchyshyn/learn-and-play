@@ -6,6 +6,7 @@ import type { Hull } from './floating';
 import { rockAt } from './ground';
 import { burnt } from './rules';
 import { landAt } from '../three/harbour/land';
+import { builtAt } from '../three/shore/sites';
 import { BALLOON, ceilingAt, floorAt, inland, placeAt, pushOff } from './world';
 import type { Place, Round } from './world';
 
@@ -77,7 +78,7 @@ function overLand({ x, z, vx, vz }: Hull, metres: number, slope: number, clear: 
 }
 const OVER_STEP = 9;
 /** The highest there is here, whatever it is. */
-export const groundAt = (x: number, z: number, radius: number, there: readonly Round[]): number => Math.max(0, landAt(x, z), rockAt(x, z), floorAt(x, z, Infinity, radius, there));
+export const groundAt = (x: number, z: number, radius: number, there: readonly Round[]): number => Math.max(0, landAt(x, z), builtAt(x, z, radius), rockAt(x, z), floorAt(x, z, Infinity, radius, there));
 /** What goes that high does not fit under the balloon. */
 const UNDER_BALLOON: Round = { x: BALLOON.x, z: BALLOON.z, radius: BALLOON.radius, top: BALLOON.y + BALLOON.tall };
 /** Higher than anything that stands on the ground, and lower than what hangs in the air. */
@@ -142,7 +143,7 @@ export function advance(trip: Trip, drive: Drive, helm: Helm, there: readonly Ro
       const { x, z } = trip.hull;
       const widest = Math.max(...drive.shape.fenders.map(({ radius }) => radius));
       // What dives is among walls as a boat is, at every depth.
-      const floor = flies.keel !== undefined ? Math.min(0, bedAt(x, z) + flies.keel) : y === undefined ? flies.least : Math.max(flies.least, rockAt(x, z), flies.over ? landAt(x, z) : 0, floorAt(x, z, y, widest, around));
+      const floor = flies.keel !== undefined ? Math.min(0, bedAt(x, z) + flies.keel) : y === undefined ? flies.least : Math.max(flies.least, rockAt(x, z), flies.over ? Math.max(landAt(x, z), builtAt(x, z, widest)) : 0, floorAt(x, z, y, widest, around));
       let { needs } = trip.level;
       if (flies.looks && Math.floor(trip.time / LOOKS.every) !== Math.floor((trip.time - STEP) / LOOKS.every)) {
         const { metres, slope } = flies.looks;

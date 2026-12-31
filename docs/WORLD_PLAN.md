@@ -39,9 +39,9 @@ Everything follows rule 7: realistic materials and proportions. People are small
 
 ### Stage 1: the mountainsides (seen from the base, the games and trips)
 
-- [ ] **0.** Save the plan in the repository. Write down today's triangles and draw calls for the base and a trip.
-- [ ] **1. Sites and houses.** New `src/three/shore/sites.ts` (pure data: seeded positions, sizes, heights) and `houses.ts` (few-triangle houses, boathouse, barn, church, hotel). Foundations reach into the slope. Test: every house stands on land and none overlap.
-- [ ] **2. Town and fishing village**, drawn by a new `Shoreline` inside `Hills`, so every scene gets them. Real lit windows and lamps replace the random `townLights`.
+- [x] **0.** Save the plan in the repository. Write down today's triangles and draw calls for the base and a trip.
+- [x] **1. Sites and houses.** New `src/three/shore/sites.ts` (pure data: seeded positions, sizes, heights) and `houses.ts` (few-triangle houses, boathouse, barn, church, hotel). Foundations reach into the slope. Test: every house stands on land and none overlap.
+- [x] **2. Town and fishing village**, drawn by a new `Shoreline` inside `Hills`, so every scene gets them. Real lit windows and lamps replace the random `townLights`.
 - [ ] **3. Forest, farms, road and bridge.** Instanced spruces thin out up the slope, and cars move along the road.
 - [ ] **4. Ski resort.** Snow lies lower there, in the `GROUND` shader. Runs drape over the terrain and glow as if floodlit. Chairs and skiers move.
 - [ ] **5. Chimney smoke**, then tune the look from the base, each game and a trip. Browser tests, pull request 1.
@@ -67,7 +67,11 @@ Everything follows rule 7: realistic materials and proportions. People are small
 
 ## Next
 
-Measure today's triangles and draw calls (rest of step 0), then step 1.
+Step 3: forest, farms, road and bridge.
+
+- Everything drawn in one picture, with shadows and the mirror of the sea, counted at the WebGL calls (this is more than the numbers in `ARCHITECTURE.md`, which leave the mirror out). Before: base 1280 × 800 74 calls and 322,000 triangles; base at 375 × 812 with all vehicles 85 and 401,000; tugboat trip 41 and 326,000. After step 2: base 78 and 342,000.
+- The town goes from 29° to 66°, climbing the slope, because an upright phone sees 47° to 69° from the base.
+- `src/three/shore/`: `sites.ts` has positions, `houses.ts` shapes, `street.ts` quays and lamps, `Shoreline.tsx` draws. `builtAt` is how the rocket knows the roofs. The ground may be stood on by a new building only through `sites()`.
 
 ## How it is built
 

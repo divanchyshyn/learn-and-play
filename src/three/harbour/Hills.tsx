@@ -1,8 +1,9 @@
 import { useEffect, useMemo } from 'react';
-import { AdditiveBlending, BufferAttribute, MeshStandardMaterial, Points, PointsMaterial, BufferGeometry } from 'three';
-import { createRng } from '../../maths';
+import { BufferAttribute, MeshStandardMaterial } from 'three';
+import type { BufferGeometry } from 'three';
 import { skin } from '../shapes';
-import { cragTexture, glowTexture, noiseTexture } from '../textures';
+import { Shoreline } from '../shore/Shoreline';
+import { cragTexture, noiseTexture } from '../textures';
 import { INLAND, mountainAt } from './land';
 import { shore } from './places';
 
@@ -62,26 +63,9 @@ diffuseColor.rgb = ground * (1.0 - 0.42 * vHollow);
 lean *= mix(mix(0.6, 1.0, bare), 0.62, snow);
 `;
 
-function townLights(): BufferGeometry {
-  const { next } = createRng('town');
-  const points: number[] = [];
-  const colours: number[] = [];
-  for (let i = 0; i < 260; i += 1) {
-    const angle = Math.PI * (-0.2 + 1.4 * (i < 150 ? 0.52 + 0.16 * next() ** 2 : next()));
-    const far = shore(angle) + 6;
-    points.push(Math.cos(angle) * far, 1 + next() ** 2 * 11, -Math.sin(angle) * far);
-    const warm = next();
-    colours.push(1, 0.62 + warm * 0.3, 0.3 + warm * 0.5);
-  }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new BufferAttribute(new Float32Array(points), 3));
-  geometry.setAttribute('color', new BufferAttribute(new Float32Array(colours), 3));
-  return geometry;
-}
-
-/** The far shore. It ends the sea softly instead of with a line. It stands in the middle of the world, so do not move it. */
+/** The far shore, and those who live there. It ends the sea softly instead of with a line. It stands in the middle of the world, so do not move it. */
 export function Hills() {
-  const { ground, material, lights } = useMemo(() => {
+  const { ground, material } = useMemo(() => {
     const made = new MeshStandardMaterial({ roughness: 1 });
     made.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, { uNoise: { value: noiseTexture() }, uCrags: { value: cragTexture() } });
@@ -93,19 +77,16 @@ export function Hills() {
         .replace('#include <color_fragment>', GROUND)
         .replace('#include <normal_fragment_maps>', 'normal = normalize(mat3(viewMatrix) * vec3(facing.x + lean.x, facing.y, facing.z + lean.y));');
     };
-    const points = new Points(townLights(), new PointsMaterial({ size: 7, map: glowTexture(), vertexColors: true, transparent: true, depthWrite: false, blending: AdditiveBlending }));
-    return { ground: land(), material: made, lights: points };
+    return { ground: land(), material: made };
   }, []);
   useEffect(() => () => {
     ground.dispose();
     material.dispose();
-    lights.geometry.dispose();
-    (lights.material as PointsMaterial).dispose();
-  }, [ground, material, lights]);
+  }, [ground, material]);
   return (
     <>
       <mesh geometry={ground} material={material} />
-      <primitive object={lights} />
+      <Shoreline />
     </>
   );
 }
