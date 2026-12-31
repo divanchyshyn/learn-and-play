@@ -4,6 +4,7 @@ import { bedAt } from './bed';
 import { kept, parted, roundsOf } from './floating';
 import type { Hull } from './floating';
 import { rockAt } from './ground';
+import { belowAt, needsAhead, needsAround } from './overland';
 import { burnt } from './rules';
 import { landAt } from '../three/harbour/land';
 import { builtAt } from '../three/shore/sites';
@@ -22,7 +23,7 @@ export interface Level {
   vy: number;
   /** What it would land on, straight below. */
   floor: number;
-  /** So high it has to be here to get over all that is ahead. Only for what cannot stop in the air. */
+  /** So high it has to be here to get over all that is ahead. */
   needs?: number;
   /** How hard its engine works by itself, from 0 to 1, for what balances on it. */
   thrust?: number;
@@ -106,6 +107,12 @@ function traffic(trip: Trip, drive: Drive, seconds: number): Round[] {
 /** Higher than anything that stands on the ground, and lower than what hangs in the air. */
 const HIGH = 60;
 
+/** It gets up on what is no higher than this above it. */
+const WALL = 2.5;
+/** Metres above roofs and trees, and how fast it gets there. */
+const [HOVERS, RISES] = [0.4, 9];
+const isTime = ({ time }: Trip): boolean => Math.floor(time / LOOKS.every) !== Math.floor((time - STEP) / LOOKS.every);
+
 const isAdrift = ({ vx, vz, spin }: Hull): boolean => Math.hypot(vx, vz) > 0.002 || Math.abs(spin) > 0.0005;
 const STILL: Helm = { turn: 0, throttle: 0 };
 
@@ -143,8 +150,8 @@ export function advance(trip: Trip, drive: Drive, helm: Helm, there: readonly Ro
     if (fuelled) trip.burnt = Math.min(fuel, trip.burnt + burnt(effort, STEP));
     let hull = drive.step(trip.hull, now, STEP, trip.level);
     const boats = traffic(trip, drive, STEP);
-    const below = flies?.keel !== undefined && trip.level.y <= UNDER;
-    const still = below ? there : [...there, ...boats];
+    const isDeep = flies?.keel !== undefined && trip.level.y <= UNDER;
+    const still = isDeep ? there : [...there, ...boats];
     let around = flies?.over ? [...still, UNDER_BALLOON] : still;
     if (isAdrift(trip.barge)) trip.barge = kept(drift(trip.barge, STEP), BARGE, [...there, ...boats]).hull;
     if (Math.hypot(hull.x - trip.barge.x, hull.z - trip.barge.z) < REACH) {
@@ -161,23 +168,42 @@ export function advance(trip: Trip, drive: Drive, helm: Helm, there: readonly Ro
     }
     // On the water it is a boat.
     const y = flies && flies.keel === undefined && !(flies.floats && trip.level.y < 1) ? trip.level.y : undefined;
-    const own = kept(hull, drive.shape, around, y, flies?.over ? inland : undefined);
+    const own = kept(hull, drive.shape, around, y, y === undefined ? undefined : inland);
+    const from = trip.hull;
     trip.hull = own.hull;
     bump = Math.max(bump, own.bump);
     if (flies) {
-      const { x, z } = trip.hull;
       const widest = Math.max(...drive.shape.fenders.map(({ radius }) => radius));
+      let below = flies.land === 'stops' ? belowAt(trip.hull.x, trip.hull.z, widest, trip.level.y) : null;
+      if (below && trip.level.y < Math.max(below.ground, below.stands) - WALL) {
+        // It is too low to go there, so it stays where it was.
+        bump = Math.max(bump, Math.hypot(trip.hull.vx, trip.hull.vz));
+        trip.hull = { ...trip.hull, x: from.x, z: from.z, vx: 0, vz: 0 };
+        below = belowAt(from.x, from.z, widest, trip.level.y);
+      }
+      const { x, z } = trip.hull;
       // What dives is among walls as a boat is, at every depth.
-      const floor = flies.keel !== undefined ? Math.min(0, bedAt(x, z) + flies.keel) : y === undefined ? flies.least : Math.max(flies.least, rockAt(x, z), flies.over ? Math.max(landAt(x, z), builtAt(x, z, widest)) : 0, floorAt(x, z, y, widest, around));
+      const floor = flies.keel !== undefined ? Math.min(0, bedAt(x, z) + flies.keel) : y === undefined ? flies.least : Math.max(flies.least, below?.ground ?? 0, rockAt(x, z), flies.over ? Math.max(landAt(x, z), builtAt(x, z, widest)) : 0, floorAt(x, z, y, widest, around));
       let { needs } = trip.level;
-      if (flies.looks && Math.floor(trip.time / LOOKS.every) !== Math.floor((trip.time - STEP) / LOOKS.every)) {
+      if (flies.looks && isTime(trip)) {
         const { metres, slope } = flies.looks;
         needs = flies.over ? overLand(trip.hull, metres, slope, flies.over, widest, around) : overAll(trip.hull, metres, slope, widest, around);
+        if (flies.land === 'passes') needs = Math.max(needs, needsAround(x, z));
+      }
+      if (below && isTime(trip)) {
+        const { vx, vz, heading } = trip.hull;
+        // The way it moves, or else the way it is about to.
+        needs = needsAhead(x, z, Math.hypot(vx, vz) > 2 ? Math.atan2(vx, vz) : heading + (now.throttle < 0 ? Math.PI : 0), widest, trip.level.y);
       }
       const next = flies.rise({ ...trip.level, floor, needs }, trip.hull, now, STEP);
       // It cannot come up under a boat.
-      if (below && boats.some((one) => Math.hypot(one.x - x, one.z - z) < one.radius + widest + 4)) next.y = Math.min(next.y, UNDER);
-      next.y = Math.min(flies.most, flies.over ? Infinity : ceilingAt(x, z, trip.level.y, widest), next.y);
+      if (isDeep && boats.some((one) => Math.hypot(one.x - x, one.z - z) < one.radius + widest + 4)) next.y = Math.min(next.y, UNDER);
+      next.y = Math.min(flies.most, flies.over ? Infinity : ceilingAt(x, z, trip.level.y, widest), below?.ceiling ?? Infinity, next.y);
+      // It hovers right above what it cannot land on.
+      if (below && next.y < below.stands + HOVERS) {
+        next.y = Math.max(next.y, Math.min(below.stands + HOVERS, trip.level.y + RISES * STEP));
+        next.vy = Math.max(0, next.vy);
+      }
       if (next.y <= floor) {
         next.y = floor;
         next.vy = Math.max(0, next.vy);

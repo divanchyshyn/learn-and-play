@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { createRng } from '../maths';
-import { moored } from '../three/harbour/places';
+import { inFairway, moored } from '../three/harbour/places';
+import { bridgeAt, onBridge } from '../three/shore/sites';
+import { landAt } from '../three/harbour/land';
 import type { Helm } from '../vehicles/contract';
 import { drive } from '../vehicles/tugboat/sail';
 import { BARGE } from './barge';
+import { bedAt } from './bed';
 import { along, roundsOf } from './floating';
 import type { Hull, HullShape } from './floating';
 import { FIRST_TANK } from '../progress/pay';
@@ -84,6 +87,41 @@ describe('the tugboat', () => {
       if (!gets(1) && !gets(-1)) throw new Error(`Seed ${seed}: stuck at ${from.x.toFixed(1)}, ${from.z.toFixed(1)}`);
     }
   }, 90_000);
+
+  it('sails under the bridge into the bay, stays on the water there, and gets out again', () => {
+    const [x, , z] = onBridge(0.5);
+    for (let seed = 0; seed < 200; seed += 1) {
+      const rng = createRng(`bay ${seed}`);
+      const trip = newTrip({ x: -118, z: -305, heading: Math.atan2(x + 118, z + 305), vx: 0, vz: 0, spin: 0 });
+      let passed = false;
+      const goes = (helm: Helm, seconds: number) => {
+        for (let t = 0; t < seconds; t += 0.5) {
+          advance(trip, drive, helm, others, 0.5);
+          if (inside(trip.hull) > 0.05) throw new Error(`Seed ${seed}: inside something at ${trip.hull.x.toFixed(1)}, ${trip.hull.z.toFixed(1)}`);
+          for (const one of roundsOf(trip.hull, drive.shape)) {
+            const bridge = bridgeAt(one.x, one.z, one.radius - 6);
+            // Its mast is lower than the road, and its hull clear of the towers.
+            if (bridge) { passed = true; expect(bridge.under).toBeGreaterThan(14); }
+            expect(landAt(one.x + one.radius, one.z)).toBe(0);
+          }
+        }
+      };
+      goes(FULL, 22);
+      expect(passed).toBe(true);
+      expect(Math.hypot(trip.hull.x, trip.hull.z)).toBeGreaterThan(Math.hypot(x, z) + 20);
+      for (let i = 0; i < 5; i += 1) goes({ throttle: rng.pick([1, 1, 0.45, -1]), turn: rng.pick([-1, 0, 0, 1]) }, 4);
+      // Home the same way.
+      for (let i = 0; i < 240 && Math.hypot(trip.hull.x, trip.hull.z) > 340; i += 1) {
+        const goal = trip.hull.z < z - 25 ? { x: x - 4, z: z - 12 } : { x: -118, z: -300 };
+        const off = Math.atan2(goal.x - trip.hull.x, goal.z - trip.hull.z) - trip.hull.heading;
+        goes({ throttle: 1, turn: Math.max(-1, Math.min(1, -2 * Math.atan2(Math.sin(off), Math.cos(off)))) }, 0.5);
+      }
+      if (Math.hypot(trip.hull.x, trip.hull.z) > 340) throw new Error(`Seed ${seed}: still in the bay at ${trip.hull.x.toFixed(1)}, ${trip.hull.z.toFixed(1)}`);
+    }
+    // Deep enough for a boat, and for the submarine.
+    expect(inFairway(-192, -490).inside).toBeGreaterThan(50);
+    expect(bedAt(-192, -490)).toBeLessThan(-12);
+  }, 60_000);
 
   it('pushes the barge, and finds it that way', () => {
     const trip = newTrip({ x: 0, z: -120, heading: 0, vx: 0, vz: 0, spin: 0 });

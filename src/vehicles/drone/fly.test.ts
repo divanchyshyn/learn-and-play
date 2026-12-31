@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { along } from '../../driving/floating';
 import { advance, hasLanded, newTrip } from '../../driving/trip';
-import { mooredAt, placeAt, SKERRIES, STACK } from '../../driving/world';
+import { edge, inland, mooredAt, placeAt, SKERRIES, STACK, SUMMIT } from '../../driving/world';
+import { drawnAt } from '../../three/harbour/land';
+import { shore } from '../../three/harbour/places';
+import { onBridge, sites, topOfSite } from '../../three/shore/sites';
 import { createRng } from '../../maths';
 import { atBerth, depthIn, othersThan, outAt, somewhere, whereIs } from '../../test/trips';
 import type { Helm } from '../contract';
@@ -71,26 +74,76 @@ describe('the drone', () => {
   it('never flies into anything, however it is steered, and always gets home by itself', () => {
     for (let seed = 0; seed < 1000; seed += 1) {
       const rng = createRng(`fly ${seed}`);
-      const trip = somewhere(rng, 1, drone, there, 1.2, 51);
+      const trip = somewhere(rng, 1, drone, there, seed % 2 ? 1.2 : 160, seed % 2 ? 51 : 190, seed % 2 ? 8 : -250);
+      const { ...from } = trip.level;
       const says = (what: string) => new Error(`Seed ${seed}: ${what} at ${whereIs(trip)}`);
       let helm: Helm = STILL;
       for (let i = 0; i < 30; i += 1) {
         if (i % 3 === 0) helm = { throttle: rng.pick([1, 1, 0.45, -1, 0]), turn: rng.pick([-1, 0, 0, 1]), lift: rng.pick([-1, -1, 0, 1]) };
+        // Down to the mountains first.
+        if (from.y > 100 && i < 9) helm = { ...helm, lift: -1 };
+        const before = { ...trip.hull, y: trip.level.y };
         advance(trip, drone, helm, there, 0.4);
+        if (Math.hypot(trip.hull.x - before.x, trip.hull.z - before.z, trip.level.y - before.y) > 9) throw says('a jump');
         const deep = depthIn(trip, drone, there);
         if (deep > 0.05) throw says(`${deep.toFixed(2)} m inside something`);
       }
       const { hull, level } = trip;
       advance(trip, drone, { ...STILL, lift: 1 }, there, 3);
-      if (trip.level.y < Math.min(50, level.y + 5)) throw says(`stuck under something from ${hull.x} ${hull.z}`);
+      if (trip.level.y < Math.min(195, level.y + 5)) throw says(`stuck under something from ${hull.x} ${hull.z}`);
       // The battery is empty.
-      for (let i = 0; i < 45 && !(hasLanded(trip) && Math.hypot(trip.hull.x - trip.home.x, trip.hull.z - trip.home.z) < 1.5); i += 1) {
+      for (let i = 0; i < 75 && !(hasLanded(trip) && Math.hypot(trip.hull.x - trip.home.x, trip.hull.z - trip.home.z) < 1.5); i += 1) {
         advance(trip, drone, { ...STILL, throttle: 1 }, there, 2, 0);
         if (depthIn(trip, drone, there) > 0.05) throw says('the autopilot is inside something');
       }
       if (Math.hypot(trip.hull.x - trip.home.x, trip.hull.z - trip.home.z) > 1.5 || Math.abs(trip.level.y - DECK) > 0.1) throw says('not home');
     }
   }, 60_000);
+
+  it('flies over the mountains to the end of the map, and lands on the ground there', () => {
+    const angle = 3.6;
+    const trip = outAt(1, Math.cos(angle) * 200, -Math.sin(angle) * 200, 5, Math.atan2(Math.cos(angle), -Math.sin(angle)));
+    advance(trip, drone, { ...STILL, throttle: 1 }, there, 90);
+    expect(Math.hypot(trip.hull.x, trip.hull.z)).toBeCloseTo(inland(angle) - 5, 0);
+    expect(Math.hypot(trip.hull.x, trip.hull.z)).toBeGreaterThan(edge(angle) + 300);
+    advance(trip, drone, { ...STILL, lift: -1 }, there, 40);
+    expect(hasLanded(trip)).toBe(true);
+    const way = Math.atan2(-trip.hull.z, trip.hull.x);
+    expect(trip.level.y).toBeCloseTo(drawnAt(way, Math.hypot(trip.hull.x, trip.hull.z) - shore(way)), 1);
+  });
+
+  it('gets over the church by itself, and hovers over its roof', () => {
+    const church = sites().find(({ kind }) => kind === 'church')!;
+    const far = Math.hypot(church.x, church.z);
+    const trip = outAt(1, church.x * (1 - 80 / far), church.z * (1 - 80 / far), 8, Math.atan2(church.x, church.z));
+    for (let i = 0; i < 400 && Math.hypot(trip.hull.x, trip.hull.z) < far; i += 1) advance(trip, drone, { ...STILL, throttle: 1 }, there, 0.1);
+    advance(trip, drone, { ...STILL, lift: -1 }, there, 20);
+    expect(trip.level.y).toBeGreaterThan(topOfSite(church));
+    expect(hasLanded(trip)).toBe(false);
+  });
+
+  it('flies under the bridge when it is low, and over it when it is high', () => {
+    const [[ax, , az], [x, y, z], [bx, , bz]] = [onBridge(0.45), onBridge(0.5), onBridge(0.55)];
+    const heading = Math.atan2(bz - az, -(bx - ax));
+    for (const high of [5, 40]) {
+      const trip = outAt(1, x - Math.sin(heading) * 45, z - Math.cos(heading) * 45, high, heading);
+      let over = 0;
+      for (let i = 0; i < 200 && (trip.hull.x - x) * Math.sin(heading) + (trip.hull.z - z) * Math.cos(heading) < 0; i += 1) {
+        advance(trip, drone, { ...STILL, throttle: 1 }, there, 0.1);
+        over = trip.level.y;
+      }
+      expect(Math.hypot(trip.hull.x - x, trip.hull.z - z)).toBeLessThan(6);
+      if (high === 5) expect(over).toBeLessThan(y - 5);
+      else expect(over).toBeGreaterThan(48);
+    }
+  });
+
+  it('finds the mountain top by landing there', () => {
+    const trip = outAt(1, SUMMIT.x, SUMMIT.z, 130);
+    advance(trip, drone, { ...STILL, lift: -1 }, there, 15);
+    expect(trip.level.y).toBeCloseTo(SUMMIT.top, 1);
+    expect(placeAt(trip.hull.x, trip.hull.z, trip.level.y)).toBe('summit');
+  });
 
   it('finds the nest from above, and not from the sea', () => {
     expect(placeAt(STACK.x + 12, STACK.z)).not.toBe('nest');

@@ -140,7 +140,9 @@ export interface Flies {
   keel?: number;
   /** It cannot stop in the air: so many metres ahead it looks for what it has to get over, and how steeply it climbs. */
   looks?: { metres: number; slope: number };
-  /** It flies over the mountains, and always this many metres above everything until it lands. */
+  /** What it does over land. What can stop waits until it is high enough, and lands on the ground. What cannot is kept above everything. */
+  land?: 'stops' | 'passes';
+  /** It flies high over the mountains, and always this many metres above everything until it lands. */
   over?: number;
   /** Its computer: what it does of what it is asked to do. */
   guides?: (trip: Trip, helm: Helm) => Helm;
