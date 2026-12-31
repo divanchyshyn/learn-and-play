@@ -1,18 +1,19 @@
 import { useEffect, useMemo } from 'react';
-import { AdditiveBlending, BufferAttribute, MeshStandardMaterial, Points, PointsMaterial, BufferGeometry } from 'three';
-import { createRng } from '../../maths';
+import { BufferAttribute, MeshStandardMaterial, Vector3 } from 'three';
+import type { BufferGeometry } from 'three';
 import { skin } from '../shapes';
-import { cragTexture, glowTexture, noiseTexture } from '../textures';
-import { INLAND, mountainAt } from './land';
+import { Shoreline } from '../shore/Shoreline';
+import { RESORT } from '../shore/sites';
+import { cragTexture, noiseTexture } from '../textures';
+import { DRAWN, INLAND, mountainAt } from './land';
 import { shore } from './places';
 
 /** Mountains around a fjord. Their colours are in `GROUND`. */
 function land(): BufferGeometry {
-  const [around, out] = [420, 36];
+  const { around, out, bend } = DRAWN;
   const geometry = skin((u, t, at) => {
     const angle = Math.PI * 2 * (1 - u);
-    // The rows are closest at the front, where the slopes are seen best.
-    const v = t ** 1.4;
+    const v = t ** bend;
     const far = shore(angle) + v * INLAND;
     at.set(Math.cos(angle) * far, mountainAt(angle, v), -Math.sin(angle) * far);
   }, around, out);
@@ -51,7 +52,9 @@ vec2 lean = (crag.rg - 0.5) * 1.5 + (stone.gr - 0.5) * 0.9;
 float high = vAt.y + (patches.r - 0.5) * 34.0 + (crag.b - 0.5) * 22.0;
 float steep = 1.0 - normalize(vec3(facing.x + lean.x * 0.5, facing.y, facing.z + lean.y * 0.5)).y;
 float bare = smoothstep(58.0, 80.0, high + steep * 40.0 + (grain.r - 0.5) * 16.0);
-float snow = smoothstep(84.0, 96.0, high - steep * 62.0 + vHollow * 9.0 + (grain.r - 0.5) * 14.0);
+// At the ski resort it lies further down.
+float resort = 1.0 - smoothstep(uResort.z * 0.45, uResort.z, distance(vAt.xz, uResort.xy) + (patches.g - 0.5) * 50.0);
+float snow = smoothstep(84.0 - 86.0 * resort, 96.0 - 82.0 * resort, high - steep * 62.0 + vHollow * 9.0 + (grain.r - 0.5) * 14.0);
 vec3 forest = mix(vec3(0.016, 0.03, 0.018), vec3(0.05, 0.068, 0.03), grain.b * 0.65 + patches.g * 0.35);
 vec3 rock = vec3(0.112, 0.114, 0.112) * (0.45 + 0.65 * stone.b + 0.45 * patches.b);
 vec3 ground = mix(mix(forest, rock, bare), vec3(0.6, 0.66, 0.7), snow);
@@ -62,50 +65,30 @@ diffuseColor.rgb = ground * (1.0 - 0.42 * vHollow);
 lean *= mix(mix(0.6, 1.0, bare), 0.62, snow);
 `;
 
-function townLights(): BufferGeometry {
-  const { next } = createRng('town');
-  const points: number[] = [];
-  const colours: number[] = [];
-  for (let i = 0; i < 260; i += 1) {
-    const angle = Math.PI * (-0.2 + 1.4 * (i < 150 ? 0.52 + 0.16 * next() ** 2 : next()));
-    const far = shore(angle) + 6;
-    points.push(Math.cos(angle) * far, 1 + next() ** 2 * 11, -Math.sin(angle) * far);
-    const warm = next();
-    colours.push(1, 0.62 + warm * 0.3, 0.3 + warm * 0.5);
-  }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new BufferAttribute(new Float32Array(points), 3));
-  geometry.setAttribute('color', new BufferAttribute(new Float32Array(colours), 3));
-  return geometry;
-}
-
-/** The far shore. It ends the sea softly instead of with a line. It stands in the middle of the world, so do not move it. */
+/** The far shore, and those who live there. It ends the sea softly instead of with a line. It stands in the middle of the world, so do not move it. */
 export function Hills() {
-  const { ground, material, lights } = useMemo(() => {
+  const { ground, material } = useMemo(() => {
     const made = new MeshStandardMaterial({ roughness: 1 });
     made.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, { uNoise: { value: noiseTexture() }, uCrags: { value: cragTexture() } });
+      Object.assign(shader.uniforms, { uNoise: { value: noiseTexture() }, uCrags: { value: cragTexture() }, uResort: { value: new Vector3(RESORT.x, RESORT.z, RESORT.radius) } });
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nattribute float hollow;\nvarying float vHollow;\nvarying vec3 vAt;\nvarying vec3 vFacing;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position;\nvFacing = normal;\nvHollow = hollow;');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying float vHollow;\nvarying vec3 vAt;\nvarying vec3 vFacing;\nuniform sampler2D uNoise;\nuniform sampler2D uCrags;')
+        .replace('#include <common>', '#include <common>\nvarying float vHollow;\nvarying vec3 vAt;\nvarying vec3 vFacing;\nuniform sampler2D uNoise;\nuniform sampler2D uCrags;\nuniform vec3 uResort;')
         .replace('#include <color_fragment>', GROUND)
         .replace('#include <normal_fragment_maps>', 'normal = normalize(mat3(viewMatrix) * vec3(facing.x + lean.x, facing.y, facing.z + lean.y));');
     };
-    const points = new Points(townLights(), new PointsMaterial({ size: 7, map: glowTexture(), vertexColors: true, transparent: true, depthWrite: false, blending: AdditiveBlending }));
-    return { ground: land(), material: made, lights: points };
+    return { ground: land(), material: made };
   }, []);
   useEffect(() => () => {
     ground.dispose();
     material.dispose();
-    lights.geometry.dispose();
-    (lights.material as PointsMaterial).dispose();
-  }, [ground, material, lights]);
+  }, [ground, material]);
   return (
     <>
       <mesh geometry={ground} material={material} />
-      <primitive object={lights} />
+      <Shoreline />
     </>
   );
 }

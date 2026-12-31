@@ -255,8 +255,8 @@ cover the game with its own keyboard.
 
 | Part | What it is |
 | --- | --- |
-| `Harbour` | All of it: sea, mountains, quays, slip, shed. Six draw calls. Its measures are in `harbour/places.ts` |
-| `Water`, `Hills` | Sea that mirrors what is above it, at y = 0, and the mountains around it |
+| `Harbour` | All of it: sea, mountains with those who live there, quays, slip, shed. Its measures are in `harbour/places.ts` |
+| `Water`, `Hills` | Sea that mirrors what is above it, at y = 0, and the mountains around it with the town, the villages, the road and the ski resort |
 | `Quay` | A block of quay: `<Quay x={[-10, 10]} z={[-4, 4]} />`. Its top is 2 m above the sea |
 | `CastConcrete` | The concrete of the ground, as a material for your own mesh |
 | `Crane` | `<Crane at={[0, 2, 0]} hook={[8, 6, 0]} onArrive={…}>load</Crane>`. Change `hook` and it moves there. It reaches 6 to 20 m |
@@ -280,6 +280,18 @@ const redContainer = () => container('#7c3426');
 </Stage>
 ```
 
+### The shore: `src/three/shore`
+
+`Hills` draws `Shoreline`, so every scene with mountains has the same town, fishing village, farms, forest, road, bridge
+and ski resort. `sites.ts` says where every building stands, `houses.ts` what it looks like, and `street.ts`,
+`road.ts`, `slope.ts` and `fields.ts` what is on the ground. Windows are one mesh that shines by itself, lamps one
+`Glow`, and what moves (`Traffic`, `Resort`, `Smoke`) is instanced or moved in the shader. Nothing here casts shadows.
+
+- Places are an angle and metres in from the shore: `inland(angle, metres)`. `drawnAt` is the height of the ground
+  as it is drawn, for what lies on it.
+- Boats turn 45 m from the shore, so they never touch any of it. The rocket flies over it: `builtAt` says how high.
+- `shore.test.ts` checks that nothing overlaps, floats or stands on the road.
+
 ### Building your own models
 
 `Solid` puts many shapes together into one draw call, each with its own finish:
@@ -298,10 +310,11 @@ things that stand still together with `mergeGeometries` and `placed`, and keep
 apart only what moves. A game can add to the material of `Surface` with `extra`, as the
 light through the waves in `src/games/fishing/sea.ts`. For many equal things that move, use an instanced mesh.
 
-A phone should manage 30 frames a second: stay below about 60 draw calls and
-200,000 triangles, and create nothing inside `useFrame`. On a phone screen the
-heaviest pages have 53 calls (Katapulten) and 175,000 triangles (the base with all
-the vehicles). On a wide screen that base has 68 calls.
+A phone should manage 30 frames a second: stay below about 90 draw calls and
+350,000 triangles, and create nothing inside `useFrame`. On a phone screen the
+heaviest pages had 53 calls (Katapulten) and 175,000 triangles (the base with all
+the vehicles) before the shore was built, which adds about 20 calls and 50,000 to 100,000 triangles, most of them
+twice because the sea mirrors them. The slowest phone it is made for is one with a Snapdragon 7s Gen 2.
 
 ## A new vehicle
 

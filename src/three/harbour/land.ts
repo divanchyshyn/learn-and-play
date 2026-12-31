@@ -46,3 +46,28 @@ export function landAt(x: number, z: number): number {
   const v = (Math.hypot(x, z) - shore(angle)) / INLAND;
   return v <= 0 ? 0 : Math.max(0, mountainAt(angle < 0 ? angle + Math.PI * 2 : angle, Math.min(1, v)));
 }
+
+/** The land is drawn as this many strips around the fjord, each with so many steps inland. The steps are closest at the front, where the slopes are seen best. */
+export const DRAWN = { around: 420, out: 36, bend: 1.4 } as const;
+
+const corners = new Map<number, number>();
+function corner(strip: number, step: number): number {
+  const key = strip * 100 + step;
+  let y = corners.get(key);
+  if (y === undefined) {
+    y = mountainAt((strip / DRAWN.around) * Math.PI * 2, (step / DRAWN.out) ** DRAWN.bend);
+    corners.set(key, y);
+  }
+  return y;
+}
+/** The height of the land as it is drawn, so many metres in from the shore. What lies on the ground follows this. */
+export function drawnAt(angle: number, metres: number): number {
+  const across = (((angle / (Math.PI * 2)) % 1) + 1) % 1 * DRAWN.around;
+  const v = Math.min(1, Math.max(0, metres / INLAND));
+  const step = Math.min(DRAWN.out - 1, Math.floor(v ** (1 / DRAWN.bend) * DRAWN.out));
+  const [near, far] = [(step / DRAWN.out) ** DRAWN.bend, ((step + 1) / DRAWN.out) ** DRAWN.bend];
+  const [strip, side, out] = [Math.floor(across), across % 1, (v - near) / (far - near)];
+  const next = (strip + 1) % DRAWN.around;
+  const [a, b] = [corner(strip, step) * (1 - side) + corner(next, step) * side, corner(strip, step + 1) * (1 - side) + corner(next, step + 1) * side];
+  return a * (1 - out) + b * out;
+}

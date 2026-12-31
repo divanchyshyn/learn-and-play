@@ -7,6 +7,7 @@ import { useLanguage, useWords } from '../language/useLanguage';
 import { ChaseCamera, Crane, CRANE_AT, Harbour, Model, moored, Stage, StillShadows, Wake } from '../three';
 import type { Point } from '../three';
 import { landAt } from '../three/harbour/land';
+import { builtAt } from '../three/shore/sites';
 import { simplify } from '../three/simplify';
 import { fuelIn, progress } from '../progress';
 import { useReducedMotion } from '../ui';
@@ -96,7 +97,7 @@ function Fjord({ trip, others, building, found, towed, berth, ...sailing }: Prop
     const { hull, level } = trip.current;
     const moves = Math.abs(along(hull)) > 0.6;
     // Behind it there may be a mountain.
-    if (drive.flies?.over) return { x: hull.x, y: level.y, z: hull.z, heading: hull.heading, moves, leastAt: (x: number, z: number) => landAt(x, z) + 5 };
+    if (drive.flies?.over) return { x: hull.x, y: level.y, z: hull.z, heading: hull.heading, moves, leastAt: (x: number, z: number) => Math.max(landAt(x, z), builtAt(x, z)) + 5 };
     if (!dives) return { x: hull.x, y: level.y, z: hull.z, heading: hull.heading, moves };
     // The camera follows it down before all of it is under water, so that it never disappears.
     return { x: hull.x, y: level.y, z: hull.z, heading: hull.heading, moves, most: MathUtils.lerp(20, -0.8, MathUtils.smoothstep(-level.y, 0.4, 3)), leastAt: (x: number, z: number) => bedAt(x, z) + 1.4 };
