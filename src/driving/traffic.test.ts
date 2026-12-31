@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { createRng } from '../maths';
 import { shore } from '../three/harbour/places';
+import { roundsOf } from './floating';
 import { COURSES, courseAt, FERRY_QUAYS, newTraffic, roundsOfVessel, sail } from './traffic';
 import type { Vessel } from './traffic';
 import { advance, newTrip } from './trip';
@@ -103,3 +105,44 @@ it('finds the ferry by meeting it, where it is', () => {
   expect(meets(0)).toBe('ferry');
   expect(meets(-60)).not.toBe('ferry');
 });
+
+it('never sails through the player, never throws it about, and always lets it get away', () => {
+  for (let seed = 0; seed < 300; seed += 1) {
+    const rng = createRng(`meets ${seed}`);
+    const k = seed % COURSES.length;
+    const course = COURSES[k]!;
+    const at = rng.next() * course.length;
+    const { x, z } = courseAt(course, at);
+    const [angle, far] = [rng.next() * 7, 32 + rng.next() * 25];
+    const start = { x: x + Math.cos(angle) * far, z: z + Math.sin(angle) * far, vx: 0, vz: 0, spin: 0 };
+    if (pushOff(start.x, start.z, 16)) continue;
+    // Straight at it, more or less.
+    const trip = newTrip({ ...start, heading: Math.atan2(x - start.x, z - start.z) + (rng.next() - 0.5) * 0.8 });
+    trip.traffic[k] = { at, speed: course.speed, way: course.shuttles && rng.chance(0.5) ? -1 : 1, waits: 0, held: false };
+    const says = (what: string) => new Error(`Seed ${seed}, ${course.kind}: ${what} at ${trip.hull.x.toFixed(1)}, ${trip.hull.z.toFixed(1)}`);
+    let helm = { throttle: 1, turn: 0 };
+    const goes = (steps: number) => {
+      for (let i = 0; i < steps; i += 1) {
+        const before = trip.hull;
+        advance(trip, tugboat, helm, [], 0.1);
+        // Close to the shore the edge of the fjord moves it too, and where that bends it is further.
+        const inOpen = Math.hypot(before.x, before.z) < edge(Math.atan2(-before.z, before.x)) - 30;
+        if (inOpen && Math.hypot(trip.hull.x - before.x, trip.hull.z - before.z) > 1.5) throw says('thrown');
+        const deep = Math.max(...roundsOf(trip.hull, tugboat.shape).flatMap((own) => roundsOfVessel(course, trip.traffic[k]!.at).map((one) => one.radius + own.radius - Math.hypot(own.x - one.x, own.z - one.z))));
+        if (deep > 0.35) throw says(`${deep.toFixed(2)} m inside`);
+      }
+    };
+    for (let i = 0; i < 5; i += 1) {
+      helm = { throttle: rng.pick([1, 1, 0.45, 0, -1]), turn: rng.pick([-1, 0, 0, 1]) };
+      goes(40);
+    }
+    const from = trip.hull;
+    let gone = 0;
+    for (const throttle of [-1, 1]) {
+      helm = { throttle, turn: 0 };
+      goes(80);
+      gone = Math.max(gone, Math.hypot(trip.hull.x - from.x, trip.hull.z - from.z));
+    }
+    if (gone < 8) throw says('stuck');
+  }
+}, 60_000);

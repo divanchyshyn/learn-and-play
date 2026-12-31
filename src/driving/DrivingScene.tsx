@@ -7,6 +7,7 @@ import { useLanguage, useWords } from '../language/useLanguage';
 import { ChaseCamera, Crane, CRANE_AT, Harbour, Model, moored, Quarter, Stage, StillShadows, Wake } from '../three';
 import type { Point } from '../three';
 import { landAt } from '../three/harbour/land';
+import { KNOLLS } from '../three/island/places';
 import { builtAt } from '../three/shore/sites';
 import { simplify } from '../three/simplify';
 import { fuelIn, progress } from '../progress';
@@ -26,6 +27,12 @@ import { CloudSea, Summit } from './HighScene';
 import { UnderWater } from './UnderScene';
 import { WORDS } from './words';
 import type { Place, Round } from './world';
+
+/** The lowest a camera gets by the wooded hill of the island: it rises before it is there, and looks down over the trees. */
+function overHill(x: number, z: number): number {
+  const near = Math.max(...KNOLLS.map((one) => 1 - Math.hypot(x - one.x, z - one.z) / (one.radius + 14)));
+  return near <= 0 ? -Infinity : MathUtils.smoothstep(near, 0, 0.45) * 25;
+}
 
 /** The camera is never close, so corners nearer each other than this can be one. */
 const GRID = 0.05;
@@ -111,9 +118,9 @@ function Fjord({ trip, others, building, found, towed, berth, ...sailing }: Prop
     const moves = Math.abs(along(hull)) > 0.6;
     // Behind it there may be a mountain.
     if (drive.flies?.over) return { x: hull.x, y: level.y, z: hull.z, heading: hull.heading, moves, leastAt: (x: number, z: number) => Math.max(landAt(x, z), builtAt(x, z)) + 5 };
-    if (!dives) return { x: hull.x, y: level.y, z: hull.z, heading: hull.heading, moves };
+    if (!dives) return { x: hull.x, y: level.y, z: hull.z, heading: hull.heading, moves, leastAt: overHill };
     // The camera follows it down before all of it is under water, so that it never disappears.
-    return { x: hull.x, y: level.y, z: hull.z, heading: hull.heading, moves, most: MathUtils.lerp(20, -0.8, MathUtils.smoothstep(-level.y, 0.4, 3)), leastAt: (x: number, z: number) => bedAt(x, z) + 1.4 };
+    return { x: hull.x, y: level.y, z: hull.z, heading: hull.heading, moves, most: MathUtils.lerp(20, -0.8, MathUtils.smoothstep(-level.y, 0.4, 3)), leastAt: (x: number, z: number) => Math.max(overHill(x, z), bedAt(x, z) + 1.4) };
   };
   const dry = useRef<Group>(null);
   const { wake, view } = drive;
