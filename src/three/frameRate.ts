@@ -1,4 +1,4 @@
-/** Measures the frame rate and decides one thing from it: how sharp to draw. */
+/** Measures the frame rate and decides one thing from it: how sharp to draw. Also says how often to draw. */
 
 const WINDOW_MS = 1000;
 /** A longer gap than this is a pause, such as a hidden page, not a slow frame. */
@@ -44,7 +44,29 @@ export class FrameMeter {
   }
 }
 
-/** Device pixels per CSS pixel. It is never more than `cap`, because no one sees the difference. */
-export function pixelRatio(devicePixelRatio: number, sharpness: number, cap = 1.75): number {
-  return Math.min(Math.max(1, devicePixelRatio), cap) * sharpness;
+/**
+ * A picture is drawn when at least this long has gone since the last one. A screen that shows 120 pictures a second gets 60,
+ * and those that show 60 or 90 get them all, so that the movement stays even. More only makes a tablet warm.
+ */
+const LEAST_MS = 10.5;
+
+/** Says which of the pictures that the screen can show are drawn. */
+export class Pace {
+  private last = -Infinity;
+
+  /** Call it each time the screen is ready for one. */
+  due(now: number): boolean {
+    if (now - this.last < LEAST_MS) return false;
+    this.last = now;
+    return true;
+  }
+}
+
+/** The most pixels in a whole window. It is a little more than a tablet of 1280 × 800 has at 1.75. */
+const MOST_PIXELS = 3_300_000;
+
+/** Device pixels per CSS pixel. It is never more than `cap`, because no one sees the difference, and less in a very large window of `area` CSS pixels. */
+export function pixelRatio(devicePixelRatio: number, sharpness: number, area = 0, cap = 1.75): number {
+  const room = Math.max(1, Math.sqrt(MOST_PIXELS / area));
+  return Math.min(Math.max(1, devicePixelRatio), cap, room) * sharpness;
 }

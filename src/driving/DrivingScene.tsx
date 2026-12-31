@@ -15,7 +15,7 @@ import { useReducedMotion } from '../ui';
 import type { Drive, Helm, VehicleModel } from '../vehicles/contract';
 import { Afloat, Building } from '../vehicles/HarbourScene';
 import type { InBuild, InHarbour } from '../vehicles/inHarbour';
-import { InPose, useVehicle, VehicleBody } from '../vehicles/VehicleScene';
+import { InPose, useVehicle, VehicleBody, WithVehicles } from '../vehicles/VehicleScene';
 import { Moorings, Porpoises, Vessels } from './AfloatScene';
 import { bedAt } from './bed';
 import { along } from './floating';
@@ -164,7 +164,7 @@ function Fjord({ trip, others, building, found, towed, berth, ...sailing }: Prop
 
 /** The fjord, with the vehicle that is out on it, seen from behind. */
 export default function DrivingScene(props: Props) {
-  const { vehicle, trip, onReady } = props;
+  const { vehicle, others, building, trip, onReady } = props;
   const language = useLanguage();
   const t = useWords(WORDS);
   const middle = (): Point => {
@@ -177,7 +177,9 @@ export default function DrivingScene(props: Props) {
   }, [trip]);
   return (
     <Stage label={t.scene(vehicle.title[language])} shadowReach={44} shadowsFollow={middle} onReady={onReady}>
-      <Fjord {...props} />
+      <WithVehicles vehicles={[vehicle, ...others.map((other) => other.vehicle), ...(building ? [building.vehicle] : [])]}>
+        <Fjord {...props} />
+      </WithVehicles>
     </Stage>
   );
 }

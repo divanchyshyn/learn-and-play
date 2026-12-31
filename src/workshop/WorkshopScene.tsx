@@ -13,7 +13,7 @@ import type { VehicleModel } from '../vehicles/contract';
 import type { Paint } from '../vehicles/paints';
 import type { VehicleEntry } from '../vehicles/registry';
 import { builtAt, buildRigging, riggingOf } from '../vehicles/rigging';
-import { InPose, useVehicle, VehicleBody } from '../vehicles/VehicleScene';
+import { InPose, useVehicle, VehicleBody, WithVehicles } from '../vehicles/VehicleScene';
 import { WORDS } from './words';
 
 const LAUNCH_SECONDS = 15;
@@ -222,8 +222,10 @@ export default function WorkshopScene(props: Props) {
     : [t.onSlip(title[language]), mounted.length > 0 ? t.mounted(mounted.map(nameOf)) : words.bare[language], ...(part ? [t.inCrane(nameOf(part))] : [])].join(' ');
   return (
     <Stage label={label} shadowReach={26} still={calm} onReady={props.onReady}>
-      <Harbour />
-      <Yard {...props} />
+      <WithVehicles vehicles={[vehicle]}>
+        <Harbour />
+        <Yard {...props} />
+      </WithVehicles>
     </Stage>
   );
 }

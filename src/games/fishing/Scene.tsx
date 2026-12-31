@@ -1,6 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import type { RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { DoubleSide, MathUtils, PlaneGeometry } from 'three';
 import type { BufferGeometry, Group, Mesh } from 'three';
 import { useWords } from '../../language/useLanguage';
@@ -203,14 +203,32 @@ function Sunk({ make, extra, shadow = false }: { make: () => BufferGeometry; ext
   return <mesh layers-mask={BELOW} geometry={geometry} castShadow={shadow} receiveShadow><Surface extra={extra} side={DoubleSide} /></mesh>;
 }
 
-function World({ order, trip, caught, outcome, onFish }: Omit<Props, 'label'>) {
+/** The boat that came for this order, its catch, and what lies on the bottom this time. */
+function Visit({ order, trip, caught, outcome, onFish }: Omit<Props, 'label'>) {
   const calm = useReducedMotion();
   const moored = useRef({ x: calm ? 0 : -8, y: 0 });
+  const spray = useRef<Spray>(null);
+  const lost = useCallback(() => find(trip), [trip]);
+  return (
+    <>
+      <Sunk make={lost} extra={SUNK} shadow />
+      <Particles ref={spray} />
+      <Boat order={order} caught={caught} outcome={outcome} moored={moored} />
+      {order.fish.map((weight, i) => {
+        const nr = caught.indexOf(i);
+        return <Fish key={i} weight={weight} heaviest={Math.max(...order.fish)} place={i} count={order.fish.length} hangs={nr < 0 ? null : { nr, of: caught.length }} moored={moored} spray={spray} onPress={() => onFish(i)} />;
+      })}
+    </>
+  );
+}
+
+/** The sea and all around it. It stays from one order to the next. */
+function World({ children }: { children: ReactNode }) {
+  const calm = useReducedMotion();
   const camera = useThree((state) => state.camera);
   useLayoutEffect(() => {
     camera.layers.mask |= BELOW;
   }, [camera]);
-  const spray = useRef<Spray>(null);
   const { pane, crest, far, near } = useMemo(() => ({ pane: new PlaneGeometry(60, 9).translate(0, -4.5, 0), crest: new PlaneGeometry(60, 10).translate(0, -4, 0), far: farWater(), near: nearWater() }), []);
   useEffect(() => () => {
     pane.dispose();
@@ -218,7 +236,6 @@ function World({ order, trip, caught, outcome, onFish }: Omit<Props, 'label'>) {
     far.dispose();
     near.dispose();
   }, [pane, crest, far, near]);
-  const lost = useCallback(() => find(trip), [trip]);
   useFrame((_, delta) => {
     if (!calm) tick(Math.min(delta, 0.1));
   });
@@ -233,17 +250,11 @@ function World({ order, trip, caught, outcome, onFish }: Omit<Props, 'label'>) {
         <Sunk make={sand} extra={SAND} />
         <Sunk make={reef} extra={SUNK} shadow />
         <Sunk make={weed} extra={SUNK} />
-        <Sunk make={lost} extra={SUNK} shadow />
         <Drifting />
         {!calm && <Visitors />}
         {!calm && <Gulls />}
         <mesh layers-mask={BELOW} geometry={crest} position={[0, 0, FRONT + 0.03]} material={near} renderOrder={2} />
-        <Particles ref={spray} />
-        <Boat key={trip} order={order} caught={caught} outcome={outcome} moored={moored} />
-        {order.fish.map((weight, i) => {
-          const nr = caught.indexOf(i);
-          return <Fish key={`${trip} ${i}`} weight={weight} heaviest={Math.max(...order.fish)} place={i} count={order.fish.length} hangs={nr < 0 ? null : { nr, of: caught.length }} moored={moored} spray={spray} onPress={() => onFish(i)} />;
-        })}
+        {children}
       </group>
     </>
   );
@@ -256,8 +267,10 @@ export function Scene(props: Props) {
   const fallback = <p className={styles.plain}>{sign(rest.order)}<br />{sumOf(rest.order, rest.caught) || '–'}</p>;
   return (
     <Stage label={label} still={calm} shadowReach={8} fallback={fallback}>
-      {/* A new boat for every order. */}
-      <World key={rest.trip} {...rest} />
+      <World>
+        {/* A new boat for every order. */}
+        <Visit key={rest.trip} {...rest} />
+      </World>
     </Stage>
   );
 }

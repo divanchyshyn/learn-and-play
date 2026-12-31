@@ -22,7 +22,8 @@ export function FitCamera({ orbit = false, follow, ...view }: View & { orbit?: b
 
   // As text, so that a new object with the same numbers does not move the camera.
   const wanted = JSON.stringify(view);
-  const goal = useMemo(() => framing(JSON.parse(wanted) as View, fov, aspect), [wanted, fov, aspect]);
+  const box = useMemo(() => JSON.parse(wanted) as View, [wanted]);
+  const goal = useMemo(() => framing(box, fov, aspect), [box, fov, aspect]);
   const looksAt = useRef<Vector3 | null>(null);
   const arrived = useRef(false);
 
@@ -33,7 +34,7 @@ export function FitCamera({ orbit = false, follow, ...view }: View & { orbit?: b
 
   useFrame((_, delta) => {
     if (arrived.current && !follow) return;
-    const { position, target: middle } = follow ? framing({ ...(JSON.parse(wanted) as View), center: follow() }, fov, aspect) : goal;
+    const { position, target: middle } = follow ? framing({ ...box, center: follow() }, fov, aspect) : goal;
     const target = (looksAt.current ??= middle.clone());
     const first = camera.userData.placed !== true;
     camera.userData.placed = true;
