@@ -291,6 +291,7 @@
 
 .found {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-1);
   margin: 0 0 0 auto;
   padding: var(--space-1);
@@ -336,6 +337,28 @@
   border-radius: var(--radius);
   background: var(--panel);
   font-weight: 500;
+}
+
+/* A narrow phone: two rows of what is found, and the rest a little further down. */
+@media (max-width: 480px) {
+  .gauge {
+    flex: none;
+    width: 8rem;
+  }
+
+  .found li {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .found svg {
+    padding: 3px;
+  }
+
+  .fleet,
+  .news {
+    top: 5.75rem;
+  }
 }
 
 /* Where the Workshop has its controls: below, and at the side on wider screens. */

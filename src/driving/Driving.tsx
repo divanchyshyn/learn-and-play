@@ -14,6 +14,7 @@ import type { Hull } from './floating';
 import { Found } from './Found';
 import { Gauge } from './Gauge';
 import { Pump } from './Pump';
+import { ANSWERS, horn } from './sounds';
 import { newTrip, towHome } from './trip';
 import type { Trip } from './trip';
 import { WORDS } from './words';
@@ -116,6 +117,7 @@ export default function Driving({ vehicle }: { vehicle: VehicleEntry }) {
     if (!progress.find(place)) return;
     setNews(place);
     play('solved');
+    ANSWERS[place]?.();
   };
 
   const quietUntil = useRef(0);
@@ -156,6 +158,7 @@ export default function Driving({ vehicle }: { vehicle: VehicleEntry }) {
             onBurn={burn}
             onPlace={arrive}
             onBump={bump}
+            onWarned={() => horn()}
             onPower={(power) => engine.current?.set(power)}
             onReady={setReady}
           />

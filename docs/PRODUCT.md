@@ -61,8 +61,16 @@ The price changes only when fuel is bought, never while the player saves for it.
 - With nothing left, the player buys more on the spot, goes home for free, or goes to
   the games to earn. Nobody gets stuck.
 - There are places to find: a lighthouse that lights up and stays lit, seals, a
-  wreck, and a loose barge that can be pushed. They are remembered, and pay nothing.
+  wreck, a loose barge that can be pushed, a town whose church bells answer, a fishing
+  village on posts, a salmon farm, a cabin on an islet where the light goes on, a ferry
+  that sounds its horn, and from the rocket a ski resort. They are remembered, and pay nothing.
   Only those that this vehicle can find are shown.
+
+**The fjord is alive.** Around it people live in a town, a fishing village and on farms, with
+cars on the road, a lift and skiers. A ferry, two fishing boats and a sailing boat go their own
+way. They stop for whoever is in front of them, and never push anyone. Porpoises and salmon jump,
+and gulls circle. The island has a square with a café, a marina and a hill with cabins. With
+less movement chosen on the device, all of it stands still.
 
 A trip is a reward and not a game, so the rules below about maths every 20 seconds do
 not apply to it. There are no tasks, points, races or damage out there.

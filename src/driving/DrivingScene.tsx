@@ -4,9 +4,10 @@ import type { RefObject } from 'react';
 import { MathUtils } from 'three';
 import type { Group } from 'three';
 import { useLanguage, useWords } from '../language/useLanguage';
-import { ChaseCamera, Crane, CRANE_AT, Harbour, Model, moored, Stage, StillShadows, Wake } from '../three';
+import { ChaseCamera, Crane, CRANE_AT, Harbour, Model, moored, Quarter, Stage, StillShadows, Wake } from '../three';
 import type { Point } from '../three';
 import { landAt } from '../three/harbour/land';
+import { KNOLLS } from '../three/island/places';
 import { builtAt } from '../three/shore/sites';
 import { simplify } from '../three/simplify';
 import { fuelIn, progress } from '../progress';
@@ -15,6 +16,7 @@ import type { Drive, Helm, VehicleModel } from '../vehicles/contract';
 import { Afloat, Building } from '../vehicles/HarbourScene';
 import type { InBuild, InHarbour } from '../vehicles/inHarbour';
 import { InPose, useVehicle, VehicleBody } from '../vehicles/VehicleScene';
+import { Moorings, Porpoises, Vessels } from './AfloatScene';
 import { bedAt } from './bed';
 import { along } from './floating';
 import { ROCKS, yard } from './models';
@@ -25,6 +27,12 @@ import { CloudSea, Summit } from './HighScene';
 import { UnderWater } from './UnderScene';
 import { WORDS } from './words';
 import type { Place, Round } from './world';
+
+/** The lowest a camera gets by the wooded hill of the island: it rises before it is there, and looks down over the trees. */
+function overHill(x: number, z: number): number {
+  const near = Math.max(...KNOLLS.map((one) => 1 - Math.hypot(x - one.x, z - one.z) / (one.radius + 14)));
+  return near <= 0 ? -Infinity : MathUtils.smoothstep(near, 0, 0.45) * 25;
+}
 
 /** The camera is never close, so corners nearer each other than this can be one. */
 const GRID = 0.05;
@@ -51,22 +59,34 @@ interface Props extends InHarbour {
   onBump: (speed: number) => void;
   /** The engine works this hard from now on, from 0 to 1. Null when it is off. */
   onPower: (power: number | null) => void;
+  /** The ferry has to wait for it. */
+  onWarned: () => void;
   onReady?: (ready: boolean) => void;
 }
 
 /** Used fuel is written down when it is this much, about once a second. */
 const SAVED_ML = 100;
 
-function Sailing({ vehicle, model, drive, trip, helm, there, parts, colour, onBurn, onPlace, onBump, onPower }: Pick<Props, 'vehicle' | 'trip' | 'helm' | 'there' | 'parts' | 'colour' | 'onBurn' | 'onPlace' | 'onBump' | 'onPower'> & { model: VehicleModel; drive: Drive }) {
+/** Seconds between two warnings from the ferry. */
+const HORN_REST = 12;
+
+function Sailing({ vehicle, model, drive, trip, helm, there, parts, colour, onBurn, onPlace, onBump, onWarned, onPower }: Pick<Props, 'vehicle' | 'trip' | 'helm' | 'there' | 'parts' | 'colour' | 'onBurn' | 'onPlace' | 'onBump' | 'onWarned' | 'onPower'> & { model: VehicleModel; drive: Drive }) {
   const calm = useReducedMotion();
   const place = useRef<Group>(null);
   const heard = useRef<number | null>(null);
+  const warned = useRef(-Infinity);
   useFrame((_, delta) => {
     const now = trip.current;
+    now.calm = calm;
     const fuel = fuelIn(progress.store.getState().vehicles[vehicle.slug]);
     const { bump, place: here } = advance(now, drive, helm.current, there, Math.min(delta, 0.1), fuel);
     if (bump > 0.5) onBump(bump);
     if (here) onPlace(here);
+    // It sounds its horn once, and not again before it has gone on for a while.
+    if (now.traffic[0]!.held) {
+      if (now.time - warned.current > HORN_REST) onWarned();
+      warned.current = now.time;
+    }
     const power = now.power === null ? null : Math.round(now.power * 10) / 10;
     if (power !== heard.current) {
       heard.current = power;
@@ -98,9 +118,9 @@ function Fjord({ trip, others, building, found, towed, berth, ...sailing }: Prop
     const moves = Math.abs(along(hull)) > 0.6;
     // Behind it there may be a mountain.
     if (drive.flies?.over) return { x: hull.x, y: level.y, z: hull.z, heading: hull.heading, moves, leastAt: (x: number, z: number) => Math.max(landAt(x, z), builtAt(x, z)) + 5 };
-    if (!dives) return { x: hull.x, y: level.y, z: hull.z, heading: hull.heading, moves };
+    if (!dives) return { x: hull.x, y: level.y, z: hull.z, heading: hull.heading, moves, leastAt: overHill };
     // The camera follows it down before all of it is under water, so that it never disappears.
-    return { x: hull.x, y: level.y, z: hull.z, heading: hull.heading, moves, most: MathUtils.lerp(20, -0.8, MathUtils.smoothstep(-level.y, 0.4, 3)), leastAt: (x: number, z: number) => bedAt(x, z) + 1.4 };
+    return { x: hull.x, y: level.y, z: hull.z, heading: hull.heading, moves, most: MathUtils.lerp(20, -0.8, MathUtils.smoothstep(-level.y, 0.4, 3)), leastAt: (x: number, z: number) => Math.max(overHill(x, z), bedAt(x, z) + 1.4) };
   };
   const dry = useRef<Group>(null);
   const { wake, view } = drive;
@@ -120,12 +140,16 @@ function Fjord({ trip, others, building, found, towed, berth, ...sailing }: Prop
         <Harbour />
         <Crane at={CRANE_AT} hook={[3, 15, -9]} />
         <Model make={yard} />
+        <Quarter />
         <Balloon trip={trip} />
       </group>
       {ROCKS.map((make, i) => <Model key={i} make={make} />)}
       <Barge trip={trip} />
       <Seals trip={trip} />
       <Wreck />
+      <Vessels traffic={() => trip.current.traffic} wakes />
+      <Moorings lit={found.includes('cabin')} />
+      <Porpoises />
       {sailing.vehicle.drives!.places.includes('nest') && <Eagle trip={trip} />}
       {sailing.vehicle.drives!.places.includes('summit') && <Summit />}
       {sailing.vehicle.drives!.places.includes('clouds') && <CloudSea />}

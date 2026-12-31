@@ -1,8 +1,9 @@
-import { sealRock, skerry, topOf } from './models';
+import { knollAt } from '../three/island/places';
+import { cabinRock, sealRock, skerry, topOf } from './models';
 import { SKERRIES } from './world';
 
 /** How high the skerries are, measured once from the shapes that are drawn, a metre apart. */
-const ROCKS = [() => skerry(SKERRIES[0]!.radius, 3, 'light'), sealRock, () => skerry(SKERRIES[2]!.radius, 2.2, 'far')];
+const ROCKS = [() => skerry(SKERRIES[0]!.radius, 3, 'light'), sealRock, () => skerry(SKERRIES[2]!.radius, 2.2, 'far'), cabinRock];
 let measured: { reach: number; heights: Float32Array }[] | null = null;
 function measure(): NonNullable<typeof measured> {
   return ROCKS.map((make, i) => {
@@ -27,5 +28,5 @@ export function rockAt(x: number, z: number): number {
     const [fx, fz] = [across - a, down - b];
     return (at(0, 0) * (1 - fx) + at(1, 0) * fx) * (1 - fz) + (at(0, 1) * (1 - fx) + at(1, 1) * fx) * fz;
   }
-  return 0;
+  return Math.max(0, knollAt(x, z));
 }

@@ -85,7 +85,8 @@ describe('the submarine', () => {
       }
       if (gone < 1.5) throw says('stuck');
       helm = STILL;
-      goes(15, 0);
+      // It may have to wait until a boat above it has passed.
+      goes(30, 0);
       if (trip.level.y < -0.1) throw says('still under water');
     }
   }, 90_000);

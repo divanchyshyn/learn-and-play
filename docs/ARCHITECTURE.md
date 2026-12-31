@@ -292,6 +292,16 @@ and ski resort. `sites.ts` says where every building stands, `houses.ts` what it
 - Boats turn 45 m from the shore, so they never touch any of it. The rocket flies over it: `builtAt` says how high.
 - `shore.test.ts` checks that nothing overlaps, floats or stands on the road.
 
+### The island: `src/three/island`
+
+`places.ts` says where things stand on the island of the harbour, as numbers. `yard.ts` is the part around the slip, which
+the base and the Workshop see too, so it is kept light and clear of the signs. `quarter.ts` is the rest: the square, the marina and the
+hill, drawn on trips only. `things.ts` has the small models, and `Movers.tsx` the forklift, people and gulls.
+
+- Small things are a mesh of their own in layer 1. The mirror in the sea leaves them out, and they are not drawn from far away.
+- What is new here needs a place in `driving/world.ts` too, or vehicles go through it.
+- `island.test.ts` has a limit for the triangles of each part.
+
 ### Building your own models
 
 `Solid` puts many shapes together into one draw call, each with its own finish:
@@ -311,10 +321,18 @@ apart only what moves. A game can add to the material of `Surface` with `extra`,
 light through the waves in `src/games/fishing/sea.ts`. For many equal things that move, use an instanced mesh.
 
 A phone should manage 30 frames a second: stay below about 90 draw calls and
-350,000 triangles, and create nothing inside `useFrame`. On a phone screen the
-heaviest pages had 53 calls (Katapulten) and 175,000 triangles (the base with all
-the vehicles) before the shore was built, which adds about 20 calls and 50,000 to 100,000 triangles, most of them
-twice because the sea mirrors them. The slowest phone it is made for is one with a Snapdragon 7s Gen 2.
+350,000 triangles, and create nothing inside `useFrame`. Counted at the WebGL calls,
+with the shadows and the mirror in the sea, one picture has at most this after the first few:
+
+| Page | 375 × 812 | 1280 × 800 |
+| --- | --- | --- |
+| A trip with the tugboat | 289,000 triangles | 445,000 triangles |
+| The base with all the vehicles | 415,000 triangles | not counted |
+
+The picture itself is about half of it. The mirror costs nearly as much again, so small things are put in layer 1, which it leaves
+out, and the shadows are never drawn in the same picture as the mirror (`turns.ts`). A slower phone gets fewer mirrors and a
+less sharp picture (`frameRate.ts`). None of this has been measured on a real phone yet.
+The slowest phone it is made for is one with a Snapdragon 7s Gen 2.
 
 ## A new vehicle
 
@@ -399,7 +417,10 @@ picture. A heading of 0 is towards the player (+z), and a quarter turn is to +x.
 | `UnderScene.tsx`, `sunken.ts` | The fjord under water, only drawn while the camera is down there: light, bed, plants, fish, and what lies on the bed. The bed is made around the camera as it moves |
 | `HighScene.tsx` | High up: the pad on the mountain, and the clouds, which come into sight on the way up |
 | `floating.ts` | Gliding, bumping into what stands still, and two hulls that push each other |
-| `trip.ts` | One trip: the boat, the barge, time, and fuel that is used |
+| `trip.ts` | One trip: the boat, the barge, the traffic, time, and fuel that is used |
+| `traffic.ts` | The ferry and the other boats: their courses, and how they wait for what is ahead. The base shows them too |
+| `afloat.ts`, `AfloatScene.tsx` | What they look like, with the salmon farm, the islet, the buoys and the porpoises |
+| `sounds.ts` | What answers when something is found |
 | `rules.ts` | What a litre lasts and costs. The bill is made by the Workshop |
 | `Driving.tsx`, `Controls.tsx`, `Pump.tsx`, `Gauge.tsx`, `Found.tsx` | The page |
 | `DrivingScene.tsx`, `PlacesScene.tsx`, `models.ts` | The picture |

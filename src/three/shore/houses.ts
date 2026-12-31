@@ -20,6 +20,11 @@ export class Panes {
     }
   }
 
+  /** A pane with warm light behind it, or the green light of plants. */
+  shine(corners: readonly [Point, Point, Point, Point], light: number, green = false): void {
+    this.add(corners, new Color(green ? '#e6c878' : '#ffc27a').multiplyScalar(light));
+  }
+
   build(): BufferGeometry {
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(new Float32Array(this.at), 3));
@@ -95,12 +100,12 @@ class Builder {
     return (this.pick % 1000) / 1000;
   }
 
-  /** A window in the front (0), the right (1) or the left wall (−1). `out` is how far that wall is from the middle. */
-  window(side: -1 | 0 | 1, along: number, y: number, out: number, wide = 1.15, high = 1.45, lit = 0.5): void {
+  /** A window in the front (0), the back (2), the right (1) or the left wall (−1). `out` is how far that wall is from the middle. */
+  window(side: -1 | 0 | 1 | 2, along: number, y: number, out: number, wide = 1.15, high = 1.45, lit = 0.5): void {
     const { x, y: floor, z, turn } = this.site;
     const [sin, cos] = [Math.sin(turn), Math.cos(turn)];
     const at = (u: number, v: number, off: number): Point => {
-      const [px, pz] = side === 0 ? [along + u, out + off] : [side * (out + off), along - side * u];
+      const [px, pz] = side === 0 ? [along + u, out + off] : side === 2 ? [along - u, -out - off] : [side * (out + off), along - side * u];
       return [x + px * cos + pz * sin, floor + y + v, z - px * sin + pz * cos];
     };
     const pane = (w: number, h: number, off: number) => [at(-w, -h, off), at(w, -h, off), at(w, h, off), at(-w, h, off)] as const;
@@ -131,13 +136,14 @@ function dwelling(to: Builder, site: Site): void {
   to.add(gabled(half, long, high, ridge).rotateY(way), finish.painted(colour, kind === 'house' ? 0.2 : 0.4));
   to.add(roof(half, long, high, ridge).rotateY(way), finish.painted(site.roof, 0.35));
   const floors = Math.max(1, Math.floor(high / 2.6));
-  const lit = kind === 'wharf' ? 0.62 : kind === 'barn' ? 0.25 : 0.5;
+  const lit = site.home ? 2 : kind === 'wharf' ? 0.62 : kind === 'barn' ? 0.25 : 0.5;
   for (let floor = 0; floor < floors; floor += 1) {
     const at = 1.75 + floor * 2.7;
     const front = spread(Math.max(2, Math.round(wide / 2.7)), wide * 0.94);
     front.forEach((along, i) => {
       if (floor === 0 && i === (site.seed < 0.5 ? 0 : front.length - 1)) to.add(crate(along - 0.55, along + 0.55, 0.2, 2.3, deep / 2, deep / 2 + 0.14), DOOR);
       else to.window(0, along, at, deep / 2, undefined, undefined, lit);
+      if (site.open) to.window(2, along, at, deep / 2, undefined, undefined, lit);
     });
     if (kind !== 'wharf') for (const side of [-1, 1] as const) for (const along of spread(2, deep * 0.8)) to.window(side, along, at, wide / 2, undefined, undefined, lit * 0.8);
   }

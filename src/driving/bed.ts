@@ -1,4 +1,5 @@
 import { QUAYS } from '../three/harbour/places';
+import { KNOLLS } from '../three/island/places';
 import { edge, SKERRIES, STACK, WRECK } from './world';
 
 /** The bed of the fjord: how far down it is, everywhere. Only the submarine gets to see it. */
@@ -13,7 +14,7 @@ const DEEP = 23;
 const BY_QUAY = 7;
 const BY_SHORE = 9;
 /** What rises from the bed, with the depth at its edge. */
-const MOUNDS = [...SKERRIES, STACK, { x: WRECK.x, z: WRECK.z, radius: 6 }];
+const MOUNDS = [...SKERRIES, STACK, ...KNOLLS, { x: WRECK.x, z: WRECK.z, radius: 6 }];
 
 /** Ledges and gullies in the sides of what rises. */
 const crags = (x: number, z: number): number => 1.5 * Math.sin(x * 0.31 + 2 * Math.sin(z * 0.17)) * Math.sin(z * 0.27 + 1.4 * Math.sin(x * 0.13)) + 0.8 * Math.abs(Math.sin(x * 0.52 + z * 0.33)) - 0.5;

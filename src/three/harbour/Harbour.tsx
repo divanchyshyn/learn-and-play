@@ -7,6 +7,7 @@ import { bar, beam, box, cable, rod } from '../shapes';
 import type { Point } from '../shapes';
 import { finish, Solid } from '../solid';
 import { CastConcrete, Surface } from '../surface';
+import { YardLife } from '../island/Island';
 import { Water } from '../Water';
 import { Hills } from './Hills';
 import { Floodlight, Glow } from './Lamps';
@@ -106,6 +107,7 @@ export function Harbour() {
       </mesh>
       <Model make={yard} />
       <Inside />
+      <YardLife />
       <Glow lamps={LAMPS} size={3.4} />
       <Floodlight at={[6.9, QUAY + 8.3, 1.5]} to={[0, 3, -3]} />
     </>

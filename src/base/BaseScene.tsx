@@ -2,6 +2,7 @@ import { useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLanguage, useWords } from '../language/useLanguage';
+import { PassingBy, Porpoises } from '../driving/AfloatScene';
 import { Crane, CRANE_AT, FitCamera, Harbour, Model, moored, Sign, Stage, StillShadows } from '../three';
 import { useReducedMotion } from '../ui';
 import { Afloat, Building } from '../vehicles/HarbourScene';
@@ -173,6 +174,8 @@ export default function BaseScene({ activities, pointed, onOpen, onTrip, buildin
       <View />
       <StillShadows version={`${activities.length} ${afloat.length}`} />
       <Harbour />
+      <PassingBy />
+      <Porpoises />
       <Crane at={CRANE_AT} hook={[3, 15, -9]} />
       {building && <Building {...building} />}
       {afloat.map((entry) => <Afloat key={entry.vehicle.slug} {...entry} />)}

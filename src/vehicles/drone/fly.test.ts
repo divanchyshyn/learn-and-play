@@ -53,7 +53,7 @@ describe('the drone', () => {
     expect(lands(29, -3)).toBeCloseTo(10.4, 1);
     expect(lands(STACK.x, STACK.z)).toBeCloseTo(STACK.top, 1);
     expect(lands(SKERRIES[1]!.x, SKERRIES[1]!.z)).toBeGreaterThan(1);
-    expect(lands(60, 60)).toBeCloseTo(2, 1);
+    expect(lands(0, 80)).toBeCloseTo(2, 1);
     expect(lands(0, -140)).toBeCloseTo(1.2, 1);
   });
 
@@ -93,7 +93,7 @@ describe('the drone', () => {
   }, 60_000);
 
   it('finds the nest from above, and not from the sea', () => {
-    expect(placeAt(STACK.x + 12, STACK.z)).toBeNull();
+    expect(placeAt(STACK.x + 12, STACK.z)).not.toBe('nest');
     expect(placeAt(STACK.x + 12, STACK.z, STACK.top)).toBe('nest');
     // From high up, a place on the sea is not seen.
     expect(placeAt(SKERRIES[1]!.x, SKERRIES[1]!.z, 50)).toBeNull();
