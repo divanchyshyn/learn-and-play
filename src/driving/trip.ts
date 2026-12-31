@@ -7,6 +7,8 @@ import { rockAt } from './ground';
 import { burnt } from './rules';
 import { landAt } from '../three/harbour/land';
 import { builtAt } from '../three/shore/sites';
+import { COURSES, courseAt, newTraffic, roundsOfVessel, sail } from './traffic';
+import type { Vessel } from './traffic';
 import { BALLOON, ceilingAt, floorAt, inland, placeAt, pushOff } from './world';
 import type { Place, Round } from './world';
 
@@ -33,6 +35,10 @@ export interface Trip {
   /** Where it belongs. */
   home: Hull;
   barge: Hull;
+  /** The other boats, one for each of `COURSES`. */
+  traffic: Vessel[];
+  /** They lie still, for those who prefer less movement. */
+  calm?: boolean;
   time: number;
   /** Time that has passed but is not used, less than a step. */
   rest: number;
@@ -81,6 +87,22 @@ const OVER_STEP = 9;
 export const groundAt = (x: number, z: number, radius: number, there: readonly Round[]): number => Math.max(0, landAt(x, z), builtAt(x, z, radius), rockAt(x, z), floorAt(x, z, Infinity, radius, there));
 /** What goes that high does not fit under the balloon. */
 const UNDER_BALLOON: Round = { x: BALLOON.x, z: BALLOON.z, radius: BALLOON.radius, top: BALLOON.y + BALLOON.tall };
+/** Boats further away than this are not looked at. */
+const TRAFFIC = 110;
+/** Deeper than this it passes under them, and higher than this it is not in their way. */
+const [UNDER, OVER] = [-7, 9];
+/** The other boats go on, and wait for who is in their way. What is near is returned, as things in the way. */
+function traffic(trip: Trip, drive: Drive, seconds: number): Round[] {
+  const { hull, level, barge } = trip;
+  const inWay = [...roundsOf(barge, BARGE), ...(level.y > UNDER && level.y < OVER ? roundsOf(hull, drive.shape) : [])];
+  const near: Round[] = [];
+  COURSES.forEach((course, i) => {
+    if (!trip.calm) trip.traffic[i] = sail(course, trip.traffic[i]!, inWay, seconds);
+    const { x, z } = courseAt(course, trip.traffic[i]!.at);
+    if (Math.hypot(x - hull.x, z - hull.z) < TRAFFIC) near.push(...roundsOfVessel(course, trip.traffic[i]!.at));
+  });
+  return near;
+}
 /** Higher than anything that stands on the ground, and lower than what hangs in the air. */
 const HIGH = 60;
 
@@ -88,7 +110,7 @@ const isAdrift = ({ vx, vz, spin }: Hull): boolean => Math.hypot(vx, vz) > 0.002
 const STILL: Helm = { turn: 0, throttle: 0 };
 
 /** `rests` is how high it stands at its berth. */
-export const newTrip = (hull: Hull, rests = 0): Trip => ({ hull: { ...hull }, level: { y: rests, vy: 0, floor: rests }, home: { ...hull }, barge: ADRIFT, time: 0, rest: 0, burnt: 0, power: null });
+export const newTrip = (hull: Hull, rests = 0): Trip => ({ hull: { ...hull }, level: { y: rests, vy: 0, floor: rests }, home: { ...hull }, barge: ADRIFT, traffic: newTraffic(), time: 0, rest: 0, burnt: 0, power: null });
 
 /** This close to what is below it, it stands on it. */
 export const hasLanded = ({ level: { y, floor } }: Pick<Trip, 'level'>): boolean => y - floor < 0.05;
@@ -120,8 +142,11 @@ export function advance(trip: Trip, drive: Drive, helm: Helm, there: readonly Ro
     const effort = Math.min(1, Math.hypot(asked.throttle, rising));
     if (fuelled) trip.burnt = Math.min(fuel, trip.burnt + burnt(effort, STEP));
     let hull = drive.step(trip.hull, now, STEP, trip.level);
-    let around = flies?.over ? [...there, UNDER_BALLOON] : there;
-    if (isAdrift(trip.barge)) trip.barge = kept(drift(trip.barge, STEP), BARGE, there).hull;
+    const boats = traffic(trip, drive, STEP);
+    const below = flies?.keel !== undefined && trip.level.y <= UNDER;
+    const still = below ? there : [...there, ...boats];
+    let around = flies?.over ? [...still, UNDER_BALLOON] : still;
+    if (isAdrift(trip.barge)) trip.barge = kept(drift(trip.barge, STEP), BARGE, [...there, ...boats]).hull;
     if (Math.hypot(hull.x - trip.barge.x, hull.z - trip.barge.z) < REACH) {
       if (flies) around = [...around, ...roundsOf(trip.barge, BARGE).map((round) => ({ ...round, top: BARGE_TOP }))];
       else {
@@ -129,9 +154,9 @@ export function advance(trip: Trip, drive: Drive, helm: Helm, there: readonly Ro
         touched ||= met.bump > 0;
         bump = Math.max(bump, met.bump);
         hull = met.a;
-        trip.barge = kept(met.b, BARGE, there).hull;
+        trip.barge = kept(met.b, BARGE, [...there, ...boats]).hull;
         // When the barge can go no further, neither can what pushes it.
-        around = [...there, ...roundsOf(trip.barge, BARGE)];
+        around = [...still, ...roundsOf(trip.barge, BARGE)];
       }
     }
     // On the water it is a boat.
@@ -150,6 +175,8 @@ export function advance(trip: Trip, drive: Drive, helm: Helm, there: readonly Ro
         needs = flies.over ? overLand(trip.hull, metres, slope, flies.over, widest, around) : overAll(trip.hull, metres, slope, widest, around);
       }
       const next = flies.rise({ ...trip.level, floor, needs }, trip.hull, now, STEP);
+      // It cannot come up under a boat.
+      if (below && boats.some((one) => Math.hypot(one.x - x, one.z - z) < one.radius + widest + 4)) next.y = Math.min(next.y, UNDER);
       next.y = Math.min(flies.most, flies.over ? Infinity : ceilingAt(x, z, trip.level.y, widest), next.y);
       if (next.y <= floor) {
         next.y = floor;

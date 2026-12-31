@@ -55,9 +55,9 @@ Everything follows rule 7: realistic materials and proportions. People are small
 
 ### Stage 3: the fjord
 
-- [ ] **8. Things that stand still:** islet, fish farm, buoys and anchored boats, all with collisions.
-- [ ] **9. The ferry and fishing boats.** Their route is a pure function in a new `src/driving/traffic.ts`. The ferry slows and waits when the player is in its way, and never pins anyone. The submarine can pass below it.
-- [ ] **10. Wildlife:** gulls behind the fishing boat, porpoises, jumping salmon. Browser tests, pull request 3.
+- [x] **8. Things that stand still:** islet, fish farm, buoys and anchored boats, all with collisions.
+- [x] **9. The ferry and fishing boats.** Their route is a pure function in a new `src/driving/traffic.ts`. The ferry slows and waits when the player is in its way, and never pins anyone. The submarine can pass below it.
+- [x] **10. Wildlife:** gulls behind the fishing boat, porpoises, jumping salmon. Browser tests, pull request 3.
 
 ### Stage 4: things to find, and reactions
 
@@ -67,7 +67,7 @@ Everything follows rule 7: realistic materials and proportions. People are small
 
 ## Next
 
-Stage 1 is merged (#118). Stage 2 is built, in `src/three/island`: `places.ts` (numbers), `quarter.ts` (the square, the marina, the hill: trips only), `yard.ts` (what the base sees), `Movers.tsx`. Next: step 8, then a browser test run and pull request 2 for stages 2 and 3 together. The user said to go on without stopping between the stages.
+Stage 1 is merged (#118). Stage 2 is built, in `src/three/island`: `places.ts` (numbers), `quarter.ts` (the square, the marina, the hill: trips only), `yard.ts` (what the base sees), `Movers.tsx`. Stage 3 is built too: `src/driving/traffic.ts` (courses and rules of the boats), `afloat.ts` (models), `AfloatScene.tsx`. Next: steps 11 and 12, then 13: bring the triangles down, a browser test run, and pull request 2 for all of it. The user said to go on without stopping between the stages.
 
 - Small things are in layer 1, which the mirror in the sea leaves out.
 - Measured at 1280 × 800: base 108 calls, 483,000 triangles; drone trip 149 calls, 544,000. Step 13 must bring the trips down.

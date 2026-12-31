@@ -15,6 +15,7 @@ import type { Drive, Helm, VehicleModel } from '../vehicles/contract';
 import { Afloat, Building } from '../vehicles/HarbourScene';
 import type { InBuild, InHarbour } from '../vehicles/inHarbour';
 import { InPose, useVehicle, VehicleBody } from '../vehicles/VehicleScene';
+import { Moorings, Porpoises, Vessels } from './AfloatScene';
 import { bedAt } from './bed';
 import { along } from './floating';
 import { ROCKS, yard } from './models';
@@ -63,6 +64,7 @@ function Sailing({ vehicle, model, drive, trip, helm, there, parts, colour, onBu
   const heard = useRef<number | null>(null);
   useFrame((_, delta) => {
     const now = trip.current;
+    now.calm = calm;
     const fuel = fuelIn(progress.store.getState().vehicles[vehicle.slug]);
     const { bump, place: here } = advance(now, drive, helm.current, there, Math.min(delta, 0.1), fuel);
     if (bump > 0.5) onBump(bump);
@@ -127,6 +129,9 @@ function Fjord({ trip, others, building, found, towed, berth, ...sailing }: Prop
       <Barge trip={trip} />
       <Seals trip={trip} />
       <Wreck />
+      <Vessels traffic={() => trip.current.traffic} wakes />
+      <Moorings lit={found.includes('cabin')} />
+      <Porpoises />
       {sailing.vehicle.drives!.places.includes('nest') && <Eagle trip={trip} />}
       {sailing.vehicle.drives!.places.includes('summit') && <Summit />}
       {sailing.vehicle.drives!.places.includes('clouds') && <CloudSea />}

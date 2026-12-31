@@ -49,13 +49,28 @@ export const SKERRIES: readonly Round[] = [
   { x: -96, z: -150, radius: 11 },
   { x: -118, z: -34, radius: 9 },
   { x: 118, z: -128, radius: 7 },
+  { x: -95, z: 110, radius: 14 },
+];
+/** The cabin on the last of them, where its front points, and its jetty. */
+export const CABIN = { x: -95, z: 109, turn: 0.9, top: 11.5, jetty: { x: -82, z: 119.5 } } as const;
+
+/** The fish farm: rings with nets that reach far down, and the house on a barge beside them. */
+export const FARM = { rings: [[152, 18], [172, 18], [152, 40], [172, 40]].map(([x, z]) => ({ x: x!, z: z!, radius: 9 })), house: { x: 193, z: 29, turn: Math.PI / 2, long: 14, wide: 8, top: 8 } } as const;
+/** Lamps on the water that show the way, green and red. */
+export const BUOYS = [{ x: -34, z: -72, green: true }, { x: -64, z: -152, green: false }, { x: 62, z: -112, green: true }, { x: -62, z: 58, green: false }, { x: 128, z: -62, green: true }] as const;
+/** What floats at anchor or is built on the sea. */
+const AFLOAT: readonly Round[] = [
+  { ...CABIN.jetty, radius: 3, top: 2.5 },
+  ...FARM.rings.map((ring) => ({ ...ring, top: 2.2 })),
+  ...[-4, 4].map((aside) => ({ x: FARM.house.x, z: FARM.house.z + aside, radius: 5, top: FARM.house.top })),
+  ...BUOYS.map(({ x, z }) => ({ x, z, radius: 1.1, top: 4 })),
 ];
 
 /** An old coaster that ran up on the last of them. Its stern is under water. */
 export const WRECK = { x: 98, z: -124, heading: 1.77 } as const;
 const wreckRounds: readonly Round[] = [-11, -4, 3, 10].map((ahead) => ({ x: WRECK.x + Math.sin(WRECK.heading) * ahead, z: WRECK.z + Math.cos(WRECK.heading) * ahead, radius: 4.6 }));
 /** Everything round that never moves. */
-const ROUNDS: readonly Round[] = [...SKERRIES, STACK, ...wreckRounds, ...KNOLLS];
+const ROUNDS: readonly Round[] = [...SKERRIES, STACK, ...wreckRounds, ...KNOLLS, ...AFLOAT];
 
 /** What there is to find on a trip. The names are saved in the progress, so they never change. */
 export const PLACES = ['lighthouse', 'seals', 'wreck', 'barge', 'nest', 'balloon', 'plane', 'chest', 'summit', 'clouds'] as const;
@@ -118,6 +133,8 @@ const FLOWN_ROUNDS: readonly Round[] = [
   { x: BALLOON.x, z: BALLOON.z, radius: BALLOON.radius, foot: BALLOON.y, top: BALLOON.y + BALLOON.tall },
   STACK,
   SUMMIT,
+  ...AFLOAT,
+  { x: CABIN.x, z: CABIN.z, radius: 6, top: CABIN.top },
   { x: SKERRIES[0]!.x, z: SKERRIES[0]!.z, radius: 2.6, top: 20 },
   ...wreckRounds.map((round) => ({ ...round, top: 9.5 })),
   // The crane, and its jib as it stands when nobody uses it.

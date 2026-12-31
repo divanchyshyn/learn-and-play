@@ -278,6 +278,9 @@ export function topOf(rockShape: BufferGeometry, x: number, z: number, reach: nu
 }
 export const sealRock = (): BufferGeometry => skerry(SEAL_ROCK.radius, 1.5, 'seals');
 
+/** The islet with the cabin: low, and flat on top. */
+export const cabinRock = (): BufferGeometry => skerry(SKERRIES[3]!.radius, 2.4, 'cabin');
+
 const COLOURS = ['#7c3426', '#28566b', '#8b8f88', '#8a6a24', '#3d5a4e'];
 /** What the harbour does not need when it is seen from the slip: stacks of containers and more sheds further in on the quay. */
 export function yard(): BufferGeometry {
