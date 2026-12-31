@@ -9,7 +9,7 @@ export default defineVehicle({
     launched: { nb: 'Ubåten er oppe igjen.', en: 'The submarine is up again.' },
   },
   paint: 'yellow',
-  order: 40,
+  order: 30,
   drives: {
     name: { nb: 'Strøm', en: 'Power' },
     unit: { one: { nb: 'kWh', en: 'kWh' }, many: { nb: 'kWh', en: 'kWh' } },

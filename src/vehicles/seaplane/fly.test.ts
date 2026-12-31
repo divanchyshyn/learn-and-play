@@ -7,20 +7,20 @@ import { atBerth, depthIn, othersThan, outAt, somewhere, whereIs } from '../../t
 import type { Helm } from '../contract';
 import { drive as plane, LIFTS_OFF } from './fly';
 
-const there = othersThan(2);
+const there = othersThan(3);
 const STILL: Helm = { throttle: 0, turn: 0, lift: 0 };
 
 describe('the seaplane', () => {
   it('lies clear at its berth', () => {
-    expect(depthIn(newTrip(atBerth(2)), plane, there)).toBe(0);
+    expect(depthIn(newTrip(atBerth(3)), plane, there)).toBe(0);
   });
 
   it('is a boat until it is fast, takes off when the lever is lifted, and then holds its height', () => {
-    const trip = outAt(2, -140, 0, 0, Math.PI);
+    const trip = outAt(3, -140, 0, 0, Math.PI);
     advance(trip, plane, { ...STILL, throttle: 0.45, lift: 1 }, there, 8);
     expect(trip.level.y).toBeLessThan(0.1);
     expect(along(trip.hull)).toBeLessThan(LIFTS_OFF);
-    const run = outAt(2, -100, 40, 0, Math.PI);
+    const run = outAt(3, -100, 40, 0, Math.PI);
     advance(run, plane, { ...STILL, throttle: 1 }, there, 6);
     expect(run.level.y).toBeLessThan(0.1);
     advance(run, plane, { ...STILL, throttle: 1, lift: 1 }, there, 4);
@@ -33,7 +33,7 @@ describe('the seaplane', () => {
   });
 
   it('glides for free, and comes down softly on the water', () => {
-    const trip = outAt(2, -60, -110, 30, Math.PI / 2);
+    const trip = outAt(3, -60, -110, 30, Math.PI / 2);
     let falls = 0;
     for (let i = 0; i < 80; i += 1) {
       const { y } = trip.level;
@@ -47,7 +47,7 @@ describe('the seaplane', () => {
   });
 
   it('flies the same way at 30 and at 60 pictures a second', () => {
-    const [fast, slow] = [outAt(2, 0, -120, 20), outAt(2, 0, -120, 20)];
+    const [fast, slow] = [outAt(3, 0, -120, 20), outAt(3, 0, -120, 20)];
     for (let i = 0; i < 900; i += 1) {
       const helm = { throttle: 1, turn: Math.sin(Math.floor(i / 60)), lift: Math.cos(Math.floor(i / 90)) };
       if (i % 2 === 0) advance(slow, plane, helm, there, 1 / 30);
@@ -60,7 +60,7 @@ describe('the seaplane', () => {
   it.each([0, 500])('never flies into anything, turns back at the mountains, and always gets down without petrol, from seed %i', (first) => {
     for (let seed = first; seed < first + 500; seed += 1) {
       const rng = createRng(`plane ${seed}`);
-      const trip = somewhere(rng, 2, plane, there, 0, seed % 3 === 0 ? 0 : 80, 62);
+      const trip = somewhere(rng, 3, plane, there, 0, seed % 3 === 0 ? 0 : 80, 62);
       if (trip.level.y > 1) Object.assign(trip.hull, { vx: Math.sin(trip.hull.heading) * 17, vz: Math.cos(trip.hull.heading) * 17 });
       const says = (what: string) => new Error(`Seed ${seed}: ${what} at ${whereIs(trip)}`);
       let helm: Helm = STILL;

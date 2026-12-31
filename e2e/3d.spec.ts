@@ -236,7 +236,7 @@ for (const { locale, says } of [
       const problems = watch(page, demo);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto(demo);
-      for (let i = 0; i < 3; i += 1) await page.getByRole('button', { name: /finished vehicle/ }).click();
+      for (let i = 0; i < 4; i += 1) await page.getByRole('button', { name: /finished vehicle/ }).click();
       await page.getByRole('link', { name: says.go }).click();
       await expect(page.getByRole('button', { name: says.gauge })).toBeVisible({ timeout: 60_000 });
       const trip = () => page.evaluate(() => (window as unknown as Out).trip.current);
@@ -282,7 +282,7 @@ for (const { locale, says } of [
       const problems = watch(page, demo);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto(demo);
-      for (let i = 0; i < 4; i += 1) await page.getByRole('button', { name: /finished vehicle/ }).click();
+      for (let i = 0; i < 3; i += 1) await page.getByRole('button', { name: /finished vehicle/ }).click();
       await page.getByRole('link', { name: says.go }).click();
       await expect(page.getByRole('button', { name: says.gauge })).toBeVisible({ timeout: 60_000 });
       const trip = () => page.evaluate(() => (window as unknown as Out).trip.current);
