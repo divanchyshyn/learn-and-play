@@ -8,6 +8,7 @@ import { bar, box, cable, rod, turned } from '../three/shapes';
 import { clock, tick } from '../three/sea';
 import { noiseTexture } from '../three/textures';
 import { useReducedMotion } from '../ui';
+import { isGone } from './space';
 import { CLOUDS_AT, SUMMIT } from './world';
 
 /** What there is high up: a landing pad on a mountain, and the clouds seen from above. */
@@ -165,7 +166,8 @@ const SEEN = [70, 150] as const;
 function follow({ all, show }: ReturnType<typeof layers>, { x, y, z }: Vector3): void {
   const much = Math.min(1, Math.max(0, (y - SEEN[0]) / (SEEN[1] - SEEN[0])));
   show.value = much * much * (3 - 2 * much);
-  all.visible = much > 0;
+  // From far above, the painted Earth is in front of them.
+  all.visible = much > 0 && isGone(y) < 1;
   all.position.set(x, 0, z);
   // What is nearest is drawn last.
   const above = y > CLOUDS_AT + (LAYERS * APART) / 2;

@@ -148,12 +148,13 @@ export function advance(trip: Trip, drive: Drive, helm: Helm, there: readonly Ro
   while (trip.rest >= STEP - 1e-9) {
     trip.rest -= STEP;
     trip.time += STEP;
-    const fuelled = trip.burnt < fuel;
+    // What burns nothing can be done with an empty tank too.
+    const fuelled = trip.burnt < fuel || flies?.burns?.(trip.level, helm) === 0;
     const asked: Helm = fuelled ? helm : flies?.alone(trip) ?? { ...STILL, turn: helm.turn };
     const now = flies?.guides?.(trip, asked) ?? asked;
     const rising = Math.max(0, asked.lift ?? 0) * (flies?.climbs ?? 0);
     const effort = Math.min(1, Math.hypot(asked.throttle, rising));
-    if (fuelled) trip.burnt = Math.min(fuel, trip.burnt + burnt(effort, STEP));
+    if (fuelled) trip.burnt = Math.min(fuel, trip.burnt + burnt(effort, STEP) * (flies?.burns?.(trip.level, asked) ?? 1));
     let hull = drive.step(trip.hull, now, STEP, trip.level);
     const boats = traffic(trip, drive, STEP);
     const isDeep = flies?.keel !== undefined && trip.level.y <= UNDER;
@@ -179,7 +180,8 @@ export function advance(trip: Trip, drive: Drive, helm: Helm, there: readonly Ro
     const own = kept(hull, drive.shape, around, y, y === undefined ? undefined : inland);
     const from = trip.hull;
     trip.hull = own.hull;
-    bump = Math.max(bump, own.bump);
+    // There is nothing to hit in space, only an end to how far it goes.
+    if (trip.level.y < (flies?.space ?? Infinity)) bump = Math.max(bump, own.bump);
     if (flies) {
       const widest = Math.max(...drive.shape.fenders.map(({ radius }) => radius));
       let below = flies.land === 'stops' ? belowAt(trip.hull.x, trip.hull.z, widest, trip.level.y) : null;

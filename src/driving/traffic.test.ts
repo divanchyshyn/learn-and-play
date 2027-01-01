@@ -72,7 +72,7 @@ describe('the traffic in the fjord', () => {
 });
 
 /** Heights where each vehicle can look for something. */
-const HEIGHTS: Readonly<Record<string, readonly number[]>> = { tugboat: [0], drone: [3, 20, 44, 70, 120], seaplane: [0, 20, 44, 70], submarine: [0, -6, -12, -18], rocket: [30, 60, 100, 120, 200, 230] };
+const HEIGHTS: Readonly<Record<string, readonly number[]>> = { tugboat: [0], drone: [3, 20, 44, 70, 120], seaplane: [0, 20, 44, 70], submarine: [0, -6, -12, -18], rocket: [30, 60, 100, 120, 200, 230, 14_000] };
 it('has places that the vehicles can come to, and each vehicle all of its own', async () => {
   const all = new Set<Place>();
   for (const [slug, heights] of Object.entries(HEIGHTS)) {
