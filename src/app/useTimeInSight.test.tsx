@@ -10,7 +10,10 @@ const look = (state: DocumentVisibilityState) => {
   act(() => document.dispatchEvent(new Event('visibilitychange')));
 };
 
-beforeEach(() => vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance', 'Date'] }));
+beforeEach(() => {
+  // In the middle of a day, so that the hours that pass here never end in the next one.
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance', 'Date'], now: new Date(2027, 0, 15, 12) });
+});
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
