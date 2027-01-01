@@ -16,6 +16,9 @@ updates:
         versions: ['>=19.4']
       - dependency-name: 'react-dom'
         versions: ['>=19.4']
+      # The types follow the Node that CI and releases run. Raise both together.
+      - dependency-name: '@types/node'
+        versions: ['>=23']
     groups:
       # Minor and patch updates arrive together so they stay easy to review and
       # merge. Major updates are kept in their own groups so they never ride
