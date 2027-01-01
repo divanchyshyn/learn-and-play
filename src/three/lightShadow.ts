@@ -5,13 +5,12 @@ import { simplify } from './simplify';
 /**
  * The same geometry, which casts the shadow of a simpler shape: without what is smaller than `grid` metres.
  * Both shapes lie in one geometry, and a mesh with `swapForShadow` draws the right one. The shadow is as
- * coarse as its own picture anyway, so the detail is only paid for where it is seen.
+ * coarse as its own picture anyway, so the detail is only paid for where it is seen. `whole` needs an index, as all from `Solid` has.
  */
 export function withLightShadow(whole: BufferGeometry, grid: number): BufferGeometry {
-  const plain = whole.index ? whole.toNonIndexed() : whole;
-  const light = simplify(plain, grid);
-  const both = mergeGeometries([plain, light]);
-  const [start, count] = [plain.getAttribute('position').count, light.getAttribute('position').count];
+  const light = simplify(whole, grid);
+  const both = mergeGeometries([whole, light]);
+  const [start, count] = [whole.index!.count, light.index!.count];
   both.userData.ranges = { seen: [0, start], cast: [start, count] };
   both.setDrawRange(0, start);
   light.dispose();
