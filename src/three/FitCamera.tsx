@@ -1,11 +1,47 @@
-import { OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef } from 'react';
 import { MathUtils, PerspectiveCamera, Vector3 } from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { useReducedMotion } from '../ui/useReducedMotion';
 import { framing } from './framing';
 import type { View } from './framing';
 import type { Point } from './shapes';
+
+/** Lets the player turn and zoom around `target`, and glide on a little after letting go. */
+function Orbit({ target, distance, onStart }: { target: Vector3; distance: number; onStart: () => void }) {
+  const camera = useThree((state) => state.camera);
+  const element = useThree((state) => (state.events.connected as HTMLElement | undefined) ?? state.gl.domElement);
+  const invalidate = useThree((state) => state.invalidate);
+  const controls = useMemo(() => {
+    const made = new OrbitControls(camera);
+    made.enableDamping = true;
+    made.enablePan = false;
+    made.minPolarAngle = 0.3;
+    made.maxPolarAngle = Math.PI / 2 - 0.03;
+    return made;
+  }, [camera]);
+  useLayoutEffect(() => {
+    controls.target.copy(target);
+    controls.minDistance = distance * 0.5;
+    controls.maxDistance = distance * 1.4;
+  }, [controls, target, distance]);
+  const start = useEffectEvent(onStart);
+  useEffect(() => {
+    const [change, begin] = [() => invalidate(), () => start()];
+    controls.addEventListener('change', change);
+    controls.addEventListener('start', begin);
+    controls.connect(element);
+    return () => {
+      controls.removeEventListener('change', change);
+      controls.removeEventListener('start', begin);
+      controls.dispose();
+    };
+  }, [controls, element, invalidate]);
+  useFrame(() => {
+    controls.update();
+  }, -1);
+  return null;
+}
 
 /**
  * Keeps a box in the picture on every screen shape. When the view changes, the
@@ -55,13 +91,9 @@ export function FitCamera({ orbit = false, follow, ...view }: View & { orbit?: b
   if (!orbit) return null;
   const distance = goal.position.distanceTo(goal.target);
   return (
-    <OrbitControls
+    <Orbit
       target={goal.target}
-      enablePan={false}
-      minDistance={distance * 0.5}
-      maxDistance={distance * 1.4}
-      minPolarAngle={0.3}
-      maxPolarAngle={Math.PI / 2 - 0.03}
+      distance={distance}
       onStart={() => {
         arrived.current = true;
       }}
