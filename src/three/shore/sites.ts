@@ -201,11 +201,16 @@ export function onBridge(t: number, aside = 0): Point {
   const [dx, dz] = [(b.x - a.x) / long, (b.z - a.z) / long];
   return [a.x + (b.x - a.x) * t - dz * aside, low + (high - low) * Math.sin(Math.PI * t) ** 0.8, a.z + (b.z - a.z) * t + dx * aside];
 }
-function bridgeTop(x: number, z: number, radius: number): number {
-  const { a, b, long, tower } = BRIDGE;
+/** The bridge here, for something this wide: its top, and what is free below its road. Nothing is free by its towers and its ends. Null beside it. */
+export function bridgeAt(x: number, z: number, radius: number): { top: number; under: number } | null {
+  const { a, b, long, tower, towers } = BRIDGE;
   const [dx, dz] = [(b.x - a.x) / long, (b.z - a.z) / long];
   const t = Math.min(long, Math.max(0, (x - a.x) * dx + (z - a.z) * dz));
-  return Math.hypot(x - a.x - dx * t, z - a.z - dz * t) < radius + 6 ? tower + 2 : 0;
+  if (Math.hypot(x - a.x - dx * t, z - a.z - dz * t) >= radius + 6) return null;
+  const isClosed = t < radius || t > long - radius || towers.some((one) => Math.abs(t - one * long) < radius + 2);
+  // The road is lowest nearest to land.
+  const under = isClosed ? 0 : Math.min(onBridge((t - radius) / long)[1], onBridge((t + radius) / long)[1]) - 1.8;
+  return { top: tower + 2, under };
 }
 
 function liftTop(x: number, z: number, radius: number): number {
@@ -220,7 +225,9 @@ function liftTop(x: number, z: number, radius: number): number {
 const CELL = 24;
 let near: Map<string, Site[]> | null = null;
 /** The top of what is built here, for something this wide that flies over it. 0 where there is nothing. */
-export function builtAt(x: number, z: number, radius = 0): number {
+export const builtAt = (x: number, z: number, radius = 0): number => Math.max(bridgeAt(x, z, radius)?.top ?? 0, housesAt(x, z, radius));
+/** The same without the bridge, which something small can fly under. */
+export function housesAt(x: number, z: number, radius = 0): number {
   if (!near) {
     near = new Map();
     for (const site of sites()) {
@@ -228,7 +235,7 @@ export function builtAt(x: number, z: number, radius = 0): number {
       near.set(key, [...(near.get(key) ?? []), site]);
     }
   }
-  let top = Math.max(bridgeTop(x, z, radius), liftTop(x, z, radius));
+  let top = liftTop(x, z, radius);
   const [far, a, b] = [Math.ceil((radius + 21) / CELL), Math.floor(x / CELL), Math.floor(z / CELL)];
   for (let i = a - far; i <= a + far; i += 1) {
     for (let j = b - far; j <= b + far; j += 1) {

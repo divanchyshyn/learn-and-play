@@ -292,7 +292,9 @@ and ski resort. `sites.ts` says where every building stands, `houses.ts` what it
 
 - Places are an angle and metres in from the shore: `inland(angle, metres)`. `drawnAt` is the height of the ground
   as it is drawn, for what lies on it.
-- Boats turn 45 m from the shore, so they never touch any of it. The rocket flies over it: `builtAt` says how high.
+- Boats turn 45 m from the shore, so they never touch any of it. What flies goes over it: `builtAt` says how high.
+- Only under the bridge boats get further, into a bay behind it. `inFairway` in `three/harbour/places.ts` is where they
+  can go there, and `land.ts` cuts the bay into the land around it.
 - `shore.test.ts` checks that nothing overlaps, floats or stands on the road.
 
 ### The island: `src/three/island`
@@ -421,6 +423,11 @@ down, and `flies.looks` tells it in time what it has to climb over.
 `flies.over` it can leave the fjord and stays that high above everything, mountains too (`landAt` in
 `three/harbour/land.ts`).
 
+Everything that flies can go 290 m in over the land (`inland` in `world.ts`), and turns there before the land ends.
+`flies.land` says how it does that. The drone `stops`: it waits until it is high enough for what is ahead, lands on the
+ground, and hovers over roofs and trees. It can also fly under the bridge. The seaplane `passes`: it is lifted over
+everything in time, whichever way it turns, and comes down on the fjord only.
+
 Everything that moves is a pure function, run in steps
 of 1/60 s (`trip.ts`), so that it is the same on every device and can be tested without a
 picture. A heading of 0 is towards the player (+z), and a quarter turn is to +x.
@@ -429,9 +436,10 @@ picture. A heading of 0 is towards the player (+z), and a quarter turn is to +x.
 | --- | --- |
 | `world.ts` | What is in the way, and where the places are, as seen from above |
 | `ground.ts` | How high the skerries are, for what lands on them |
+| `overland.ts` | What is below something that flies in over land, how high it has to be there, and the camera |
 | `bed.ts` | How deep the fjord is, everywhere |
 | `UnderScene.tsx`, `sunken.ts` | The fjord under water, only drawn while the camera is down there: light, bed, plants, fish, and what lies on the bed. The bed is made around the camera as it moves |
-| `HighScene.tsx` | High up: the pad on the mountain, and the clouds, which come into sight on the way up |
+| `HighScene.tsx` | High up, for all that flies: the pad on the mountain, and the clouds, which come into sight on the way up |
 | `floating.ts` | Gliding, bumping into what stands still, and two hulls that push each other |
 | `trip.ts` | One trip: the boat, the barge, the traffic, time, and fuel that is used |
 | `traffic.ts` | The ferry and the other boats: their courses, and how they wait for what is ahead. The base shows them too |

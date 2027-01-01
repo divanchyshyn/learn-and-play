@@ -5,7 +5,7 @@ import { roundsOf } from './floating';
 import { COURSES, courseAt, FERRY_QUAYS, newTraffic, roundsOfVessel, sail } from './traffic';
 import type { Vessel } from './traffic';
 import { advance, newTrip } from './trip';
-import { edge, placeAt, PLACES, pushOff } from './world';
+import { edge, inland, placeAt, PLACES, pushOff } from './world';
 import type { Place } from './world';
 import { drive as tugboat } from '../vehicles/tugboat/sail';
 
@@ -72,7 +72,7 @@ describe('the traffic in the fjord', () => {
 });
 
 /** Heights where each vehicle can look for something. */
-const HEIGHTS: Readonly<Record<string, readonly number[]>> = { tugboat: [0], drone: [3, 20, 44], seaplane: [0, 20, 44, 70], submarine: [0, -6, -12, -18], rocket: [30, 60, 100, 120, 200, 230] };
+const HEIGHTS: Readonly<Record<string, readonly number[]>> = { tugboat: [0], drone: [3, 20, 44, 70, 120], seaplane: [0, 20, 44, 70], submarine: [0, -6, -12, -18], rocket: [30, 60, 100, 120, 200, 230] };
 it('has places that the vehicles can come to, and each vehicle all of its own', async () => {
   const all = new Set<Place>();
   for (const [slug, heights] of Object.entries(HEIGHTS)) {
@@ -82,8 +82,9 @@ it('has places that the vehicles can come to, and each vehicle all of its own', 
     for (let x = -260; x <= 320; x += 10) {
       for (let z = -460; z <= 260; z += 10) {
         for (const y of heights) {
-          // Boats and what dives keep to where a boat can be. The rocket flies inland.
-          if (slug !== 'rocket' && pushOff(x, z, 5, [], flies && y > 0 ? y : undefined)) continue;
+          // Boats and what dives keep to where a boat can be.
+          const inAir = flies && y > 0;
+          if (slug !== 'rocket' && pushOff(x, z, 5, [], inAir ? y : undefined, inAir ? inland : undefined)) continue;
           const place = placeAt(x, z, y);
           if (place) seen.add(place);
         }
