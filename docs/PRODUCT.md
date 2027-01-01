@@ -51,9 +51,10 @@ vehicle.
 | Rocket | Rocket fuel | Burns upwards, coasts, and always brakes and lands by itself on the nearest pad. Finds a landing pad on a mountain top, and the clouds seen from above. Nearly a full tank, 25 of 30 barrels, takes it to space in a minute and a half: stars, the round Earth, the Moon, a comet, the space station and satellites that pass by, and it floats. What is left in the tank takes it further out, or along over the Earth. Then it falls back, glowing, and lands | Lands on its reserve |
 
 **Fuel is what limits it.** A new vehicle has half a tank, free: two and a half minutes at full speed.
-After that fuel is bought, and a minute at full speed costs about what a minute of
-the games pays. The player chooses how many litres, up to a full tank whatever numbers they
-know, and sees the whole price: `18 liter for 54 kr`. Who finds that too much buys less at a time.
+After that fuel is bought. A minute of the games pays for a little more than a minute at full
+speed, and the price rises more slowly than the pay as the player learns more.
+The player chooses how many litres, up to a full tank whatever numbers they
+know, and sees the whole price: `18 liter for 45 kr`. Who finds that too much buys less at a time.
 Paying is only plus and minus, never tables or division, and a sum the player has not
 learned is not asked for: then the price is just laid.
 The price changes only when fuel is bought, never while the player saves for it.
