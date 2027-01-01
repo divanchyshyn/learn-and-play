@@ -18,10 +18,11 @@ export const litresIn = (ml: number): number => Math.ceil(ml / LITRE);
 /** Litres. Never less at once. */
 const LEAST_SOLD = 2;
 /**
- * The price of a litre, compared with what a solved problem pays. A minute of play solves about 3.5 problems, and a
- * minute at full speed takes 6 litres. `driving/rules.test.ts` checks that the two minutes are about as long.
+ * The price of a litre: some kroner that never change, and a share of what a solved problem pays. So it rises more
+ * slowly than the pay. `driving/rules.test.ts` checks that a minute of play buys more than a minute at full speed.
  */
-const PER_LITRE = 0.6;
+const LITRE_BASE = 1;
+const LITRE_SHARE = 0.3;
 
 export interface FuelOffer {
   litres: number;
@@ -38,7 +39,7 @@ export function fuelPricedFor(state: Pick<Progress, 'switches' | 'vehicles'>, ve
  * too much can buy less at a time. The whole price is told, so that there is only plus and minus in the bill.
  */
 export function fuelOffers(skills: readonly SkillId[]): FuelOffer[] {
-  const each = earns(skills) * PER_LITRE;
+  const each = LITRE_BASE + LITRE_SHARE * earns(skills);
   return Array.from({ length: TANK / LITRE - LEAST_SOLD + 1 }, (_, i) => {
     const litres = LEAST_SOLD + i;
     return { litres, offer: { part: 'fuel', price: Math.round(litres * each), made: { kind: 'whole' } } };
