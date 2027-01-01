@@ -13,6 +13,8 @@ export { Sign } from './Sign';
 export { ChaseCamera } from './ChaseCamera';
 export { Wake } from './Wake';
 export { look, paint } from './look';
+export type { Weather } from './look';
+export { air } from './air';
 export { hasWebGL } from './support';
 export type { Point } from './shapes';
 export * from './harbour';

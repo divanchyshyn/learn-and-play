@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { MeshStandardMaterial } from 'three';
 import type { MeshStandardMaterialParameters, WebGLProgramParametersWithUniforms } from 'three';
-import { look } from './look';
+import { air } from './air';
 import { noiseTexture } from './textures';
 
 const VERTEX_HEAD = /* glsl */ `
@@ -123,7 +123,7 @@ function dress(material: MeshStandardMaterial, colour: string, defines: Record<s
 export function Surface({ scale = 1, extra, ...rest }: { scale?: number; /** From outside the component. */ extra?: Extra } & MeshStandardMaterialParameters) {
   const material = useMemo(() => {
     const made = new MeshStandardMaterial({ vertexColors: true, ...rest });
-    dress(made, WORN, { OWN_FINISH: '' }, { uNoise: { value: noiseTexture() }, uWet: { value: look.wet }, uScale: { value: scale } }, true, extra);
+    dress(made, WORN, { OWN_FINISH: '' }, { uNoise: { value: noiseTexture() }, uWet: air.uniforms.uWet, uScale: { value: scale } }, true, extra);
     return made;
     // Made once per use: its settings do not change while it is shown.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -136,7 +136,7 @@ export function Surface({ scale = 1, extra, ...rest }: { scale?: number; /** Fro
 export function CastConcrete({ colour = '#a3a29a' }: { colour?: string }) {
   const material = useMemo(() => {
     const made = new MeshStandardMaterial({ color: colour });
-    dress(made, CAST, { IN_WORLD: '' }, { uNoise: { value: noiseTexture() }, uWet: { value: look.wet }, uScale: { value: 1 } }, false);
+    dress(made, CAST, { IN_WORLD: '' }, { uNoise: { value: noiseTexture() }, uWet: air.uniforms.uWet, uScale: { value: 1 } }, false);
     return made;
   }, [colour]);
   useEffect(() => () => material.dispose(), [material]);

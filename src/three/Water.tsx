@@ -1,11 +1,11 @@
 import { useFrame } from '@react-three/fiber';
 import { use, useEffect, useMemo } from 'react';
-import { Color, PlaneGeometry, Vector2, Vector3 } from 'three';
+import { PlaneGeometry, Vector2 } from 'three';
 import type { ShaderMaterial } from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { useReducedMotion } from '../ui/useReducedMotion';
 import { DETAIL, SEA_LATE, STAND_IN } from './layers';
-import { look } from './look';
+import { air } from './air';
 import { Quality } from './quality';
 import { rippleTexture } from './textures';
 
@@ -29,6 +29,7 @@ uniform float uHazeDensity;
 uniform vec3 uSunDirection;
 uniform vec3 uSunColour;
 uniform float uRipple;
+uniform float uFoam;
 uniform float uTime;
 varying vec4 vMirror;
 varying vec3 vWorld;
@@ -38,8 +39,10 @@ void main() {
   vec3 eye = toEye / far;
   vec2 p = vWorld.xz;
   vec2 slow = texture2D(uRipples, p * 0.021 + uTime * vec2(0.006, 0.004)).rg - 0.5;
-  vec2 middle = texture2D(uRipples, p * vec2(0.075, 0.095) + slow * 0.12 + uTime * vec2(-0.012, 0.016)).rg - 0.5;
-  vec2 small = texture2D(uRipples, p * vec2(0.31, 0.38) + uTime * vec2(0.03, -0.022)).rg - 0.5;
+  vec3 wave = texture2D(uRipples, p * vec2(0.075, 0.095) + slow * 0.12 + uTime * vec2(-0.012, 0.016) * (1.0 + uFoam)).rgb;
+  vec2 middle = wave.rg - 0.5;
+  vec3 little = texture2D(uRipples, p * vec2(0.31, 0.38) + uTime * vec2(0.03, -0.022)).rgb;
+  vec2 small = little.rg - 0.5;
   // Gusts: some patches of the harbour are smoother than others.
   float gust = smoothstep(0.25, 0.7, texture2D(uRipples, p * 0.006 + uTime * 0.001).b * 1.25);
   vec2 slope = (slow * 0.5 + middle * 0.55 + small * 0.4 * (0.35 + gust)) * uRipple;
@@ -61,6 +64,10 @@ void main() {
   vec3 half_ = normalize(eye + uSunDirection);
   float glint = pow(max(dot(normalize(vec3(slope.x * 0.6, 1.0, slope.y * 0.6)), half_), 0.0), 420.0);
   colour += uSunColour * glint;
+
+  // In a storm the tops of the waves break, in streaks along the wind.
+  float crest = smoothstep(0.5, 0.68, wave.b * 0.78 + little.b * 0.34 * (0.5 + gust) - 0.16);
+  colour = mix(colour, uHaze * 1.5, crest * uFoam * 0.75);
 
   float haze = 1.0 - exp(-uHazeDensity * uHazeDensity * far * far);
   colour = mix(colour, uHaze, haze);
@@ -91,18 +98,15 @@ export function makeSea(size: number): Sea {
       uniforms: {
         color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, uRipples: { value: null },
         uDeep: { value: null }, uHaze: { value: null }, uHazeDensity: { value: 0 }, uSunDirection: { value: null },
-        uSunColour: { value: null }, uRipple: { value: 1 }, uTime: { value: 20 },
+        uSunColour: { value: null }, uRipple: { value: 1 }, uFoam: { value: 0 }, uTime: { value: 20 },
       },
     },
   });
   const { uniforms } = water.material as ShaderMaterial;
   uniforms.uRipples!.value = rippleTexture();
-  uniforms.uDeep!.value = new Color(look.water.deep);
-  uniforms.uHaze!.value = new Color(look.haze.colour);
-  uniforms.uHazeDensity!.value = look.haze.density;
-  uniforms.uSunDirection!.value = new Vector3(...look.sunDirection).normalize();
-  uniforms.uSunColour!.value = new Color(look.sun.colour).multiplyScalar(look.sun.disc * 0.12);
-  uniforms.uRipple!.value = look.water.ripple;
+  // Not copies, so that they follow the weather.
+  const { uDeep, uHaze, uHazeDensity, uSunDirection, uGlint, uRipple, uFoam } = air.uniforms;
+  Object.assign(uniforms, { uDeep, uHaze, uHazeDensity, uSunDirection, uSunColour: uGlint, uRipple, uFoam });
   water.rotation.x = -Math.PI / 2;
   water.renderOrder = SEA_LATE;
   let detailed = true;

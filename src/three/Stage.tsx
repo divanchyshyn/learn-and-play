@@ -6,7 +6,9 @@ import { useWords } from '../language/useLanguage';
 import { Button } from '../ui/Button';
 import { FrameMeter, Pace, pixelRatio, SHARPNESS } from './frameRate';
 import { DETAIL, UNMIRRORED } from './layers';
-import { look } from './look';
+import { Falling } from './Falling';
+import { AIRS, look } from './look';
+import type { Weather } from './look';
 import { Quality } from './quality';
 import { Sky, Sun } from './Sky';
 import type { Point } from './shapes';
@@ -28,6 +30,10 @@ interface Props {
   shadowsFollow?: () => Point;
   /** Told true when the whole scene is in the picture, and false when it is loading again. */
   onReady?: (ready: boolean) => void;
+  /** When it changes, the light goes there in two or three seconds. */
+  weather?: Weather;
+  /** The weather to begin with, until the scene is in the picture. */
+  from?: Weather;
 }
 
 /** A lost picture often comes back by itself. */
@@ -82,12 +88,15 @@ function Shown({ onChange }: { onChange: (shown: boolean) => void }) {
  * that follows the frame rate. It fills its parent, which needs a size and
  * `position: relative` (`PlayArea` gives both). Leaving the page frees it.
  */
-export function Stage({ label, children, fallback, still = false, shadowReach, shadowsFollow, onReady }: Props) {
+export function Stage({ label, children, fallback, still = false, shadowReach, shadowsFollow, onReady, weather = 'clear', from = weather }: Props) {
   const t = useWords(WORDS);
   const [step, setStep] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const [lost, setLost] = useState(false);
   const [shown, setShown] = useState(false);
+  /** Something falls, or has fallen: it is still seen while the weather clears. */
+  const [wet, setWet] = useState(false);
+  if (!wet && [weather, from].some((one) => AIRS[one].rain + AIRS[one].snow > 0)) setWet(true);
 
   if (!hasWebGL() || lost) {
     return (
@@ -139,11 +148,12 @@ export function Stage({ label, children, fallback, still = false, shadowReach, s
         style={{ pointerEvents: shown ? 'auto' : 'none' }}
       >
         <Quality value={step}>
-          <Sky />
+          <Sky weather={weather} from={from} ready={shown} />
           <Sun reach={shadowReach} follow={shadowsFollow} />
           {!still && <Moving onSlow={() => setStep((now) => Math.min(now + 1, SHARPNESS.length - 1))} />}
           <Suspense>
             {children}
+            {wet && <Falling />}
             <Shown
               onChange={(now) => {
                 setShown(now);

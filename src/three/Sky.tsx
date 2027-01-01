@@ -1,8 +1,11 @@
 import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
-import { BackSide, Color, FogExp2, Mesh, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
-import type { DirectionalLight } from 'three';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { BackSide, FogExp2, Mesh, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry } from 'three';
+import type { DirectionalLight, WebGLRenderTarget } from 'three';
+import { useReducedMotion } from '../ui/useReducedMotion';
+import { air, setAir, skyLightAt, skyOf } from './air';
 import { look } from './look';
+import type { Weather } from './look';
 import { SKY_LAST } from './layers';
 import type { Point } from './shapes';
 import { noiseTexture } from './textures';
@@ -56,25 +59,13 @@ void main() {
 }
 `;
 
-function createSky(disc: number): Mesh<SphereGeometry, ShaderMaterial> {
-  const { sky, sun, sunDirection } = look;
+function createSky(uniforms: Record<string, { value: unknown }>): Mesh<SphereGeometry, ShaderMaterial> {
   const material = new ShaderMaterial({
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
     side: BackSide,
     depthWrite: false,
-    uniforms: {
-      uNoise: { value: noiseTexture() },
-      uZenith: { value: new Color(sky.zenith) },
-      uHorizon: { value: new Color(sky.horizon) },
-      uGround: { value: new Color(sky.ground) },
-      uCloudLight: { value: new Color(sky.cloudLight) },
-      uCloudDark: { value: new Color(sky.cloudDark) },
-      uCover: { value: sky.cover },
-      uSunColour: { value: new Color(sun.colour) },
-      uSunDirection: { value: new Vector3(...sunDirection).normalize() },
-      uDisc: { value: disc },
-    },
+    uniforms: { uNoise: { value: noiseTexture() }, ...uniforms },
   });
   const mesh = new Mesh(new SphereGeometry(10, 32, 16), material);
   mesh.frustumCulled = false;
@@ -87,32 +78,72 @@ function free(sky: Mesh<SphereGeometry, ShaderMaterial>): void {
   sky.material.dispose();
 }
 
-/** The sky with its clouds and haze, and the light and reflections that come from it. */
-export function Sky() {
+/** How long it takes for the weather to change. */
+const TURNS = 2.6;
+
+/**
+ * The sky with its clouds and haze, and the light and reflections that come from it. When `weather` changes, it goes evenly
+ * from the one before, as soon as `ready`. `from` is the weather to begin with, when it is another one.
+ */
+export function Sky({ weather, from = weather, ready = true }: { weather: Weather; from?: Weather; ready?: boolean }) {
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
   const invalidate = useThree((state) => state.invalidate);
-  const sky = useMemo(() => createSky(look.sun.disc), []);
+  const cut = useReducedMotion();
+  const sky = useMemo(() => createSky(air.uniforms), []);
   useEffect(() => () => free(sky), [sky]);
+  /** The weather it comes from, and how far it has come. */
+  const turn = useRef({ from, to: from, t: 1 });
+  const light = useRef<WebGLRenderTarget | null>(null);
 
-  useEffect(() => {
+  const shine = useCallback((to: Weather) => {
     const generator = new PMREMGenerator(gl);
     const surroundings = new Scene();
-    const copy = createSky(0);
+    const copy = createSky(skyOf(to));
     surroundings.add(copy);
-    const light = generator.fromScene(surroundings, 0.01);
+    const made = generator.fromScene(surroundings, 0.01);
     generator.dispose();
     free(copy);
-    scene.environment = light.texture;
-    scene.environmentIntensity = look.skyLight;
-    scene.fog = new FogExp2(look.haze.colour, look.haze.density);
+    light.current?.dispose();
+    light.current = made;
+    scene.environment = made.texture;
+  }, [gl, scene]);
+  const show = useCallback(() => {
+    const { from: before, to, t } = turn.current;
+    const f = t * t * (3 - 2 * t);
+    setAir(before, to, f);
+    scene.environmentIntensity = skyLightAt(before, to, f);
+    const fog = scene.fog as FogExp2 | null;
+    if (fog) {
+      fog.color.copy(air.now.haze);
+      fog.density = air.now.density;
+    }
     invalidate();
+  }, [scene, invalidate]);
+
+  useLayoutEffect(() => {
+    scene.fog = new FogExp2(air.now.haze, air.now.density);
+    shine(turn.current.to);
+    show();
     return () => {
       scene.environment = null;
       scene.fog = null;
-      light.dispose();
+      light.current?.dispose();
+      light.current = null;
     };
-  }, [gl, scene, invalidate]);
+  }, [scene, shine, show]);
+
+  useEffect(() => {
+    if (!ready || turn.current.to === weather) return;
+    turn.current = { from: turn.current.to, to: weather, t: cut ? 1 : 0 };
+    shine(weather);
+    show();
+  }, [weather, ready, cut, shine, show]);
+  useFrame((_, delta) => {
+    if (turn.current.t >= 1) return;
+    turn.current.t = Math.min(1, turn.current.t + Math.min(delta, 0.1) / TURNS);
+    show();
+  });
 
   return <primitive object={sky} />;
 }
@@ -125,9 +156,16 @@ const LEAP = 8;
  * around what it follows.
  */
 export function Sun({ reach = 12, follow }: { reach?: number; follow?: () => Point }) {
-  const { sunDirection: [x, y, z], sun } = look;
+  const { sunDirection: [x, y, z] } = look;
   const away = (reach * 2.5) / Math.hypot(x, y, z);
   const light = useRef<DirectionalLight>(null);
+  const seen = useRef(-1);
+  useFrame(() => {
+    if (!light.current || seen.current === air.version) return;
+    seen.current = air.version;
+    light.current.color.copy(air.now.sun);
+    light.current.intensity = air.now.strength;
+  });
   useFrame(() => {
     if (!follow || !light.current) return;
     const [atX, atY, atZ] = follow().map((v) => Math.round(v / LEAP) * LEAP) as [number, number, number];
@@ -142,8 +180,6 @@ export function Sun({ reach = 12, follow }: { reach?: number; follow?: () => Poi
     <directionalLight
       ref={light}
       position={[x * away, y * away, z * away]}
-      color={sun.colour}
-      intensity={sun.strength}
       castShadow
       shadow-mapSize={[2048, 2048]}
       shadow-radius={2}
