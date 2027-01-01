@@ -5,9 +5,6 @@ const nb = {
   done: 'Klar',
   line: 'Tallinje',
   notChosen: 'Ikke valgt',
-  /** Hundreds, tens and ones. */
-  places: ['hundrere', 'tiere', 'enere'],
-  rows: (rows: number, columns: number): string => `${rows} rader med ${columns} i hver`,
   close: 'Lukk',
   read: 'Les høyt',
   soundOff: 'Slå av lyd',
@@ -21,8 +18,6 @@ const en: typeof nb = {
   done: 'Done',
   line: 'Number line',
   notChosen: 'Not chosen',
-  places: ['hundreds', 'tens', 'ones'],
-  rows: (rows, columns) => `${rows} rows with ${columns} in each`,
   close: 'Close',
   read: 'Read aloud',
   soundOff: 'Turn sound off',

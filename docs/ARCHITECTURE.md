@@ -14,8 +14,9 @@ is opened. Nothing is sent anywhere: progress is saved in the browser.
 | `src/games/` | One folder per game, and the contract in `contract.ts` |
 | `src/language/` | The two languages, and the hooks that give the words |
 | `src/maths/` | Skills, problems, the memory of what sticks. Pure functions |
+| `src/teach/` | The pictures that help, for every kind of problem |
 | `src/progress/` | The saved progress: kroner, vehicles, memory, levels |
-| `src/ui/` | Buttons, keypad, number line, blocks, sound, reading aloud |
+| `src/ui/` | Buttons, keypad, number line, sound, reading aloud |
 | `src/three/` | The 3D scene: canvas, light, materials, camera, signs, and the harbour with its pieces |
 | `src/dev/` | `/dev/` and the example game. Never part of the site |
 
@@ -112,11 +113,11 @@ other words are in a `words.ts` next to the code that shows them:
 
 ```ts
 const nb = {
-  result: (off: number): string => `${off} m for langt.`,
+  task: (gap: number): string => `${gap} m i alt.`,
   next: 'Neste',
 };
 const en: typeof nb = {
-  result: (off) => `${off} m too long.`,
+  task: (gap) => `${gap} m in all.`,
   next: 'Next',
 };
 export const WORDS = { nb, en };
@@ -204,6 +205,68 @@ What an adult has turned on never rests. When everything a game can ask rests, i
 **What comes back.** What was not done alone comes back 3 to 6 tasks later, in whichever game can ask it. The ten times table,
 division by 10 and 10 + n are not asked for any more when they stick.
 
+## Two tries
+
+Why is in `docs/LEARNING.md`. `src/dev/example/Play.tsx` is the whole of it in one file: copy that.
+
+```tsx
+const tries = useTries({ reading: 3, tell: (how) => solveTask([{ problem, how }]) });
+
+// The player answers. The scene needs 0.8 s to show what it does.
+tries.answer(isRight(problem, given), calm ? 0 : 0.8);
+
+// The player goes on.
+const next = () => tries.goOn(() => {
+  const last = at + 1 === tasks.length;
+  if (last) finishLevel();
+  if (!nextTask()) return false;
+  if (last) setTasks(deal());
+  setAt(last ? 0 : at + 1);
+  return true;
+});
+
+<TaskPanel tries={tries} question={…} missed={misses.short} solved={…} lesson={lessonOf(problem, language)} onNext={next}>
+  <Keypad disabled={!tries.open} … />
+</TaskPanel>
+```
+
+**`useTries`** (`src/games/tries.ts`) holds the course of one task after another. A game keeps no `missed` of its own.
+
+| | |
+| --- | --- |
+| `reading` | Seconds it takes to read the task and answer. A **wrong** answer that is quicker is a click. Set it to what the quickest thoughtful player needs, not to what most need |
+| `tries` | 2 unless the game says something else |
+| `ready` | False while the question cannot be seen or answered yet. Time does not count then, nor while the page is hidden |
+| `tell(how)` | Called exactly once for each task that got an answer, when its end is **seen**. Also when the player leaves after a miss, or while the scene still shows the last answer. Call `solveTask` only here |
+| `phase` | `asking`, `helping` (a miss has been shown), `showing` (the game does it), `done` |
+| `open` | The only thing that opens the controls |
+| `answer(right, seconds)` | `seconds` is how long the scene takes to show it. Until then `busy` is true and nothing else changes. It plays the sounds `solved` and `missed` |
+| `goOn(move)` | Runs `move` once, when the task is over. `move` sets up the next task and gives true. False means that the host took over |
+
+- In `showing` the scene does the task right, step by step, in about `SHOW_SECONDS`. Without motion it is there at once.
+  The player ends it, after 2 seconds at the earliest. It never ends by itself.
+- A phase never changes before the scene has shown the answer, so the words never tell it first.
+
+**`TaskPanel`** (`src/games/TaskPanel.tsx`) is everything beside the scene but the controls of the game: the question, what a
+miss shows, the picture, the voice, and the button to go on. It keeps the focus where the next try is made, and tells a
+screen reader about the miss and the help. `missed` is one of `MISSES` (`src/games/misses.ts`). Do not write lines of your own with
+how far off it was.
+
+**`lesson`** is the picture, from `src/teach`:
+
+| | |
+| --- | --- |
+| `lessonOf(problem, language)` | For any `Problem`, wherever its missing number is |
+| `partsLesson(whole, known, rest, language)` | Several parts in one length. `known` are there already, `rest` is one way to fill what is left. If nothing is there, the help gives the first part |
+| `balanceLesson(known, x, y, language)` | `known + ? = x + y` |
+| `lineLesson(number, max, language)` | Where a number is on a line that shows only its two ends |
+| `{ help: { picture, says }, show: { picture, says } }` | For what is not an equation. Draw on a `Plate`, which has room for `WIDE` × `HIGH`. `help` leaves the last step, and your test proves that neither its marks nor `says` hold the answer |
+
+Each picture is data (`src/teach/lesson.ts`), and `teach.test.ts` goes through every fact of every skill and proves that
+the help does not hold the answer. A number that happens to be the answer is left out of the help. The plate is always 136 px
+high (100 px on a phone on its side, beside the words), so a game must leave room for it above its controls at 375 × 812. See all
+of them at `/dev/`.
+
 ## How a task ended, and pay
 
 ```ts
@@ -263,7 +326,6 @@ See them all at `/dev/`.
 | `Button`, `IconButton` | `look="primary"` is the one next step. `buttonClass()` makes a link look the same |
 | `Keypad` | A number from the player, by touch or keyboard, in two low rows. You keep `value` (a number or null). Show one at a time |
 | `NumberLine` | With `onChange` the marker can be moved. `marks` and `labels` make a ruler with few marks |
-| `PlaceBlocks`, `GroupRows` | Hundreds, tens and ones; equal rows for tables |
 | `Kroner` | An amount with a coin |
 | `ReadAloud` | Put one next to every line of text. It hides when the device has voices but none for the language |
 | `Dialog` | Render it to open it |

@@ -22,7 +22,7 @@ test('draws the scene, and changes it when a piece is placed', async ({ page }) 
   const before = await settled();
   await page.keyboard.type(String(answer + 1));
   await page.keyboard.press('Enter');
-  await expect(page.getByText('1 m for langt.')).toBeVisible();
+  await expect(page.getByText('For langt.')).toBeVisible();
   expect(await settled()).not.toBe(before);
 
   // Leaving frees the canvas.
