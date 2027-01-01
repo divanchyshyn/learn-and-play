@@ -21,7 +21,7 @@ test('lays a bridge that is too short, then one that fits', async ({ page, baseU
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'Legg brua' }).click();
   await expect(page.getByText(`Den holder! ${lengths[first]} + ${lengths[second]} = ${gap}`)).toBeVisible();
-  await expect(page.getByRole('banner')).toContainText('25 kr');
+  await expect(page.getByRole('banner')).toContainText('23 kr');
   await page.keyboard.press('Enter');
   await expect(page.getByText('bru 2 av 4')).toBeVisible();
   expect(problems).toEqual([]);

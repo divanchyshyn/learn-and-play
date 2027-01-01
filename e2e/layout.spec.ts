@@ -1,8 +1,7 @@
 import { expect, test } from '@playwright/test';
+import { begin, GAMES } from './games';
 
-const GAMES = ['catapult', 'bridge', 'rover', 'vault', 'fishing', 'snakes-and-ladders'];
-
-for (const [locale, twoPlayers] of [['nb-NO', 'To spillere'], ['en-GB', 'Two players']] as const) {
+for (const locale of ['nb-NO', 'en-GB']) {
   test.describe(locale, () => {
     test.use({ locale });
 
@@ -12,7 +11,7 @@ for (const [locale, twoPlayers] of [['nb-NO', 'To spillere'], ['en-GB', 'Two pla
         await page.setViewportSize({ width, height });
         for (const game of GAMES) {
           await page.goto(`/games/${game}/`);
-          if (game === 'snakes-and-ladders') await page.getByRole('button', { name: twoPlayers }).click();
+          await begin(page, game);
           const buttons = page.getByRole('main').getByRole('button');
           await expect(buttons.first()).toBeVisible();
           // Without 3D the board game has a number pad as well, which may be scrolled to.
