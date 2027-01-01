@@ -3,7 +3,8 @@ import { landAt } from '../../three/harbour/land';
 import { rockAt } from '../../driving/ground';
 import { advance, groundAt, hasLanded, newTrip } from '../../driving/trip';
 import type { Trip } from '../../driving/trip';
-import { BALLOON, floorAt, inland, mooredAt, placeAt, pushOff, SPACE, SUMMIT } from '../../driving/world';
+import { kmAt } from '../../driving/heights';
+import { BALLOON, floorAt, inland, mooredAt, ORBIT, placeAt, pushOff, SPACE, SUMMIT } from '../../driving/world';
 import { createRng } from '../../maths';
 import { FIRST_TANK, TANK } from '../../progress/pay';
 import { atBerth, othersThan, outAt, whereIs } from '../../test/trips';
@@ -96,17 +97,29 @@ describe('the rocket', () => {
     expect(isUp(upOn(24_000, on, off))).toBe(false);
   });
 
-  it('floats in space for half a minute, burns nothing there, and comes home by itself', () => {
+  const km = (trip: Trip): number => kmAt(trip.level.y, SPACE, DECK);
+  const DOWN: Helm = { ...NOTHING, lift: -1 };
+
+  it('coasts up to the space station, and stays there for free until the lever is pulled down', () => {
     const trip = upOn(TANK);
     const { burnt, time } = trip;
+    while (km(trip) < 400 && trip.time < time + 60) advance(trip, drive, NOTHING, there, 0.25);
+    expect(trip.time - time).toBeGreaterThan(12);
+    expect(trip.time - time).toBeLessThan(40);
     advance(trip, drive, { ...NOTHING, turn: 1 }, there, 20);
-    expect(trip.level.y).toBeGreaterThan(SPACE);
     expect(trip.power).toBe(0);
-    while (trip.level.y >= SPACE && trip.time < time + 120) advance(trip, drive, NOTHING, there, 0.5);
-    expect(trip.time - time).toBeGreaterThan(30);
-    expect(trip.time - time).toBeLessThan(75);
+    advance(trip, drive, NOTHING, there, 600);
+    expect(km(trip)).toBeGreaterThan(400);
+    expect(km(trip)).toBeLessThan(405);
+    // Touched by mistake, it floats back.
+    advance(trip, drive, DOWN, there, 0.5);
+    advance(trip, drive, NOTHING, there, 60);
+    expect(km(trip)).toBeGreaterThan(400);
+
+    advance(trip, drive, DOWN, there, 3);
+    const left = trip.time;
     let hottest = 0;
-    while (!hasLanded(trip) && trip.time < time + 300) {
+    while (!hasLanded(trip) && trip.time < left + 300) {
       advance(trip, drive, NOTHING, there, 0.25);
       hottest = Math.max(hottest, glows(trip.level));
       expect(wrong(trip)).toBeNull();
@@ -119,15 +132,35 @@ describe('the rocket', () => {
     expect(trip.burnt).toBe(burnt);
   });
 
-  it('starts home at once when the lever is pulled down', () => {
-    const trip = upOn(TANK);
-    advance(trip, drive, { ...NOTHING, lift: -1 }, there, 10);
-    expect(trip.level.y).toBeLessThan(SPACE);
+  it('shows a height that neither jumps nor stands still between 90 km and the station, up or down', () => {
+    const trip = newTrip(berth, DECK);
+    let [before, speed] = [0, 0];
+    const follow = (helm: Helm, until: () => boolean) => {
+      const begins = trip.time;
+      while (!until() && trip.time < begins + 200) {
+        advance(trip, drive, helm, there, 0.5);
+        const now = (km(trip) - before) * 2;
+        before = km(trip);
+        // In km a second, and never much more or less than half a second ago.
+        if (before > 90) expect(Math.abs(now - speed)).toBeLessThan(5);
+        if (before > 90 && before < 380 && trip.time > begins + 8) expect(Math.abs(now)).toBeGreaterThan(1);
+        expect(Math.abs(now)).toBeLessThan(40);
+        speed = now;
+      }
+      expect(until()).toBe(true);
+    };
+    follow(BURN, () => trip.level.y >= SPACE);
+    follow(NOTHING, () => km(trip) >= 400);
+    follow(DOWN, () => km(trip) < 90);
   });
 
-  it.each([['up', BURN], ['forwards', { ...NOTHING, throttle: 1 }]])('can use the rest of the tank in space to go %s, and still comes home', (_, helm) => {
+  it.each([['up', BURN], ['forwards', { ...NOTHING, throttle: 1 }]])('can use the rest of the tank at the station to go %s, stays there, and still comes home', (_, helm) => {
     const trip = upOn(TANK);
-    advance(trip, drive, NOTHING, there, 5, TANK);
+    const { burnt } = trip;
+    // The engine has nothing to do on the way, so that the rest is saved for later.
+    advance(trip, drive, BURN, there, 10, TANK);
+    expect(trip.burnt).toBe(burnt);
+    advance(trip, drive, NOTHING, there, 40, TANK);
     const { y } = trip.level;
     const { x, z } = trip.hull;
     advance(trip, drive, helm, there, 5, TANK);
@@ -136,7 +169,10 @@ describe('the rocket', () => {
     const { bump } = advance(trip, drive, helm, there, 60, TANK);
     expect(bump).toBe(0);
     expect(trip.burnt).toBe(TANK);
-    expect(trip.level.y).toBeGreaterThan(SPACE);
+    advance(trip, drive, NOTHING, there, 60, TANK);
+    expect(trip.level.y).toBeGreaterThan(SPACE + ORBIT);
+    expect(trip.level.vy).toBeCloseTo(0, 3);
+    advance(trip, drive, DOWN, there, 3, TANK);
     advance(trip, drive, NOTHING, there, 260, TANK);
     expect(hasLanded(trip)).toBe(true);
   });
@@ -153,7 +189,7 @@ describe('the rocket', () => {
   it('lands softly from every height, whatever the lever and the throttle do on the way', () => {
     for (let seed = 0; seed < 150; seed += 1) {
       const rng = createRng(`high ${seed}`);
-      const trip = outAt(HOME, rng.int(-150, 150), rng.int(-250, 150), rng.int(250, SPACE + 900), rng.next() * 7);
+      const trip = outAt(HOME, rng.int(-150, 150), rng.int(-250, 150), rng.int(250, SPACE + ORBIT + 900), rng.next() * 7);
       // It never falls fast low down.
       trip.level.vy = rng.int(trip.level.y > 3000 ? -200 : -20, 250);
       for (let i = 0; i < 4; i += 1) {
@@ -162,6 +198,8 @@ describe('the rocket', () => {
           if (wrong(trip)) throw new Error(`Seed ${seed}: ${wrong(trip)} at ${whereIs(trip)}`);
         }
       }
+      // It stays in space until it is asked to come down.
+      for (let t = 0; trip.level.y >= SPACE && t < 60; t += 0.25) advance(trip, drive, DOWN, there, 0.25, 0);
       let last = 0;
       for (let i = 0; i < 60 * 260 && !hasLanded(trip); i += 1) {
         last = trip.level.vy;

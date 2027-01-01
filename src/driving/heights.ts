@@ -1,5 +1,7 @@
 /** How high the rocket is over the real Earth, and what it passes on the way. Pure numbers, without React or 3D. */
 
+import { ORBIT, SPACE } from './world';
+
 /** In km, where each layer of the air begins. */
 export const LAYERS = [
   { id: 'troposphere', from: 0 },
@@ -39,11 +41,29 @@ function through(stops: readonly Stop[], value: number): number {
   return toA + ((toB - toA) * Math.min(1, Math.max(0, (value - a) / (b - a))));
 }
 
-/** Metres above where space begins in the game, and km. It floats up to the station by itself. Further out takes fuel. */
-const BEYOND: readonly Stop[] = [[0, SPACE_KM], [250, 400], [1000, 600], [5000, 2000]];
-/** Km above the pad it stands on at home, from the metres of the game. All the way to space the scale is the same. */
-export const kmAt = (y: number, space: number, rests: number): number =>
-  y < space ? Math.max(0, ((y - rests) / (space - rests)) * SPACE_KM) : through(BEYOND, y - space);
+const STATION_KM = 400;
+/** Metres above where space begins in the game, and km, from the station and out. Further out than that takes fuel. */
+const BEYOND: readonly Stop[] = [[ORBIT, STATION_KM], [ORBIT + 750, 600], [ORBIT + 4750, 2000]];
+/**
+ * Km above the pad it stands on at home, from the metres of the game. All the way to space the scale is the same. From there to the
+ * station each metre is a little more than the last, so that the number never jumps or stands still where space begins.
+ */
+export function kmAt(y: number, space: number, rests: number): number {
+  const each = SPACE_KM / (space - rests);
+  if (y < space) return Math.max(0, (y - rests) * each);
+  const out = y - space;
+  if (out >= ORBIT) return through(BEYOND, out);
+  return SPACE_KM + out * each + (STATION_KM - SPACE_KM - ORBIT * each) * (out / ORBIT) ** 2;
+}
+
+/** The other way: where something is in the game that is this many km above the real Earth. */
+export function yAt(km: number): number {
+  const each = SPACE_KM / SPACE;
+  if (km <= SPACE_KM) return km / each;
+  if (km >= STATION_KM) return SPACE + through(BEYOND.map(([out, at]) => [at, out] as const), km);
+  const bends = (STATION_KM - SPACE_KM - ORBIT * each) / ORBIT ** 2;
+  return SPACE + (Math.sqrt(each ** 2 + 4 * bends * (km - SPACE_KM)) - each) / (2 * bends);
+}
 
 /** From km to a place on the ladder, from 0 to 1. The low layers are thin, and would not be seen on an even one. */
 const LADDER: readonly Stop[] = [[0, 0], [12, 0.17], [50, 0.35], [85, 0.51], [SPACE_KM, 0.58], [150, 0.66], [400, 0.76], [600, 0.84], [2000, 1]];

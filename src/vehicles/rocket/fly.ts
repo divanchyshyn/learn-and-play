@@ -2,7 +2,7 @@ import { across, along } from '../../driving/floating';
 import type { Hull, HullShape } from '../../driving/floating';
 import { hasLanded } from '../../driving/trip';
 import type { Level, Trip } from '../../driving/trip';
-import { SPACE, SUMMIT } from '../../driving/world';
+import { ORBIT, SPACE, SUMMIT } from '../../driving/world';
 import type { Pose } from '../../three/harbour/places';
 import type { Drive, Helm } from '../contract';
 import { DECK } from './parts';
@@ -28,10 +28,14 @@ const TURN = (55 * Math.PI) / 180;
 const BACK = 0.5;
 /** Up to here it flies among the mountains. Above it there is only the way to space. */
 const SKY = 300;
-/** So far into space it drifts by itself, how fast, and how fast it sinks back afterwards, which takes half a minute. */
-const [FLOATS, DRIFTS, SINKS] = [250, 40, 8];
+/** So far into space it coasts by itself, and there it stays. A little above the station, so that the gauge gets to 400 km. */
+const FLOATS = ORBIT + 5;
+/** It coasts at least this fast, and nothing there changes its speed more than `EASES` in a second. It brakes more gently on the way in. */
+const [DRIFTS, EASES, SETTLES] = [80, 25, 14];
+/** Pulled down to this speed it is on its way home, also when the lever is let go. Slower than that, it floats back. */
+const LEAVES = 30;
 /** With the engine on it gets this fast there, and this far out it ends. */
-const [CRUISES, FURTHEST] = [60, 5000];
+const [CRUISES, FURTHEST] = [60, ORBIT + 4750];
 /** On the way there it goes faster and faster, but burns much more. What it gains in a second it loses many times as fast without fuel, so short bursts save nothing. */
 const ROCKETS = 260;
 const [GAINS, PULLS, THIRST] = [3, 14, 3];
@@ -43,25 +47,27 @@ const ENGINE_FROM = 650;
 const CLEAR = 20;
 
 const within = (value: number, least: number, most: number): number => Math.max(least, Math.min(most, value));
-/** There it floats, and burns only when the player asks for something. `fly.test.ts` checks that it takes nearly a full tank to get there. */
+/** There it floats, and burns only when the engine gives it more speed than it has. `fly.test.ts` checks that it takes nearly a full tank to get there. */
 const isInSpace = ({ y }: Level): boolean => y >= SPACE;
+
+const pushes = ({ vy }: Level, lift: number): boolean => lift > 0 && lift * CRUISES > vy - 0.5;
 
 /** How much faster it burns than among the mountains. */
 export const burns = (level: Level, { lift = 0, throttle }: Helm): number =>
-  isInSpace(level) ? Number(lift > 0 || throttle !== 0) : lift > 0 ? 1 + (THIRST - 1) * within((level.y - SKY) / 200, 0, 1) : 1;
+  isInSpace(level) ? Number(pushes(level, lift) || throttle !== 0) : lift > 0 ? 1 + (THIRST - 1) * within((level.y - SKY) / 200, 0, 1) : 1;
 
 /** How much it glows from the air it falls through, from 0 to 1. There is no air in space. */
 export const glows = ({ y, vy }: Level): number =>
   within((-vy - 110) / 130, 0, 1) * within((SPACE * 0.8 - y) / (SPACE * 0.25), 0, 1);
 
-/** In space nothing pulls much. With the engine on it goes further out, or stays there. Without, it drifts on for a while, and then sinks slowly back, or faster when the player asks for it. */
+/** In space nothing pulls it back. It coasts up to the station and stays there, or further out where the engine took it, until the lever is pulled down. Then it falls as fast as the air can brake it below. */
 function float(level: Level, { lift = 0, throttle }: Helm, seconds: number): Level {
-  const out = level.y - SPACE - FLOATS;
-  // Faster from far out, so that the way back is not too long.
-  const sinks = -SINKS - Math.max(0, out) / 20;
-  const goal = lift > 0 ? lift * CRUISES : lift < 0 ? Math.min(-2 * DRIFTS, sinks) : out < 0 && level.vy > 0 ? DRIFTS : throttle !== 0 ? 0 : sinks;
-  const vy = level.vy + (goal - level.vy) * (1 - Math.exp(-1.2 * seconds));
-  return { ...level, vy, y: level.y + vy * seconds, thrust: Math.max(0, lift, Math.abs(throttle)) };
+  const { y, vy: was } = level;
+  const left = SPACE + FLOATS - y;
+  const coasts = left > 0 ? Math.min(Math.max(DRIFTS, was), Math.sqrt(2 * SETTLES * left), left * 0.5) : 0;
+  const goal = lift > 0 ? Math.max(coasts, lift * CRUISES) : lift < 0 ? lift * DIVES : was < -LEAVES ? -DIVES : coasts;
+  const vy = was + within(goal - was, -EASES * seconds, EASES * seconds);
+  return { ...level, vy, y: y + vy * seconds, thrust: Math.max(pushes(level, lift) ? lift : 0, Math.abs(throttle)) };
 }
 
 /** Its speed goes towards what is asked for, whichever way the nose points. */

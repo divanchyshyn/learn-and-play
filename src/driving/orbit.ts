@@ -1,3 +1,4 @@
+import { IcosahedronGeometry } from 'three';
 import type { BufferGeometry } from 'three';
 import { finish, Solid } from '../three';
 import type { Point } from '../three';
@@ -62,6 +63,44 @@ export function satellite(): BufferGeometry {
   }
   solid.add(turned([[-3.3, 1.5], [-2.75, 0.85], [-2.55, 0]], 24), white).add(turned([[-2.5, 0], [-2.7, 0.85], [-3.25, 1.48]], 24), grey).add(rod([0, -2.4, 0], [0, -3.7, 0], 0.07, 6), grey).add(rod([0.7, 1.6, 0.7], [0.7, 3.4, 0.7], 0.05, 6), grey);
   return solid.build();
+}
+
+/** The space telescope: a silver tube with its lid open, and a wing on each side. It lies along z. */
+export function telescope(): BufferGeometry {
+  const silver = { colour: '#c9ced2', roughness: 0.28, metalness: 0.85, wear: 0.1 };
+  const tube = (profile: Parameters<typeof turned>[0], colour = silver) => solid.add(turned(profile, 28).rotateX(Math.PI / 2), colour);
+  const solid = new Solid();
+  tube([[-7, 0], [-7, 2.5], [-2, 2.5], [-1.9, 1.75], [7, 1.75]]);
+  tube([[7, 1.75], [7, 1.55], [3, 1.5], [3, 0]], finish.darkSteel);
+  for (const z of [-6.6, -4.4, -2.2]) tube([[z - 0.12, 2.5], [z - 0.12, 2.6], [z + 0.12, 2.6], [z + 0.12, 2.5]], grey);
+  for (const z of [0.4, 3.4, 6.7]) tube([[z - 0.1, 1.75], [z - 0.1, 1.85], [z + 0.1, 1.85], [z + 0.1, 1.75]], grey);
+  solid.add(turned([[0, 0], [0, 1.75], [0.12, 1.75], [0.12, 0]], 24).rotateX(0.35).translate(0, 3.3, 7.5), silver);
+  for (const side of [-1, 1]) {
+    solid.add(rod([side * 1.7, 0, 0.4], [side * 3.4, 0, 0.4], 0.14, 8), grey);
+    const own = new Solid();
+    wing(own, [0, 0, 0], 11, 3.4, 6);
+    solid.join(own.build().rotateY(Math.PI / 2).translate(side * 5.1, 0, 0.4));
+    solid.add(rod([0, side * 1.7, -1], [0, side * 4.6, -1], 0.07, 6), grey).add(turned([[0, 0], [0.1, 0.6], [0.3, 0.8]], 14).translate(0, side * 4.6, -1), white);
+  }
+  return solid.build();
+}
+
+/** A stone in space, about 20 m long, with dents from others. */
+export function rock(): BufferGeometry {
+  const shape = new IcosahedronGeometry(1, 7);
+  const place = shape.getAttribute('position');
+  const dents = [[0.6, 0.5, 0.62, 0.42], [-0.7, 0.3, 0.64, 0.5], [0.1, -0.8, 0.59, 0.38], [0.2, 0.75, -0.63, 0.55], [-0.5, -0.5, -0.7, 0.35]] as const;
+  for (let i = 0; i < place.count; i += 1) {
+    const [x, y, z] = [place.getX(i), place.getY(i), place.getZ(i)];
+    let far = 1 + 0.13 * Math.sin(x * 2.7 + y * 1.9) + 0.1 * Math.sin(y * 3.7 - z * 2.3 + 1) + 0.045 * Math.sin(x * 9 + z * 7) * Math.sin(y * 8 + 2) + 0.018 * Math.sin(x * 23 + y * 19) * Math.sin(z * 21);
+    for (const [a, b, c, wide] of dents) {
+      const off = Math.hypot(x - a, y - b, z - c) / wide;
+      if (off < 1.25) far += off < 1 ? -0.16 * (1 - off ** 2) + 0.03 * off : 0.03 * (1.25 - off) * 4;
+    }
+    place.setXYZ(i, x * far * 7, y * far * 6, z * far * 10);
+  }
+  shape.computeVertexNormals();
+  return new Solid().add(shape, { colour: '#6d645b', roughness: 0.95, metalness: 0, wear: 0.5 }).build();
 }
 
 /** One of many that are sent up together: a flat body with one wing. */

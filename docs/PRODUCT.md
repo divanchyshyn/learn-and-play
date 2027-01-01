@@ -60,7 +60,7 @@ learned is not asked for: then the price is just laid.
 The price changes only when fuel is bought, never while the player saves for it.
 
 - Fuel falls with the throttle, never with the clock. Lying still, hovering and gliding are free,
-  going up costs as much as slow (for the rocket as much as full, and three times that above the clouds, where it goes faster and faster), and slow goes further. Floating in space is free; the engine works there too, down to the last drop. What is left is kept.
+  going up costs as much as slow (for the rocket as much as full, and three times that above the clouds, where it goes faster and faster), and slow goes further. Floating in space is free, for as long as the player likes: the rocket coasts up to the space station and stays there until the lever is pulled down. The engine works there too, down to the last drop. What is left is kept.
 - With nothing left, a small bar takes the place of the controls, and nothing is asked. The player can
   stay and look around for as long as they like, buys more on the spot, goes home for free, or goes to
   the games to earn. Nobody gets stuck.
@@ -70,6 +70,10 @@ The price changes only when fuel is bought, never while the player saves for it.
   that sounds its horn, and from the air a ski resort, a lake behind a dam with a waterfall, and a flock of geese
   that keeps pace with whoever flies beside it. They are remembered, and pay nothing.
   Only those that this vehicle can find are shown.
+
+On the way up there is always something new, each thing at its own height and on its own way: shooting stars around
+90 km, northern lights from 100 to 250 km, low satellites, a long row of small ones at 300 km, the space station, and
+further out a space telescope, weather satellites and a tumbling rock.
 
 The rocket has a height gauge. It shows real kilometres, the five layers of the air, where space
 begins at 100 km, and what is found on the way, such as airliners, the ozone layer, northern lights and

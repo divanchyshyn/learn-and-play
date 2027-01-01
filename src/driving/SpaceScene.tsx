@@ -6,7 +6,7 @@ import { look } from '../three';
 import { UNMIRRORED } from '../three/layers';
 import { noiseTexture } from '../three/textures';
 import { clock } from '../three/sea';
-import { airAt, heightOver, isGone, toward, wayUp } from './space';
+import { airAt, curtain, heightOver, isGone, toward, wayUp } from './space';
 
 /** The Earth seen from far above, the black sky and the stars. It is painted on a sphere around the camera, because the Earth is far too large to be built. */
 
@@ -46,6 +46,8 @@ uniform vec3 uMoon;
 uniform vec2 uOver;
 uniform float uMoonSize;
 uniform vec3 uComet;
+/** The northern lights: how much, and the slopes up to their lower and upper edge. */
+uniform vec3 uCurtain;
 varying vec3 vWay;
 
 const vec3 BLUE = vec3(0.16, 0.42, 1.0);
@@ -86,6 +88,26 @@ vec3 comet(vec3 d) {
   float dust = exp(-t * 9.0) * exp(-pow(bent / (0.005 + 0.11 * t), 2.0)) * 0.38;
   float begun = smoothstep(-0.006, 0.004, along);
   return ahead * (vec3(0.9, 0.97, 1.0) * head + (vec3(0.35, 0.6, 1.0) * gas + vec3(1.0, 0.86, 0.66) * dust) * begun);
+}
+/** The northern lights, as curtains that hang all around, with folds, rays that wander along them, and gaps. Green below and red on top. */
+vec3 curtains(vec3 d) {
+  float level = max(length(d.xz), 1e-3);
+  vec2 a = d.xz / level;
+  vec3 sum = vec3(0.0);
+  for (int i = 0; i < 2; i++) {
+    float k = float(i);
+    vec2 q = a * (0.34 + 0.13 * k) + vec2(0.37 * k, uTime * (0.0016 + 0.0007 * k));
+    float fold = textureLod(uNoise, q, 0.0).r;
+    // Nearer and further away along its folds.
+    float h = (d.y / level * (0.72 + 0.85 * fold + 0.3 * k) - uCurtain.y) / (uCurtain.z - uCurtain.y);
+    if (h <= 0.0 || h >= 1.0) continue;
+    float gaps = smoothstep(0.36, 0.62, textureLod(uNoise, a * 0.21 + vec2(0.6 + 0.31 * k, uTime * 0.0009), 0.0).a);
+    float rays = textureLod(uNoise, a * 1.7 + fold * 0.5 + vec2(uTime * 0.004, k), 0.0).r * 0.65 + textureLod(uNoise, a * 5.1 + fold - vec2(0.0, uTime * 0.006), 0.0).r * 0.35;
+    rays = smoothstep(0.3, 0.72, rays);
+    float body = smoothstep(0.0, 0.1, h) * (exp(-h * 5.0) * 1.1 + 0.4 * rays * (1.0 - h)) * (0.35 + rays);
+    sum += mix(vec3(0.1, 1.0, 0.45), vec3(0.75, 0.12, 0.5), smoothstep(0.22, 0.75, h)) * body * gaps * smoothstep(1.0, 0.7, h);
+  }
+  return sum * uCurtain.x;
 }
 /** The moon as a ball with seas and craters. Its edge is in w. */
 vec4 moon(vec3 d, float pixel) {
@@ -195,6 +217,8 @@ void main() {
     above += uSunColour * (smoothstep(0.99955, 0.9998, sun) * 30.0 + 0.5 * pow(sun, 900.0) * (1.0 - uAir));
     colour = mix(above, colour, earth);
   }
+  // Weaker in front of the Earth, where it is day.
+  if (uCurtain.x > 0.0) colour += curtains(d) * mix(0.75, 0.27, earth);
   gl_FragColor = vec4(colour, uShow);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -210,7 +234,7 @@ function earth(): Mesh<SphereGeometry, ShaderMaterial> {
       uSun: { value: sun }, uDay: { value: new Vector3(sun.x, 1.05, sun.z).normalize() },
       uHorizon: { value: new Color(look.sky.horizon) }, uZenith: { value: new Color(look.sky.zenith) }, uHaze: { value: new Color(look.haze.colour) },
       uSunColour: { value: new Color(look.sun.colour) },
-      uFar: { value: 1 }, uOver: { value: new Vector2() }, uMoon: { value: new Vector3(...MOON.at) }, uMoonSize: { value: MOON.size }, uComet: { value: new Vector3(...COMET) },
+      uFar: { value: 1 }, uOver: { value: new Vector2() }, uMoon: { value: new Vector3(...MOON.at) }, uMoonSize: { value: MOON.size }, uComet: { value: new Vector3(...COMET) }, uCurtain: { value: new Vector3() },
     },
   }));
   mesh.frustumCulled = false;
@@ -242,12 +266,13 @@ export function Space({ space }: { space: number }) {
     const show = isGone(y);
     if (show === 0 && !made.visible) return;
     const way = wayUp(y, space);
-    const { uShow, uHigh, uAir, uFar, uOver } = made.material.uniforms;
+    const { uShow, uHigh, uAir, uFar, uOver, uCurtain } = made.material.uniforms;
     made.visible = show > 0;
     uShow!.value = show;
     uHigh!.value = heightOver(way);
     uAir!.value = airAt(way);
     uFar!.value = y > FURTHER.from ? FURTHER.times : 1;
+    (uCurtain!.value as Vector3).set(...curtain(y, space));
     (uOver!.value as Vector2).set(camera.position.x, camera.position.z).multiplyScalar(OVER);
     sun.current ??= scene.getObjectsByProperty('isDirectionalLight', true).find((one): one is DirectionalLight => one instanceof DirectionalLight && one.castShadow);
     light(scene, sun.current, airAt(way));

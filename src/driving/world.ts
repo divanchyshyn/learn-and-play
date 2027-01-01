@@ -35,6 +35,8 @@ export const SUMMIT = { x: 60, z: -445, radius: 9, top: 115.6 } as const;
 const ABOVE = 215;
 /** And here space begins. */
 export const SPACE = 13_900;
+/** So many metres above that the space station goes round, and the rocket stays with it. */
+export const ORBIT = 2500;
 export const CLOUDS_AT = 165;
 
 /** The height of the water here: the sea, or the lake in the mountains. */
