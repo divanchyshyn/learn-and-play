@@ -1,0 +1,111 @@
+.hint {
+  max-width: 26rem;
+  font-weight: 500;
+  text-align: center;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: repeat(4, var(--touch)) minmax(0, 1fr);
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 24rem;
+}
+
+.controls button {
+  min-width: 0;
+  padding-inline: 0;
+}
+
+.arrow {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+/* The chart without 3D, as print on paper. */
+.flat {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+
+.chart {
+  display: block;
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+}
+
+.paper {
+  fill: var(--plate-flat);
+}
+
+.grid {
+  fill: none;
+  stroke: var(--plate-ink);
+  stroke-width: 0.03;
+}
+
+.edge,
+.count {
+  fill: var(--plate-ink);
+  font-size: 0.42px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.count {
+  fill: var(--plate-second);
+  font-size: 0.5px;
+}
+
+.lit {
+  fill: var(--action);
+  fill-opacity: 0.5;
+}
+
+.way,
+.own {
+  stroke: var(--plate-second);
+  stroke-width: 0.1;
+}
+
+.own {
+  stroke: var(--plate-first);
+  stroke-dasharray: 0.2 0.12;
+}
+
+.chart marker path {
+  fill: var(--plate-second);
+}
+
+.wreck {
+  fill: var(--plate-second);
+  stroke: var(--plate-ink);
+  stroke-width: 0.05;
+}
+
+.sand {
+  fill: none;
+  stroke: var(--plate-second);
+  stroke-width: 0.05;
+  stroke-dasharray: 0.1 0.06;
+}
+
+.buoy {
+  fill: var(--action);
+  stroke: var(--plate-ink);
+  stroke-width: 0.05;
+}
+
+.boat {
+  fill: var(--plate-first);
+}
+
+.sight {
+  fill: none;
+  stroke: var(--plate-second);
+  stroke-width: 0.09;
+}
