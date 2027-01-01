@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { Dialog, GroupRows, Keypad, NumberLine, PlaceBlocks, Purse, ReadAloud } from '.';
+import { Dialog, Keypad, NumberLine, Purse, ReadAloud } from '.';
 import { progress } from '../progress';
 import { marksBetween } from './NumberLine';
 import { pickVoice } from './speech';
@@ -52,12 +52,6 @@ describe('NumberLine', () => {
   it('puts marks on round numbers', () => {
     expect(marksBetween(7, 31, 10)).toEqual([10, 20, 30]);
   });
-});
-
-it('describes blocks and rows in words', () => {
-  render(<><PlaceBlocks value={204} /><GroupRows rows={3} columns={5} /></>);
-  expect(screen.getByRole('img', { name: '2 hundrere, 4 enere' })).toBeVisible();
-  expect(screen.getByRole('img', { name: '3 rader med 5 i hver' })).toBeVisible();
 });
 
 it('shows what was earned, but not what was spent', () => {

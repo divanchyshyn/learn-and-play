@@ -15,8 +15,6 @@ interface Props {
   /** Distance between the small marks, and between the numbers. Left out: what fits on a phone. */
   marks?: number;
   labels?: number;
-  /** Curved steps above the line. */
-  jumps?: readonly { from: number; to: number }[];
   /** Hides the number on the marker, when finding it is the task. */
   hideValue?: boolean;
   label?: string;
@@ -31,7 +29,7 @@ export function marksBetween(min: number, max: number, step: number): number[] {
   return Array.from({ length: Math.max(0, Math.floor((max - first) / step) + 1) }, (_, i) => first + i * step);
 }
 
-export function NumberLine({ min, max, value = null, onChange, snap = 1, marks, labels, jumps = [], hideValue = false, label }: Props) {
+export function NumberLine({ min, max, value = null, onChange, snap = 1, marks, labels, hideValue = false, label }: Props) {
   const t = useWords(WORDS);
   const length = max - min;
   const at = (n: number): string => `${((n - min) / length) * 100}%`;
@@ -85,13 +83,6 @@ export function NumberLine({ min, max, value = null, onChange, snap = 1, marks, 
             <span className={styles.label} style={{ left: at(n) }}>{n}</span>
           </span>
         ))}
-        {jumps.length > 0 && (
-          <svg className={styles.jumps} viewBox={`${min} 0 ${length} 1`} preserveAspectRatio="none" aria-hidden="true">
-            {jumps.map(({ from, to }, i) => (
-              <path key={i} d={`M${from} 1Q${(from + to) / 2} -0.8 ${to} 1`} vectorEffect="non-scaling-stroke" />
-            ))}
-          </svg>
-        )}
         {value !== null && (
           <span className={styles.marker} style={{ left: at(value) }}>
             <b>{hideValue ? '?' : value}</b>
