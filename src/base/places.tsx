@@ -5,6 +5,9 @@ import type { Point } from '../three';
 import { bar, box } from '../three/shapes';
 import { steel, white } from './place';
 import type { GamePlace, Press } from './place';
+import { SPOTS } from './spots';
+
+export { SPOTS };
 
 const WORKSHOP = 'workshop';
 
@@ -27,33 +30,6 @@ function office(): BufferGeometry {
   solid.add(box(1.3, 0.2, 0.8, 0.03).translate(1.7, 0.1, 1.7), steel);
   return mergeGeometries([container('#4d6a62'), solid.build()]);
 }
-
-type Spot = Omit<Place, 'make'>;
-
-/** Where each game stands. What stands there is in the folder of the game, and nothing is seen until the game is there. */
-export const SPOTS: Readonly<Record<string, Spot>> = {
-  workshop: { at: [0, QUAY, -4], sign: [-6.3, 0, 7.6], press: { size: [10, 9, 20], middle: [0, 4, 0] } },
-  catapult: { at: [-9.1, QUAY, -26], sign: [3, 0, 6], press: { size: [5, 7, 11], middle: [0, 3, 1] } },
-  bridge: { at: [-9, QUAY, 9.5], sign: [1.7, 0, 3.6], press: { size: [23, 5, 6], middle: [-11, 1, 0] } },
-  rover: { at: [0.5, QUAY, 17], sign: [1.2, 0, 4], press: { size: [6.4, 3, 6.4], middle: [0, 1.4, 0] } },
-  vault: { at: [15, QUAY, 5.5], sign: [-3.8, 0, 2], press: { size: [5.4, 4.6, 5.4], middle: [0, 2.2, 0] } },
-  fishing: { at: [-12.4, 0, -6], sign: [4.6, QUAY, 2.4], press: { size: [4, 5, 9], middle: [0, 2, 0] } },
-  'snakes-and-ladders': { at: [10.5, QUAY, 17], sign: [0, 0, 4.8], press: { size: [7.4, 1.4, 7.4], middle: [0, 0.6, 0] } },
-
-  // Set aside for games that are planned. Nothing is seen here until they come. `press.size` is the room each has around `at`,
-  // in metres, and the sign is at its edge. The first three stand in the sea, where y = 0 is the water: the model brings its own
-  // ground, also under the sign, up to the height of `sign[1]`.
-  /** By the open water, in front of the float where the drone lands. Above 4 m it hides the drone. */
-  sonar: { at: [-20.7, 0, -13.2], sign: [0.9, 0.8, 2.3], press: { size: [5, 4, 5], middle: [0, 2, 0] } },
-  /** The end of a breakwater. A mast may be 9 m, but what is wide must be low: the seaplane lies behind it. */
-  signals: { at: [-28.9, 0, -12.2], sign: [0.2, 1.2, 1.8], press: { size: [4, 9, 4], middle: [0, 4.5, 0] } },
-  /** The ferry quay, beside the unfinished bridge. Keep it slender above 2 m: the sonar is behind it. */
-  clock: { at: [-21.2, 0, 0.9], sign: [0.8, 1, 1.8], press: { size: [4, 6, 4], middle: [0, 3, 0] } },
-  /** At the head of the slip, by the bow of the hull. Above 2.4 m it hides the hull. */
-  plates: { at: [-2.6, QUAY, 11.4], sign: [3.1, 0, -0.6], press: { size: [3.8, 2.4, 3.6], middle: [0, 1.2, 0] } },
-  /** Beside the containers. A string of lights hangs 5.8 m above its right corner at the back. */
-  stack: { at: [18.4, QUAY, 17], sign: [-2.6, 0, 2.4], press: { size: [5, 4.5, 5], middle: [0, 2.2, 0] } },
-};
 
 const MODELS: Readonly<Record<string, GamePlace>> = Object.fromEntries(
   Object.entries(import.meta.glob<{ default: GamePlace }>('../games/*/place.ts', { eager: true })).map(([path, { default: place }]) => [path.split('/').at(-2)!, place]),
@@ -81,12 +57,18 @@ export function placesFor(slugs: readonly string[]): (Place & { slug: string })[
 
 /** How high the sign is. Its middle is above the ground on two posts. */
 export const SIGN = { height: 1.5, middle: 2.2 } as const;
+/** During a shift: the sign of a place to choose, and that of a closed one. */
+export const LIT_SIGN = { height: 2, middle: 2.7 } as const;
+export const SHUT_SIGN = { height: 0.95, middle: 2.2 } as const;
 
 /** Everything that stands at these places, in one piece. */
-export function buildPlaces(places: readonly Place[]): BufferGeometry {
-  return mergeGeometries(places.flatMap(({ at, make, sign }) => {
+export function buildPlaces(places: readonly (Place & { lit?: boolean })[]): BufferGeometry {
+  return mergeGeometries(places.flatMap(({ at, make, sign, lit }) => {
     const posts = new Solid();
-    for (const x of [-0.55, 0.55]) posts.add(bar(0.12, SIGN.middle, 0.12).translate(x, SIGN.middle / 2, -0.1), steel);
+    const middle = lit ? LIT_SIGN.middle : SIGN.middle;
+    for (const x of [-0.55, 0.55]) posts.add(bar(0.12, middle, 0.12).translate(x, middle / 2, -0.1), steel);
+    // A lit sign has a lamp on an arm above it.
+    if (lit) posts.add(bar(0.09, 1.7, 0.09).translate(0, middle + 0.85, -0.14), steel).add(box(0.3, 0.14, 0.7, 0.04).translate(0, middle + 1.66, 0.14), steel);
     const foot = placed(posts.build(), [at[0] + sign[0], at[1] + sign[1], at[2] + sign[2]], SIGN_TURN);
     return make ? [placed(make(), at), foot] : [foot];
   }));
@@ -95,3 +77,4 @@ export function buildPlaces(places: readonly Place[]): BufferGeometry {
 /** The signs face the camera of the base. */
 export const SIGN_TURN = -32;
 export const SIGN_COLOURS = { colour: '#f2f3ef', background: paint.hullBlue };
+export const SHUT_COLOURS = { colour: '#a7adac', background: '#2b3336' };
