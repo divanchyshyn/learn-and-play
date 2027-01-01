@@ -4,7 +4,7 @@ import { flight, speedAt, turnedAt } from './flight';
 import { WATERLINE } from './parts';
 
 it('slides out, takes off from the water and lands at its berth without a jump', () => {
-  const berth = moored(2, WATERLINE);
+  const berth = moored(3, WATERLINE);
   const poses = Array.from({ length: 901 }, (_, i) => flight(i / 900, berth));
   expect(poses[0]).toEqual(onSlip);
   const last = poses.at(-1)!;

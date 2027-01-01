@@ -9,7 +9,7 @@ export default defineVehicle({
     launched: { nb: 'Sjøflyet har landet på vannet.', en: 'The seaplane has landed on the water.' },
   },
   paint: 'red',
-  order: 30,
+  order: 40,
   drives: {
     name: { nb: 'Bensin', en: 'Petrol' },
     unit: { one: { nb: 'liter', en: 'litre' }, many: { nb: 'liter', en: 'litres' } },

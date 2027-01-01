@@ -4,7 +4,7 @@ Small browser games for children, at <https://play2learn.divanchyshyn.com/>.
 The site is static: no server, no database, no accounts.
 
 Six games practise maths in a 3D harbour and pay kroner. In the Workshop the
-kroner become a tugboat, a drone, a seaplane, a submarine and a rocket. The app can
+kroner become a tugboat, a drone, a submarine, a seaplane and a rocket. The app can
 be installed, and works offline after one visit. See
 [`docs/PRODUCT.md`](./docs/PRODUCT.md) for what it is and
 [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) for how to build a game.
