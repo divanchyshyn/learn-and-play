@@ -1,13 +1,14 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, navigate } from '../app/router';
 import { useTitle } from '../app/useTitle';
 import { WORDS as APP } from '../app/words';
 import type { Game } from '../games/registry';
 import { useLanguage, useWords } from '../language/useLanguage';
-import { useProgress } from '../progress';
+import { progress, useProgress } from '../progress';
 import { hasWebGL } from '../three/support';
 import { buttonClass } from '../ui';
 import { inHarbour } from '../vehicles/inHarbour';
+import { preloadVehicles } from '../vehicles/registry';
 import { WORDS } from './words';
 import styles from './Base.module.css';
 
@@ -28,6 +29,11 @@ export function Base({ games }: { games: readonly Game[] }) {
   const activities = [{ slug: WORKSHOP, title: workshop }, ...games.map(({ slug, title }) => ({ slug, title: title[language] }))];
 
   const { building, afloat } = inHarbour(built);
+  useEffect(() => {
+    if (!hasWebGL()) return;
+    const { building: next, afloat: launched } = inHarbour(progress.store.getState().vehicles);
+    preloadVehicles([...launched, ...(next ? [next] : [])].map(({ vehicle }) => vehicle));
+  }, []);
   const drivable = is3D ? afloat.filter(({ vehicle }) => vehicle.drives) : [];
 
   return (

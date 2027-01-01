@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { BackSide, Color, FogExp2, Mesh, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
 import type { DirectionalLight } from 'three';
 import { look } from './look';
+import { SKY_LAST } from './layers';
 import type { Point } from './shapes';
 import { noiseTexture } from './textures';
 
@@ -77,7 +78,7 @@ function createSky(disc: number): Mesh<SphereGeometry, ShaderMaterial> {
   });
   const mesh = new Mesh(new SphereGeometry(10, 32, 16), material);
   mesh.frustumCulled = false;
-  mesh.renderOrder = -1;
+  mesh.renderOrder = SKY_LAST;
   return mesh;
 }
 

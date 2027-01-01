@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, memo, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useTitle } from '../app/useTitle';
 import { navigate } from '../app/router';
 import { useLanguage, useWords } from '../language/useLanguage';
@@ -8,6 +8,7 @@ import { Button, engineOf, noise, play, ReadAloud, tone } from '../ui';
 import type { Engine } from '../ui';
 import type { Helm } from '../vehicles/contract';
 import type { VehicleEntry } from '../vehicles/registry';
+import { preloadVehicles } from '../vehicles/registry';
 import { inHarbour } from '../vehicles/inHarbour';
 import { Controls, GEARS, STOP } from './Controls';
 import { Empty } from './Empty';
@@ -23,7 +24,8 @@ import { mooredAt, ON_SLIP } from './world';
 import type { Place } from './world';
 import styles from './Driving.module.css';
 
-const DrivingScene = lazy(() => import('./DrivingScene'));
+/** Everything it is given stays the same while the player drives, so that React leaves the picture alone. */
+const DrivingScene = memo(lazy(() => import('./DrivingScene')));
 
 /** Between two bumps that are heard. */
 const QUIET_MS = 400;
@@ -44,14 +46,14 @@ export default function Driving({ vehicle }: { vehicle: VehicleEntry }) {
   const language = useLanguage();
   const t = useWords(WORDS);
   useTitle(t.title);
-  const built = useProgress((p) => p.vehicles);
   const found = useProgress((p) => p.found);
-  const ml = fuelIn(built[slug]);
-  const empty = ml === 0;
+  // Not how much there is: that changes every second, and only the gauge shows it.
+  const empty = useProgress((p) => fuelIn(p.vehicles[slug]) === 0);
   // The harbour does not change while the player is out in it.
-  const [{ afloat, building }] = useState(() => inHarbour(built));
+  const [{ afloat, building }] = useState(() => inHarbour(progress.store.getState().vehicles));
   const own = afloat.find((one) => one.vehicle === vehicle)!;
   const [others] = useState(() => afloat.filter((one) => one !== own));
+  useEffect(() => preloadVehicles([...afloat, ...(building ? [building] : [])].map((one) => one.vehicle)), [afloat, building]);
   const [there] = useState(() => [
     ...others.map(({ berth }) => mooredAt(berth, 11)),
     ...(building ? [ON_SLIP] : []),
@@ -81,20 +83,20 @@ export default function Driving({ vehicle }: { vehicle: VehicleEntry }) {
     return () => running.stop();
   }, [drives]);
 
-  const shift = (to: number) => {
+  const shift = useCallback((to: number) => {
     setGear(to);
     helm.current.throttle = GEARS[to]!.power;
     if (to !== STOP) setAway(true);
-  };
+  }, []);
   const lift = (to: number) => {
     helm.current.lift = to;
     if (to !== 0) setAway(true);
   };
-  const stop = () => {
+  const stop = useCallback(() => {
     shift(STOP);
     helm.current.turn = 0;
     helm.current.lift = 0;
-  };
+  }, [shift]);
   const turnTo = (by: number) => {
     play('click');
     navigate({ page: 'drive', slug: fleet[(fleet.indexOf(slug) + by + fleet.length) % fleet.length]! });
@@ -104,10 +106,10 @@ export default function Driving({ vehicle }: { vehicle: VehicleEntry }) {
     const out = trip.current;
     return () => progress.burnFuel(slug, Math.floor(out.burnt));
   }, [slug]);
-  const burn = (used: number) => {
+  const burn = useCallback((used: number) => {
     progress.burnFuel(slug, used);
     if (fuelIn(progress.store.getState().vehicles[slug]) === 0) stop();
-  };
+  }, [slug, stop]);
 
   const [news, setNews] = useState<Place | null>(null);
   useEffect(() => {
@@ -115,21 +117,23 @@ export default function Driving({ vehicle }: { vehicle: VehicleEntry }) {
     const old = setTimeout(() => setNews(null), NEWS_MS);
     return () => clearTimeout(old);
   }, [news]);
-  const arrive = (place: Place) => {
+  const arrive = useCallback((place: Place) => {
     if (!progress.find(place)) return;
     setNews(place);
     play('solved');
     ANSWERS[place]?.();
-  };
+  }, []);
 
   const quietUntil = useRef(0);
-  const bump = (speed: number) => {
+  const bump = useCallback((speed: number) => {
     if (performance.now() < quietUntil.current) return;
     quietUntil.current = performance.now() + QUIET_MS;
     const volume = Math.min(0.3, speed * 0.05);
     tone({ frequency: 95, to: 55, duration: 0.3, volume });
     noise({ frequency: 260, duration: 0.18, volume });
-  };
+  }, []);
+  const warn = useCallback(() => horn(), []);
+  const work = useCallback((power: number | null) => engine.current?.set(power), []);
 
   useEffect(() => {
     if (!dark) return undefined;
@@ -167,15 +171,15 @@ export default function Driving({ vehicle }: { vehicle: VehicleEntry }) {
             onPlace={arrive}
             onSpace={setInSpace}
             onBump={bump}
-            onWarned={() => horn()}
-            onPower={(power) => engine.current?.set(power)}
+            onWarned={warn}
+            onPower={work}
             onReady={setReady}
           />
         </Suspense>
       </div>
       {ready && (
         <div className={styles.top}>
-          {!pumping && <Gauge energy={drives} ml={ml} onOpen={open} />}
+          {!pumping && <Gauge energy={drives} slug={slug} onOpen={open} />}
           <Found places={drives.places} found={found} />
         </div>
       )}

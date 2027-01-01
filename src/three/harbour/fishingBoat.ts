@@ -247,5 +247,5 @@ export function distantBoat(grid: number): BufferGeometry {
     close.add(bar(0.16, 0.4, 0.4).rotateZ(0.09).translate(1.69, SILL + 0.22, side * 0.215), finish.glass);
   }
   close.add(bar(0.12, 1.4, 0.56).translate(0.125, 1.04, 0.1), VARNISH).add(bar(0.24, 0.34, 0.34).translate(0.125, 1.45, 0.1), finish.glass);
-  return mergeGeometries([simplify(whole.build(), grid), close.build().toNonIndexed()]);
+  return mergeGeometries([simplify(whole.build(), grid), close.build()]);
 }

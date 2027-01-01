@@ -4,7 +4,7 @@ import { Color, PlaneGeometry, Vector2, Vector3 } from 'three';
 import type { ShaderMaterial } from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { useReducedMotion } from '../ui/useReducedMotion';
-import { DETAIL, STAND_IN } from './layers';
+import { DETAIL, SEA_LATE, STAND_IN } from './layers';
 import { look } from './look';
 import { Quality } from './quality';
 import { rippleTexture } from './textures';
@@ -104,6 +104,7 @@ export function makeSea(size: number): Sea {
   uniforms.uSunColour!.value = new Color(look.sun.colour).multiplyScalar(look.sun.disc * 0.12);
   uniforms.uRipple!.value = look.water.ripple;
   water.rotation.x = -Math.PI / 2;
+  water.renderOrder = SEA_LATE;
   let detailed = true;
   // The mirror is drawn in every picture, also on a slow device. An old one lies still on the water while the world
   // moves on, and then jumps, which is seen best on what is far away. Show less in it instead, never less often.

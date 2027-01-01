@@ -1,0 +1,3 @@
+# The name of each file here changes with what is in it, so a browser never has to ask again.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

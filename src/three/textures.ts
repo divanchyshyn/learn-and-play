@@ -29,8 +29,14 @@ export function tilingNoise(size: number, cells: number, octaves: number, seed: 
       }
     }
   }
-  const [min, max] = out.reduce(([low, high], v) => [Math.min(low, v), Math.max(high, v)] as [number, number], [Infinity, -Infinity] as [number, number]);
-  return out.map((v) => (v - min) / (max - min));
+  let [min, max] = [Infinity, -Infinity];
+  for (let i = 0; i < out.length; i += 1) {
+    const v = out[i]!;
+    if (v < min) min = v;
+    if (v > max) max = v;
+  }
+  for (let i = 0; i < out.length; i += 1) out[i] = (out[i]! - min) / (max - min);
+  return out;
 }
 
 function tiling(data: Uint8Array<ArrayBuffer>, size: number): DataTexture {

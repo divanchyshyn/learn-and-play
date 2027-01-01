@@ -37,9 +37,15 @@ export class Solid {
     const plainColour = new Color(colour);
     const colours = new Float32Array(count * 3);
     const finishes = new Float32Array(count * 3);
-    for (let i = 0; i < count; i += 1) {
-      (tint?.(place.getX(i), place.getY(i), place.getZ(i)) ?? plainColour).toArray(colours, i * 3);
-      finishes.set([roughness, metalness, wear], i * 3);
+    const { r, g, b } = plainColour;
+    for (let i = 0, k = 0; i < count; i += 1, k += 3) {
+      const own = tint?.(place.getX(i), place.getY(i), place.getZ(i));
+      colours[k] = own ? own.r : r;
+      colours[k + 1] = own ? own.g : g;
+      colours[k + 2] = own ? own.b : b;
+      finishes[k] = roughness;
+      finishes[k + 1] = metalness;
+      finishes[k + 2] = wear;
     }
     plain.setAttribute('color', new BufferAttribute(colours, 3));
     plain.setAttribute('finish', new BufferAttribute(finishes, 3));

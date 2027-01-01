@@ -109,11 +109,7 @@ function car(colour: string): BufferGeometry {
 }
 
 /** A car seen from further away, with corners closer than `grid` made one. */
-export function farCar(colour: string, grid: number): BufferGeometry {
-  const light = simplify(car(colour), grid);
-  // To be welded together with others that have an index.
-  return light.setIndex(Array.from({ length: light.getAttribute('position').count }, (_, i) => i));
-}
+export const farCar = (colour: string, grid: number): BufferGeometry => simplify(car(colour), grid);
 
 /** A forklift that carries a crate. It drives along +z. */
 export function forklift(): BufferGeometry {

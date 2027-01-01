@@ -9,7 +9,7 @@ import { hasWebGL } from '../three/support';
 import { Button, buttonClass, play, PlayArea, ReadAloud } from '../ui';
 import { paintOf } from '../vehicles/paints';
 import type { VehicleEntry } from '../vehicles/registry';
-import { vehicles as allVehicles } from '../vehicles/registry';
+import { preloadVehicles, vehicles as allVehicles } from '../vehicles/registry';
 import { Painting } from './Painting';
 import { Pay } from './Pay';
 import { dearestSeen, makeBill, priceText, pricedFor, shelfOf } from './rules';
@@ -67,6 +67,9 @@ export default function Workshop({ vehicles = allVehicles }: { vehicles?: readon
   // It is mounted in the saved progress at once. In the picture it hangs in the crane until it is in place.
   const mounted = (built?.parts ?? []).filter((part) => !(step === 'mounting' && part === bought));
   const is3D = hasWebGL();
+  useEffect(() => {
+    if (is3D) preloadVehicles([vehicle]);
+  }, [is3D, vehicle]);
   /** It cannot leave before it is seen. */
   const [ready, setReady] = useState(!is3D);
 

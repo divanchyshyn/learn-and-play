@@ -1,4 +1,4 @@
-import type { VehicleDefinition } from './contract';
+import type { VehicleDefinition, VehicleModel } from './contract';
 
 export interface VehicleEntry extends VehicleDefinition {
   /** The name of the folder. It is saved in the progress. */
@@ -28,3 +28,20 @@ export function collectVehicles(modules: Modules): VehicleEntry[] {
 
 /** Every folder here with a `vehicle.ts`. Nothing else has to be edited to add a vehicle. */
 export const vehicles: readonly VehicleEntry[] = collectVehicles(import.meta.glob<{ default: VehicleDefinition }>('./*/vehicle.ts', { eager: true }));
+
+const loaded = new Map<string, Promise<{ default: VehicleModel }>>();
+
+/** The model of a vehicle. It is fetched once. */
+export function loadVehicle(vehicle: VehicleEntry): Promise<{ default: VehicleModel }> {
+  let model = loaded.get(vehicle.slug);
+  if (!model) {
+    model = vehicle.load();
+    loaded.set(vehicle.slug, model);
+  }
+  return model;
+}
+
+/** Fetches them while the scene that shows them is fetched too, not after it. What goes wrong is told by the scene. */
+export function preloadVehicles(shown: readonly VehicleEntry[]): void {
+  for (const vehicle of shown) loadVehicle(vehicle).catch(() => undefined);
+}

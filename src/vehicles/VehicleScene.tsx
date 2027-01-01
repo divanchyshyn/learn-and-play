@@ -6,6 +6,7 @@ import type { Lamp, Pose } from '../three';
 import { simplify } from '../three/simplify';
 import type { Trip } from '../driving/trip';
 import type { VehicleModel } from './contract';
+import { loadVehicle } from './registry';
 import type { VehicleEntry } from './registry';
 import { repaint } from './repaint';
 
@@ -18,20 +19,9 @@ const IN_MIRROR = 0.16;
 /** In the Workshop its shadow falls a few metres away, and is drawn with about 3 cm to a point. */
 const IN_SHADOW = 0.09;
 
-const loaded = new Map<string, Promise<{ default: VehicleModel }>>();
-
-function load(vehicle: VehicleEntry): Promise<{ default: VehicleModel }> {
-  let model = loaded.get(vehicle.slug);
-  if (!model) {
-    model = vehicle.load();
-    loaded.set(vehicle.slug, model);
-  }
-  return model;
-}
-
 /** The model of a vehicle. The scene waits while it loads, so put it inside `WithVehicles`. */
 export function useVehicle(vehicle: VehicleEntry): VehicleModel {
-  return use(load(vehicle)).default;
+  return use(loadVehicle(vehicle)).default;
 }
 
 /**
@@ -39,7 +29,7 @@ export function useVehicle(vehicle: VehicleEntry): VehicleModel {
  * the scene, throw it away when a vehicle has to be waited for, and build it all again, for every vehicle.
  */
 export function WithVehicles({ vehicles, children }: { vehicles: readonly VehicleEntry[]; children: ReactNode }) {
-  const all = vehicles.map(load);
+  const all = vehicles.map(loadVehicle);
   for (const one of all) use(one);
   return children;
 }

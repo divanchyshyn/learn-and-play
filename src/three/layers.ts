@@ -6,3 +6,12 @@ export const UNMIRRORED = 1;
 export const DETAIL = 2;
 /** Only in the mirror: a simpler shape of something in `UNMIRRORED`. */
 export const STAND_IN = 3;
+
+/**
+ * The order of what is solid. The sea, and then the sky, cost most for each point, so they are drawn when everything
+ * else is there, and only where nothing covers them. What is transparent comes after all of it, in an order of its own.
+ */
+export const SEA_LATE = 1;
+export const SKY_LAST = 2;
+/** The water around a diver lies over the sky. */
+export const DOME_AFTER = 3;

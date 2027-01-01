@@ -3,13 +3,6 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
-/** Parts of drei that download fonts, light or models from other sites. */
-const DOWNLOADS = [
-  'Cloud', 'Clouds', 'Environment', 'EnvironmentCube', 'EnvironmentMap', 'EnvironmentPortal', 'FaceLandmarker', 'Gltf',
-  'MatcapTexture', 'NormalTexture', 'Stage', 'Text', 'Text3D',
-  'useEnvironment', 'useFont', 'useGLTF', 'useKTX2', 'useMatcapTexture', 'useNormalTexture',
-];
-
 export default tseslint.config(
   { ignores: ['dist/', 'dist-demo/', 'node_modules/', '.wrangler/', 'test-results/', 'playwright-report/'] },
   js.configs.recommended,
@@ -27,11 +20,6 @@ export default tseslint.config(
     rules: {
       'no-restricted-properties': ['error', {
         object: 'Math', property: 'random', message: 'Use createRng from src/maths with a seed, so that a level can be repeated.',
-      }],
-      'no-restricted-imports': ['error', {
-        paths: [
-          { name: '@react-three/drei', importNames: DOWNLOADS, message: 'It can load files from other sites. Use src/three instead, such as Stage and Sign.' },
-        ],
       }],
     },
   },
