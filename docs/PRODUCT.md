@@ -52,8 +52,10 @@ vehicle.
 
 **Fuel is what limits it.** The first tank is free and lasts two minutes at full speed.
 After that fuel is bought, and a minute at full speed costs about what a minute of
-the games pays. The player chooses how many litres, sees `7 liter à 4 kr`, and lays the
-money without being told the sum. Before the tables are open the whole price is shown.
+the games pays. The player chooses how many litres, up to a full tank whatever numbers they
+know, and sees the whole price: `18 liter for 54 kr`. Who finds that too much buys less at a time.
+Paying is only plus and minus, never tables or division, and a sum the player has not
+learned is not asked for: then the price is just laid.
 The price changes only when fuel is bought, never while the player saves for it.
 
 - Fuel falls with the throttle, never with the clock. Lying still, hovering and gliding are free,
