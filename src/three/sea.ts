@@ -1,10 +1,11 @@
 import { Color, DataTexture, DoubleSide, LinearFilter, LinearMipmapLinearFilter, MeshStandardMaterial, RepeatWrapping, RGBAFormat } from 'three';
+import { UNMIRRORED } from './layers';
 import { tilingNoise } from './textures';
 
 /** What every scene under water shares: one clock, the bright net that waves draw, and animals that swim. */
 
 /** The layer, as a mask, of what is below the surface. The camera sees it, and the mirror in the water does not. */
-export const BELOW = 1 << 1;
+export const BELOW = 1 << UNMIRRORED;
 
 /** One clock for everything that sways, drifts and glitters. It stands still for those who prefer less movement. */
 export const clock = { value: 0 };

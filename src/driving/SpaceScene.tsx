@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { BackSide, Color, DirectionalLight, Mesh, ShaderMaterial, SphereGeometry, Vector2, Vector3 } from 'three';
 import type { Scene } from 'three';
 import { look } from '../three';
+import { UNMIRRORED } from '../three/layers';
 import { noiseTexture } from '../three/textures';
 import { clock } from '../three/sea';
 import { airAt, heightOver, isGone, toward, wayUp } from './space';
@@ -215,7 +216,7 @@ function earth(): Mesh<SphereGeometry, ShaderMaterial> {
   mesh.frustumCulled = false;
   // After the clouds, and before the flame and smoke of what flies here.
   mesh.renderOrder = 15;
-  mesh.layers.set(1);
+  mesh.layers.set(UNMIRRORED);
   mesh.visible = false;
   return mesh;
 }

@@ -4,6 +4,7 @@ import { Color, Euler, InstancedMesh, Matrix4, MeshStandardMaterial, Vector3 } f
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createRng } from '../../maths';
 import { useReducedMotion } from '../../ui/useReducedMotion';
+import { DETAIL } from '../layers';
 import { bar } from '../shapes';
 import { groomed, onLift, runPoint } from './slope';
 
@@ -25,7 +26,10 @@ export function Resort() {
     const skier = mergeGeometries([bar(0.55, 1.05, 0.4).rotateX(0.25).translate(0, 0.85, 0), bar(0.3, 0.32, 0.3).translate(0, 1.6, 0.18), bar(0.6, 0.06, 1.9).translate(0, 0.03, 0.1)]);
     const [metal, cloth] = [new MeshStandardMaterial({ color: '#2e3639', roughness: 0.6 }), new MeshStandardMaterial({ roughness: 0.9 })];
     const [chairs, skiers] = [new InstancedMesh(chair, metal, CHAIRS), new InstancedMesh(skier, cloth, SKIERS)];
-    for (const mesh of [chairs, skiers]) mesh.frustumCulled = false;
+    for (const mesh of [chairs, skiers]) {
+      mesh.frustumCulled = false;
+      mesh.layers.set(DETAIL);
+    }
     const rng = createRng('skiers');
     const people = Array.from({ length: SKIERS }, (_, i) => ({ run: i % 2, from: rng.next(), seconds: 32 + rng.next() * 26, wide: 2.5 + rng.next() * 3, bends: 6 + rng.next() * 5 }));
     people.forEach((_, i) => skiers.setColorAt(i, new Color(JACKETS[i % JACKETS.length])));

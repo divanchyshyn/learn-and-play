@@ -21,6 +21,9 @@ export function spruce(): BufferGeometry {
   return whole;
 }
 
+/** The same from so far away that only its outline shows, for the mirror in the sea. */
+export const farSpruce = (): BufferGeometry => new ConeGeometry(0.15, 0.95, 5, 1, true).translate(0, 0.525, 0);
+
 const bark = { ...finish.painted('#cfcac0', 0.5), roughness: 0.95 };
 const needles = { ...finish.painted('#24331f', 0.1), roughness: 1 };
 const LEAVES = ['#a3752a', '#8c5a22', '#77752f', '#b08a3a', '#6b6a2c'].map((colour) => ({ ...finish.painted(colour, 0.1), roughness: 1 }));
