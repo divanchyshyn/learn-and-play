@@ -48,7 +48,7 @@ vehicle.
 | Drone | Battery | Hovers, and lands on rocks, on the ground and on the island’s roofs. Flies over the villages and mountains, and under the bridge. Finds an eagle's nest on a sea stack | The autopilot flies it home |
 | Submarine | Battery | Dives to the bed of the fjord: kelp, shoals, seals under water, and the undersides of the quays. Finds an old sailing ship that broke in two, a sunken fortress with a gate to sail through, a plane and a chest, by the bubbles that rise from them, and meets a humpback whale that sings | Comes up by itself, and is towed home |
 | Seaplane | Petrol | A boat until it is fast, and then it takes off. Never stalls, climbs over the villages and mountains by itself, and turns back at the end of the map. Finds a hot-air balloon | Turns out over the fjord, glides down to the sea, and is towed home |
-| Rocket | Rocket fuel | Burns upwards, coasts, and always brakes and lands by itself on the nearest pad, to 300 m. Finds a landing pad on a mountain top, and the clouds seen from above | Lands on its reserve |
+| Rocket | Rocket fuel | Burns upwards, coasts, and always brakes and lands by itself on the nearest pad. Finds a landing pad on a mountain top, and the clouds seen from above. Nearly a full tank, 25 of 30 barrels, takes it to space in a minute and a half: stars, the round Earth, and it floats. Then it falls back, glowing, and lands | Lands on its reserve |
 
 **Fuel is what limits it.** The first tank is free and lasts two minutes at full speed.
 After that fuel is bought, and a minute at full speed costs about what a minute of
@@ -57,7 +57,7 @@ money without being told the sum. Before the tables are open the whole price is 
 The price changes only when fuel is bought, never while the player saves for it.
 
 - Fuel falls with the throttle, never with the clock. Lying still, hovering and gliding are free,
-  going up costs as much as slow (for the rocket as much as full), and slow goes further. What is left is kept.
+  going up costs as much as slow (for the rocket as much as full, and three times that above the clouds, where it goes faster and faster), and slow goes further. Floating in space is free. What is left is kept.
 - With nothing left, the player buys more on the spot, goes home for free, or goes to
   the games to earn. Nobody gets stuck.
 - There are places to find: a lighthouse that lights up and stays lit, seals, a

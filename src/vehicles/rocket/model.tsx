@@ -1,14 +1,16 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import type { Group, InstancedMesh } from 'three';
-import { AdditiveBlending, Color, DataTexture, LinearFilter, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
+import { AdditiveBlending, Color, DataTexture, DoubleSide, LatheGeometry, LinearFilter, MathUtils, Matrix4, Mesh, Quaternion, ShaderMaterial, Vector2, Vector3 } from 'three';
 import { createRng } from '../../maths/random';
 import { onSlip, slipHeight, BUILD_AT } from '../../three/harbour/places';
 import { Model } from '../../three/Model';
 import type { VehicleModel } from '../contract';
 import { Painted } from '../repaint';
 import type { Trip } from '../../driving/trip';
-import { drive } from './fly';
+import { airAt, wayUp } from '../../driving/space';
+import { SPACE } from '../../driving/world';
+import { drive, glows } from './fly';
 import { CLOUDS, flameAt, flight } from './flight';
 import {
   barge, body, capsule, CAPSULE_TOPS, computer, COMPUTER_TOPS, cradle, DECK, engine, ENGINE_TOPS, FIN_TOPS, fins, fuel, FUEL_TOPS, hatch, HATCH_TOP, LEG_TOPS, legs, LIGHT_TOPS, LIGHTS,
@@ -31,20 +33,22 @@ const FLAME = [
   { wide: 0.2, long: 2.4, colour: '#fff3d6', opacity: 0.85 },
 ] as const;
 
-function Flame({ power, size = 1 }: { power: () => number; size?: number }) {
+/** `spread` is how far it spreads, which is more the thinner the air is. */
+function Flame({ power, size = 1, spread, above = 0 }: { power: () => number; size?: number; spread?: () => number; /** Drawn after what has a lower number. */ above?: number }) {
   const group = useRef<Group>(null);
   useFrame(({ clock }) => {
     const much = power();
     const flicker = 1 + 0.07 * Math.sin(clock.elapsedTime * 61) + 0.05 * Math.sin(clock.elapsedTime * 97);
     group.current!.visible = much > 0.01;
-    group.current!.scale.set(0.6 + 0.4 * much, Math.max(0.01, much * flicker), 0.6 + 0.4 * much);
+    const wide = (0.6 + 0.4 * much) * (spread?.() ?? 1);
+    group.current!.scale.set(wide, Math.max(0.01, much * flicker), wide);
   });
   return (
     <group ref={group} position={[0, NOZZLE + 0.1, 0]}>
       <group scale={[1, size, 1]}>
       {FLAME.map(({ wide, long, colour, opacity }) => (
         // A long drop, with its thick end in the nozzle.
-        <mesh key={colour} position={[0, -long * 0.32, 0]} scale={[wide, long * 0.68, wide]}>
+        <mesh key={colour} renderOrder={above} position={[0, -long * 0.32, 0]} scale={[wide, long * 0.68, wide]}>
           <sphereGeometry args={[1, 16, 12, 0, Math.PI * 2, Math.PI * 0.32, Math.PI * 0.68]} />
           <meshBasicMaterial color={colour} transparent opacity={opacity} blending={AdditiveBlending} depthWrite={false} toneMapped={false} />
         </mesh>
@@ -164,7 +168,9 @@ class Smoke {
     const { inverse, one, size, flat, roll, shade, from } = this.tools;
     const power = level.thrust ?? 0;
     const low = level.y - level.floor < SMOKE.ground;
-    this.due = power > 0.05 ? Math.min(6, this.due + seconds * (low ? SMOKE.low : SMOKE.high)) : 0;
+    // In thin air there is no smoke.
+    const air = airAt(wayUp(level.y, SPACE));
+    this.due = power > 0.05 ? Math.min(6, this.due + seconds * (low ? SMOKE.low : SMOKE.high) * air) : 0;
     for (; this.due >= 1; this.due -= 1) this.add(from.set(hull.x, level.y, hull.z), level.floor, power);
     inverse.copy(mesh.parent!.matrixWorld).invert();
     this.puffs.forEach((puff, i) => {
@@ -191,11 +197,73 @@ function Trail({ trip }: { trip: () => Trip }) {
     smoke.pass(mesh.current!, trip(), camera.quaternion, Math.min(delta, 0.1));
   });
   return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, SMOKE.most]} frustumCulled={false}>
+    <instancedMesh ref={mesh} args={[undefined, undefined, SMOKE.most]} frustumCulled={false} renderOrder={OVER_SKY}>
       <planeGeometry args={[2, 2]} />
       <meshBasicMaterial map={texture} transparent opacity={0.42} depthWrite={false} />
     </instancedMesh>
   );
+}
+
+/** The painted sky of `SpaceScene.tsx` is drawn before this. */
+const OVER_SKY = 20;
+
+const GLOW_VERTEX = /* glsl */ `
+varying vec3 vNormal_;
+varying vec3 vEye;
+varying vec3 vAt;
+void main() {
+  vAt = position;
+  vec4 at = modelViewMatrix * vec4(position, 1.0);
+  vEye = -at.xyz;
+  vNormal_ = normalMatrix * normal;
+  gl_Position = projectionMatrix * at;
+}
+`;
+const GLOW = /* glsl */ `
+uniform float uMuch;
+uniform float uTime;
+varying vec3 vNormal_;
+varying vec3 vEye;
+varying vec3 vAt;
+void main() {
+  float facing = abs(dot(normalize(vNormal_), normalize(vEye)));
+  // Brightest right below it, and in threads up along its sides.
+  float up = clamp(vAt.y / 15.0, 0.0, 1.0);
+  float round_ = atan(vAt.z, vAt.x);
+  float thread = 0.62 + 0.38 * sin(round_ * 9.0 + sin(vAt.y * 0.7 - uTime * 21.0) * 1.3) * sin(vAt.y * 1.1 - uTime * 34.0 + round_ * 3.0);
+  float body = pow(1.0 - up, 2.2) * mix(1.0, thread, min(1.0, up * 3.0)) * smoothstep(0.0, 0.9, facing) * (0.55 + 0.45 * min(1.0, up * 4.0));
+  vec3 colour = mix(vec3(1.0, 0.5, 0.2), vec3(1.0, 0.22, 0.08), smoothstep(0.0, 0.35, up));
+  gl_FragColor = vec4(colour * body * uMuch * 0.5, 1.0);
+  #include <colorspace_fragment>
+}
+`;
+/** From below it, where the air is pressed together, to high above its nose: how wide and how high. */
+const SHELL = [[0, 0], [1.3, 0.12], [2.2, 0.55], [2.75, 1.4], [2.9, 3], [2.7, 6], [2.2, 10], [1.3, 15]] as const;
+
+function heat(shell: Mesh<LatheGeometry, ShaderMaterial>, { level, time, calm }: Trip): void {
+  const much = glows(level);
+  shell.visible = much > 0.01;
+  Object.assign(shell.material.uniforms.uMuch!, { value: much });
+  Object.assign(shell.material.uniforms.uTime!, { value: calm ? 0 : time });
+}
+
+/** The air glows around what falls fast into it. */
+function Glowing({ trip }: { trip: () => Trip }) {
+  const shell = useMemo(() => {
+    const made = new Mesh(new LatheGeometry(SHELL.map(([x, y]) => new Vector2(x, y)), 40), new ShaderMaterial({
+      vertexShader: GLOW_VERTEX, fragmentShader: GLOW, transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending,
+      uniforms: { uMuch: { value: 0 }, uTime: { value: 0 } },
+    }));
+    made.position.y = -1.6;
+    made.renderOrder = OVER_SKY + 1;
+    return made;
+  }, []);
+  useEffect(() => () => {
+    shell.geometry.dispose();
+    shell.material.dispose();
+  }, [shell]);
+  useFrame(() => heat(shell, trip()));
+  return <primitive object={shell} />;
 }
 
 function Live({ trip }: { trip: () => Trip }) {
@@ -206,7 +274,8 @@ function Live({ trip }: { trip: () => Trip }) {
   return (
     <>
       <Model make={engine} />
-      <Flame power={() => seen.current} size={1.5} />
+      <Flame power={() => seen.current} size={1.5} spread={() => 1.9 - 0.9 * airAt(wayUp(trip().level.y, SPACE))} above={OVER_SKY + 1} />
+      <Glowing trip={trip} />
       <Trail trip={trip} />
     </>
   );

@@ -134,6 +134,8 @@ export interface Flies {
   most: number;
   /** What going straight up uses, compared with full throttle. */
   climbs: number;
+  /** How many times as much as usual it uses here, for what the player asks. Left out it is always 1. */
+  burns?: (level: Level, helm: Helm) => number;
   /** It is a boat when it is down on the sea. */
   floats?: boolean;
   /** It dives instead: so many metres above the bed of the fjord it stops. Its heights are below 0. */
@@ -146,6 +148,8 @@ export interface Flies {
   land?: 'stops' | 'passes';
   /** It flies high over the mountains, and always this many metres above everything until it lands. */
   over?: number;
+  /** So high above the sea space begins, for what can get there. */
+  space?: number;
   /** Its computer: what it does of what it is asked to do. */
   guides?: (trip: Trip, helm: Helm) => Helm;
   /** What it does by itself when it has nothing left to run on. This is free. */

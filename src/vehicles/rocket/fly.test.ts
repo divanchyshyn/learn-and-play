@@ -3,11 +3,12 @@ import { landAt } from '../../three/harbour/land';
 import { rockAt } from '../../driving/ground';
 import { advance, groundAt, hasLanded, newTrip } from '../../driving/trip';
 import type { Trip } from '../../driving/trip';
-import { BALLOON, floorAt, inland, mooredAt, placeAt, pushOff, SUMMIT } from '../../driving/world';
+import { BALLOON, floorAt, inland, mooredAt, placeAt, pushOff, SPACE, SUMMIT } from '../../driving/world';
 import { createRng } from '../../maths';
+import { FIRST_TANK, TANK } from '../../progress/pay';
 import { atBerth, othersThan, outAt, whereIs } from '../../test/trips';
 import type { Helm } from '../contract';
-import { drive } from './fly';
+import { drive, glows } from './fly';
 import { DECK } from './parts';
 
 const HOME = 4;
@@ -66,9 +67,96 @@ describe('the rocket', () => {
   it('gets above the clouds on less than the first tank', () => {
     const trip = newTrip(berth, DECK);
     advance(trip, drive, BURN, there, 40, 4000);
-    expect(trip.level.y).toBeLessThanOrEqual(300);
     expect(placeAt(trip.hull.x, trip.hull.z, trip.level.y)).toBe('clouds');
   });
+
+  /** Straight up on so much fuel, with the lever held for `on` seconds and let go for `off`, until it is in space or falls. */
+  const upOn = (fuel: number, on = 1, off = 0): Trip => {
+    const trip = newTrip(berth, DECK);
+    for (let i = 0; i < 60 * 240; i += 1) {
+      advance(trip, drive, trip.time % (on + off) < on ? BURN : NOTHING, there, 1 / 60, fuel);
+      if (trip.level.y >= SPACE || (trip.burnt >= fuel && trip.level.vy < 0)) break;
+    }
+    return trip;
+  };
+  const isUp = (trip: Trip): boolean => placeAt(trip.hull.x, trip.hull.z, trip.level.y) === 'space';
+
+  it('needs nearly a full tank to get to space', () => {
+    expect(isUp(upOn(FIRST_TANK))).toBe(false);
+    expect(isUp(upOn(24_000))).toBe(false);
+    expect(isUp(upOn(26_000))).toBe(true);
+    const held = upOn(TANK);
+    expect(isUp(held)).toBe(true);
+    expect(held.burnt).toBeLessThan(28_000);
+    expect(held.time).toBeGreaterThan(75);
+    expect(held.time).toBeLessThan(110);
+  });
+
+  it.each([[1, 1], [3, 1], [10, 1], [30, 2], [0.5, 0.05]])('saves nothing by burning %d s and resting %d s', (on, off) => {
+    expect(isUp(upOn(24_000, on, off))).toBe(false);
+  });
+
+  it('floats in space for half a minute, burns nothing there, and comes home by itself', () => {
+    const trip = upOn(TANK);
+    const { burnt, time } = trip;
+    advance(trip, drive, BURN, there, 20);
+    expect(trip.level.y).toBeGreaterThan(SPACE);
+    expect(trip.power).toBe(0);
+    expect(trip.burnt).toBe(burnt);
+    while (trip.level.y >= SPACE && trip.time < time + 120) advance(trip, drive, NOTHING, there, 0.5);
+    expect(trip.time - time).toBeGreaterThan(45);
+    expect(trip.time - time).toBeLessThan(75);
+    let hottest = 0;
+    while (!hasLanded(trip) && trip.time < time + 300) {
+      advance(trip, drive, NOTHING, there, 0.25);
+      hottest = Math.max(hottest, glows(trip.level));
+      expect(wrong(trip)).toBeNull();
+      if (trip.level.y < 200) expect(trip.level.vy).toBeGreaterThan(-45);
+    }
+    expect(hottest).toBe(1);
+    expect(glows(trip.level)).toBe(0);
+    expect(hasLanded(trip)).toBe(true);
+    expect(fromPad(trip, berth)).toBeLessThan(0.6);
+    expect(trip.burnt).toBe(burnt);
+  });
+
+  it('starts home at once when the lever is pulled down', () => {
+    const trip = upOn(TANK);
+    advance(trip, drive, { ...NOTHING, lift: -1 }, there, 10);
+    expect(trip.level.y).toBeLessThan(SPACE);
+  });
+
+  it('can be steered in space with an empty tank too', () => {
+    const trip = upOn(25_500);
+    const { burnt, hull: { heading } } = trip;
+    advance(trip, drive, { ...BURN, turn: 1 }, there, 20, burnt);
+    expect(trip.level.y).toBeGreaterThan(SPACE + 100);
+    expect(Math.abs(trip.hull.heading - heading)).toBeGreaterThan(1);
+    expect(trip.burnt).toBe(burnt);
+  });
+
+  it('lands softly from every height, whatever the lever and the throttle do on the way', () => {
+    for (let seed = 0; seed < 150; seed += 1) {
+      const rng = createRng(`high ${seed}`);
+      const trip = outAt(HOME, rng.int(-150, 150), rng.int(-250, 150), rng.int(250, SPACE + 900), rng.next() * 7);
+      // It never falls fast low down.
+      trip.level.vy = rng.int(trip.level.y > 3000 ? -200 : -20, 250);
+      for (let i = 0; i < 4; i += 1) {
+        for (let t = 0, helm = { throttle: rng.pick([0, 0, 0.45, 1, -1]), turn: rng.pick([-1, 0, 1]), lift: rng.pick([-1, -1, 0, 1]) }; t < 8; t += 0.25) {
+          advance(trip, drive, helm, there, 0.25);
+          if (wrong(trip)) throw new Error(`Seed ${seed}: ${wrong(trip)} at ${whereIs(trip)}`);
+        }
+      }
+      let last = 0;
+      for (let i = 0; i < 60 * 260 && !hasLanded(trip); i += 1) {
+        last = trip.level.vy;
+        advance(trip, drive, NOTHING, there, 1 / 60, 0);
+      }
+      if (!hasLanded(trip)) throw new Error(`Seed ${seed}: still in the air at ${whereIs(trip)}`);
+      if (last < -1.5) throw new Error(`Seed ${seed}: landed at ${last} m/s`);
+      if (Math.min(fromPad(trip, berth), fromPad(trip, SUMMIT)) > 0.8) throw new Error(`Seed ${seed}: beside the pad at ${whereIs(trip)}`);
+    }
+  }, 90_000);
 
   it('flies to the mountain top, lands on the pad there, and takes off again', () => {
     const trip = newTrip({ ...berth, heading: Math.atan2(SUMMIT.x - berth.x, SUMMIT.z - berth.z) }, DECK);
@@ -105,7 +193,7 @@ describe('the rocket', () => {
         for (let t = 0; t < seconds; t += 0.25) {
           advance(trip, drive, helm, there, 0.25, fuel);
           const { hull: { x, z }, level: { y } } = trip;
-          const what = wrong(trip) ?? (Math.hypot(x - before.x, z - before.z, y - before.y) > 11 ? 'a jump' : null);
+          const what = wrong(trip) ?? (Math.hypot(x - before.x, z - before.z, y - before.y) > Math.max(11, (Math.abs(trip.level.vy) + 30) * 0.25) ? 'a jump' : null);
           if (what) throw new Error(`Seed ${seed}: ${what} at ${whereIs(trip)}`);
           before = { ...trip.hull, y };
           if (fuel === 0 && hasLanded(trip)) return;

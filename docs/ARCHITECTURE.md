@@ -422,7 +422,8 @@ down, and `flies.looks` tells it in time what it has to climb over.
 `submarine/sail.ts` goes the other way: with `flies.keel` its heights are below 0, and `bed.ts` says how deep it can go.
 `rocket/fly.ts` has a computer, `flies.guides`: it changes what the player asks for, so that it lands by itself. With
 `flies.over` it can leave the fjord and stays that high above everything, mountains too (`landAt` in
-`three/harbour/land.ts`).
+`three/harbour/land.ts`). `flies.burns` says how many times as much as usual it uses at a height, and `flies.space` where space begins. `SPACE` in
+`world.ts` is set so that it takes 24 to 26 barrels to get there, which `fly.test.ts` checks: run it when a speed or the fuel changes.
 
 Everything that flies can go 290 m in over the land (`inland` in `world.ts`), and turns there before the land ends.
 `flies.land` says how it does that. The drone `stops`: it waits until it is high enough for what is ahead, lands on the
@@ -443,6 +444,7 @@ picture. A heading of 0 is towards the player (+z), and a quarter turn is to +x.
 | `ruins.ts`, `fortress.ts`, `ship.ts`, `growth.ts` | The sunken fortress and the ship: what is in the way down there and how high it is, what they look like, and the coral and guns on them |
 | `whale.ts` | Where the whale is, by time |
 | `HighScene.tsx` | High up, for all that flies: the pad on the mountain, and the clouds, which come into sight on the way up |
+| `SpaceScene.tsx`, `space.ts` | The Earth, the stars and the black sky. They are painted in one draw call on a sphere around the camera, which fades in over the fjord from 420 to 1,100 m. The fjord is then too far down to be drawn |
 | `floating.ts` | Gliding, bumping into what stands still, and two hulls that push each other |
 | `trip.ts` | One trip: the boat, the barge, the traffic, time, and fuel that is used |
 | `traffic.ts` | The ferry and the other boats: their courses, and how they wait for what is ahead. The base shows them too |

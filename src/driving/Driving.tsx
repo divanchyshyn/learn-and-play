@@ -71,6 +71,7 @@ export default function Driving({ vehicle }: { vehicle: VehicleEntry }) {
   /** Goes up each time it is towed. */
   const [towed, setTowed] = useState(0);
   const [dark, setDark] = useState(false);
+  const [inSpace, setInSpace] = useState(false);
 
   const engine = useRef<Engine | null>(null);
   useEffect(() => {
@@ -140,7 +141,8 @@ export default function Driving({ vehicle }: { vehicle: VehicleEntry }) {
     return () => clearTimeout(home);
   }, [dark, berth, drives]);
 
-  const pumping = ready && (empty || buying);
+  // In space nothing is burnt, so the view stays until it falls back.
+  const pumping = ready && (buying || (empty && !inSpace));
   return (
     <div className={styles.trip}>
       <h1 className="visually-hidden">{t.title}: {vehicle.title[language]}</h1>
@@ -157,6 +159,7 @@ export default function Driving({ vehicle }: { vehicle: VehicleEntry }) {
             towed={towed}
             onBurn={burn}
             onPlace={arrive}
+            onSpace={setInSpace}
             onBump={bump}
             onWarned={() => horn()}
             onPower={(power) => engine.current?.set(power)}

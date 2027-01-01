@@ -30,5 +30,12 @@ function whaleSong(delay: number): void {
   }
 }
 
+/** Something large and quiet: a wide chord that swells and fades. */
+function wonder(delay: number): void {
+  [110, 165, 220, 277, 415, 554].forEach((frequency, i) => {
+    for (const beat of [0, 0.7]) tone({ frequency: frequency + beat, delay: delay + i * 0.45, duration: 5.5 - i * 0.4, volume: 0.045 / (1 + i * 0.25) });
+  });
+}
+
 /** What answers when a place is found for the first time. */
-export const ANSWERS: Partial<Record<Place, () => void>> = { town: () => bells(1), ferry: () => horn(1), ship: () => shipsBell(1), whale: () => whaleSong(0.8) };
+export const ANSWERS: Partial<Record<Place, () => void>> = { town: () => bells(1), ferry: () => horn(1), ship: () => shipsBell(1), whale: () => whaleSong(0.8), space: () => wonder(0.6) };

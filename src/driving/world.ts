@@ -33,6 +33,8 @@ export const inland = (angle: number): number => shore(angle) + 290;
 export const SUMMIT = { x: 60, z: -445, radius: 9, top: 115.6 } as const;
 /** From here one looks down on the clouds, and here they lie. */
 const ABOVE = 215;
+/** And here space begins. */
+export const SPACE = 13_900;
 export const CLOUDS_AT = 165;
 
 /** A rock that stands straight up from the sea. Only what flies can get to the nest on top of it. */
@@ -84,7 +86,7 @@ const offshore = (degrees: number, further = 0): { x: number; z: number } => {
   return { x: Math.cos(angle) * far, z: -Math.sin(angle) * far };
 };
 /** What there is to find on a trip. The names are saved in the progress, so they never change. */
-export const PLACES = ['lighthouse', 'seals', 'wreck', 'barge', 'nest', 'balloon', 'plane', 'chest', 'summit', 'clouds', 'town', 'village', 'ferry', 'farm', 'cabin', 'resort', 'ship', 'fortress', 'whale'] as const;
+export const PLACES = ['lighthouse', 'seals', 'wreck', 'barge', 'nest', 'balloon', 'plane', 'chest', 'summit', 'clouds', 'town', 'village', 'ferry', 'farm', 'cabin', 'resort', 'ship', 'fortress', 'whale', 'space'] as const;
 export type Place = (typeof PLACES)[number];
 /** Those that are found by coming this close, and at the right height. The barge has to be touched, and the ferry and the whale move: `advance` knows where they are. */
 const NEAR: readonly (Round & { place: Place; from?: number })[] = [
@@ -98,6 +100,7 @@ const NEAR: readonly (Round & { place: Place; from?: number })[] = [
   { place: 'ship', ...SUNK.ship, radius: 32, from: -Infinity, top: -8 },
   { place: 'fortress', ...SUNK.fortress, radius: 34, from: -Infinity, top: -6 },
   { place: 'summit', ...SUMMIT, radius: 26, from: SUMMIT.top - 5, top: SUMMIT.top + 12 },
+  { place: 'space', x: 0, z: 0, radius: Infinity, from: SPACE, top: Infinity },
   { place: 'clouds', x: 0, z: 0, radius: Infinity, from: ABOVE, top: Infinity },
   { place: 'cabin', x: CABIN.x, z: CABIN.z, radius: 42 },
   // Its nets go far down.

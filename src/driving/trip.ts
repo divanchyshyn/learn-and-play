@@ -148,12 +148,13 @@ export function advance(trip: Trip, drive: Drive, helm: Helm, there: readonly Ro
   while (trip.rest >= STEP - 1e-9) {
     trip.rest -= STEP;
     trip.time += STEP;
-    const fuelled = trip.burnt < fuel;
+    // Where nothing is burnt, an empty tank does not matter.
+    const fuelled = trip.burnt < fuel || flies?.burns?.(trip.level, helm) === 0;
     const asked: Helm = fuelled ? helm : flies?.alone(trip) ?? { ...STILL, turn: helm.turn };
     const now = flies?.guides?.(trip, asked) ?? asked;
     const rising = Math.max(0, asked.lift ?? 0) * (flies?.climbs ?? 0);
     const effort = Math.min(1, Math.hypot(asked.throttle, rising));
-    if (fuelled) trip.burnt = Math.min(fuel, trip.burnt + burnt(effort, STEP));
+    if (fuelled) trip.burnt = Math.min(fuel, trip.burnt + burnt(effort, STEP) * (flies?.burns?.(trip.level, asked) ?? 1));
     let hull = drive.step(trip.hull, now, STEP, trip.level);
     const boats = traffic(trip, drive, STEP);
     const isDeep = flies?.keel !== undefined && trip.level.y <= UNDER;

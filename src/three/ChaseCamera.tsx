@@ -1,6 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import { MathUtils, PerspectiveCamera, Vector3 } from 'three';
+import type { Camera } from 'three';
 
 /** What the camera follows: its place, and its heading in radians, where 0 is towards the player and a quarter turn is to the right. */
 export interface Followed {
@@ -14,6 +15,9 @@ export interface Followed {
   most?: number;
   /** The lowest it gets at a place, above the ground. */
   leastAt?: (x: number, z: number) => number;
+  /** It looks down from this much higher, in radians, and sees this many degrees more. */
+  raise?: number;
+  wider?: number;
 }
 
 interface Props {
@@ -31,10 +35,20 @@ const PULL = { around: 4.4, above: 1.7 };
 /** The camera never goes under the sea, or straight above. */
 const LOWEST = 0.09;
 const HIGHEST = 1.15;
+/** However much it is raised. */
+const STEEPEST = 1.4;
 /** Nothing comes closer to it than this many metres. The more it is, the closer things far away can be to each other without flickering. */
 const NEAR = 0.5;
 /** Seconds it goes on looking the other way after the finger is lifted. */
 const RESTS = 2.5;
+
+/** Degrees from the bottom of the picture to the top, as the camera had it at first. */
+const ANGLE = 35;
+function see(camera: Camera, wider: number): void {
+  if (!(camera instanceof PerspectiveCamera) || camera.fov === ANGLE + wider) return;
+  Object.assign(camera, { fov: ANGLE + wider });
+  camera.updateProjectionMatrix();
+}
 
 /** A finger or the mouse that pulls the picture looks around: angles added to where the camera is by itself. */
 function useLooking(least: number, most: number) {
@@ -100,16 +114,17 @@ export function ChaseCamera({ follow, back, up, ahead, stiff = false }: Props) {
   useEffect(() => {
     if (!(camera instanceof PerspectiveCamera)) return;
     const { near } = camera;
-    const see = (from: number): void => {
-      Object.assign(camera, { near: from });
+    const from = (metres: number): void => {
+      Object.assign(camera, { near: metres });
       camera.updateProjectionMatrix();
     };
-    see(NEAR);
-    return () => see(near);
+    from(NEAR);
+    return () => from(near);
   }, [camera]);
   const looking = useLooking(LOWEST - above, HIGHEST - above);
   useFrame((_, delta) => {
-    const { x, y, z, heading: goal, moves = true, most = Infinity, leastAt } = follow();
+    const { x, y, z, heading: goal, moves = true, most = Infinity, leastAt, raise = 0, wider = 0 } = follow();
+    see(camera, wider);
     const seconds = Math.min(delta, 0.1);
     heading.current = heading.current === null || stiff ? goal : MathUtils.damp(heading.current, goal, 1.9, seconds);
     const look = looking.current;
@@ -121,7 +136,7 @@ export function ChaseCamera({ follow, back, up, ahead, stiff = false }: Props) {
       }
     }
     const far = Math.hypot(back, up) * MathUtils.clamp(0.95 / aspect, 1, 1.45);
-    const [at, high] = [heading.current + look.around, above + look.above];
+    const [at, high] = [heading.current + look.around, Math.min(STEEPEST, above + look.above + raise)];
     const [sin, cos] = [Math.sin(at), Math.cos(at)];
     camera.position.set(x - sin * Math.cos(high) * far, y + Math.sin(high) * far, z - cos * Math.cos(high) * far);
     const { position } = camera;

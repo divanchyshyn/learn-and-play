@@ -402,13 +402,13 @@ for (const { locale, says } of [
 }
 
 for (const { locale, says } of [
-  { locale: 'nb-NO', says: { go: 'Ut på tur', gauge: /^Rakettdrivstoff: 12 fat/, lift: 'Høyde', summit: /^Du fant landingsplassen på fjelltoppen\./, clouds: /^Du er over skyene\./, empty: /^Tanken er tom\. Raketten lander med reserven\./, home: 'Hjem nå' } },
-  { locale: 'en-GB', says: { go: 'Go for a trip', gauge: /^Rocket fuel: 12 barrels/, lift: 'Height', summit: /^You found the landing pad on the mountain top\./, clouds: /^You are above the clouds\./, empty: /^The tank is empty\. The rocket lands on its reserve\./, home: 'Home now' } },
+  { locale: 'nb-NO', says: { go: 'Ut på tur', gauge: /^Rakettdrivstoff: 12 fat/, dry: /^Rakettdrivstoff: 0 fat/, lift: 'Høyde', summit: /^Du fant landingsplassen på fjelltoppen\./, clouds: /^Du er over skyene\./, space: /^Du er i verdensrommet\./, empty: /^Tanken er tom\. Raketten lander med reserven\./, home: 'Hjem nå' } },
+  { locale: 'en-GB', says: { go: 'Go for a trip', gauge: /^Rocket fuel: 12 barrels/, dry: /^Rocket fuel: 0 barrels/, lift: 'Height', summit: /^You found the landing pad on the mountain top\./, clouds: /^You are above the clouds\./, space: /^You are in space\./, empty: /^The tank is empty\. The rocket lands on its reserve\./, home: 'Home now' } },
 ]) {
   test.describe(locale, () => {
     test.use({ locale });
 
-    test('goes up with the rocket, sees the clouds from above, and lands on the mountain by itself', async ({ page }) => {
+    test('goes up with the rocket, sees the clouds from above, floats in space, and lands on the mountain by itself', async ({ page }) => {
       test.slow();
       const problems = watch(page, demo);
       await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -421,7 +421,7 @@ for (const { locale, says } of [
       const put = (hull: object, y: number, burnt: number) => page.evaluate(([where, height, used]) => {
         const { current } = (window as unknown as Out).trip;
         Object.assign(current.hull, where);
-        current.level.y = height as number;
+        Object.assign(current.level, { y: height, vy: 0 });
         current.burnt = used as number;
       }, [hull, y, burnt] as const);
       const lever = page.getByRole('slider', { name: says.lift });
@@ -433,6 +433,18 @@ for (const { locale, says } of [
 
       await put({ x: 40, z: -330 }, 240, 0);
       await expect(page.getByText(says.clouds)).toBeVisible({ timeout: 20_000 });
+      // It floats in space, and starts home when the lever is pulled down.
+      await put({ x: 40, z: -330 }, 13_950, 0);
+      await expect(page.getByText(says.space)).toBeVisible({ timeout: 20_000 });
+      await expectGoodLayout(page);
+      expect((await trip()).burnt).toBe(0);
+      // With an empty tank too: the pump waits until it has left space.
+      await put({}, 14_000, 12_000);
+      await expect(page.getByRole('button', { name: says.dry })).toBeVisible({ timeout: 20_000 });
+      await expect(lever).toBeVisible();
+      await page.keyboard.down('q');
+      await expect.poll(async () => (await trip()).level.y, { timeout: 45_000 }).toBeLessThan(13_900);
+      await page.keyboard.up('q');
       // Right above the pad with an empty tank: the rest it does by itself.
       await put({ x: 60, z: -445, vx: 0, vz: 0 }, 119, 12_000);
       await expect(page.getByText(says.empty)).toBeVisible({ timeout: 20_000 });
