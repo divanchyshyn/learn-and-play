@@ -192,6 +192,9 @@ const LAND: Block = {
 };
 const isByQuay = (x: number, z: number, radius: number): boolean => x > LAND.x[0] - radius && x < LAND.x[1] + radius && z > LAND.z[0] - radius && z < LAND.z[1] + radius;
 
+/** Leaves out nearly everything before `Math.hypot`, which is slow. This runs for hundreds of things in every step. */
+const isNear = (dx: number, dz: number, reach: number): boolean => dx < reach && dx > -reach && dz < reach && dz > -reach;
+
 /** The highest something here can go before it touches what hangs above it. */
 export function ceilingAt(x: number, z: number, y: number, radius: number): number {
   const { x: atX, z: atZ, radius: wide, y: foot } = BALLOON;
@@ -203,10 +206,13 @@ export function floorAt(x: number, z: number, y: number, radius: number, there: 
   let high = -Infinity;
   for (const one of isByQuay(x, z, radius) ? FLOWN_BLOCKS : []) {
     if (one.top! <= high || isWall(one, y)) continue;
-    if (Math.hypot(x - Math.max(one.x[0], Math.min(one.x[1], x)), z - Math.max(one.z[0], Math.min(one.z[1], z))) < radius) high = one.top!;
+    const dx = x - Math.max(one.x[0], Math.min(one.x[1], x));
+    const dz = z - Math.max(one.z[0], Math.min(one.z[1], z));
+    if (isNear(dx, dz, radius) && Math.hypot(dx, dz) < radius) high = one.top!;
   }
   for (const list of [FLOWN_ROUNDS, isByQuay(x, z, radius) ? FLOWN_ISLAND : [], there]) {
     for (const one of list) {
+      if (!isNear(x - one.x, z - one.z, radius + one.radius)) continue;
       if (one.top === undefined || one.top <= high || isWall(one, y) || (one.foot !== undefined && y < one.foot)) continue;
       if (Math.hypot(x - one.x, z - one.z) < radius + one.radius) high = one.top;
     }
@@ -233,9 +239,11 @@ export function pushOff(x: number, z: number, radius: number, there: readonly Ro
   for (let round = 0; round < 4; round += 1) {
     const [beforeX, beforeZ] = [toX, toZ];
     for (const block of isByQuay(toX, toZ, radius) ? blocks : []) {
-      if (!isWall(block, y)) continue;
-      const [nearX, nearZ] = [Math.max(block.x[0], Math.min(block.x[1], toX)), Math.max(block.z[0], Math.min(block.z[1], toZ))];
-      const [dx, dz] = [toX - nearX, toZ - nearZ];
+      const nearX = Math.max(block.x[0], Math.min(block.x[1], toX));
+      const nearZ = Math.max(block.z[0], Math.min(block.z[1], toZ));
+      const dx = toX - nearX;
+      const dz = toZ - nearZ;
+      if (!isNear(dx, dz, radius) || !isWall(block, y)) continue;
       const away = Math.hypot(dx, dz);
       if (away >= radius) continue;
       if (away > 0) {
@@ -249,8 +257,9 @@ export function pushOff(x: number, z: number, radius: number, there: readonly Ro
     }
     for (const list of [rounds, y !== undefined && isByQuay(toX, toZ, radius) ? FLOWN_ISLAND : [], there]) {
       for (const one of list) {
-        if (!isWall(one, y)) continue;
-        const [dx, dz] = [toX - one.x, toZ - one.z];
+        const dx = toX - one.x;
+        const dz = toZ - one.z;
+        if (!isNear(dx, dz, radius + one.radius) || !isWall(one, y)) continue;
         const away = Math.hypot(dx, dz) || 0.001;
         if (away >= radius + one.radius) continue;
         toX = one.x + (dx / away) * (radius + one.radius);

@@ -42,3 +42,34 @@ export function bedAt(x: number, z: number): number {
   const inside = Math.max(edge(Math.atan2(-z, x)) - Math.hypot(x, z), inFairway(x, z).inside);
   return -Math.max(0.6, BY_SHORE + (deep - BY_SHORE) * smooth(-10, 60, inside));
 }
+
+/** The heights of a square of the bed, `wide` points each way. When it moves a little, only the points that are new are worked out. */
+export class BedHeights {
+  heights: Float32Array;
+  private spare: Float32Array;
+  private fromX = NaN;
+  private fromZ = NaN;
+
+  constructor(private readonly wide: number, private readonly step: number) {
+    this.heights = new Float32Array(wide * wide);
+    this.spare = new Float32Array(wide * wide);
+  }
+
+  /** Puts its first corner here. Moves of whole steps are the fast ones. */
+  moveTo(fromX: number, fromZ: number): Float32Array {
+    const { wide, step, heights: old, spare: fresh } = this;
+    const across = (fromX - this.fromX) / step;
+    const down = (fromZ - this.fromZ) / step;
+    const reuses = Number.isInteger(across) && Number.isInteger(down);
+    for (let j = 0; j < wide; j += 1) {
+      const oldJ = j + down;
+      const isRow = reuses && oldJ >= 0 && oldJ < wide;
+      for (let i = 0; i < wide; i += 1) {
+        const oldI = i + across;
+        fresh[j * wide + i] = isRow && oldI >= 0 && oldI < wide ? old[oldJ * wide + oldI]! : bedAt(fromX + i * step, fromZ + j * step);
+      }
+    }
+    [this.heights, this.spare, this.fromX, this.fromZ] = [fresh, old, fromX, fromZ];
+    return fresh;
+  }
+}

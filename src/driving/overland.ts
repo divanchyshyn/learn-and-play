@@ -13,20 +13,26 @@ const isOut = (x: number, z: number, radius: number): boolean => Math.hypot(x, z
 
 const CELL = 16;
 /** Trees by where they stand. Each of them has x, z, its top and how wide it is. */
+/** One number for a square, because text made in every look-up is slow. */
+const cellAt = (i: number, j: number): number => i * 4096 + j;
 const trees = once(() => {
-  const all = new Map<string, (readonly [number, number, number, number])[]>();
+  const all = new Map<number, (readonly [number, number, number, number])[]>();
   for (const { x, y, z, tall } of forest().flat()) {
-    const key = `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`;
-    all.set(key, [...(all.get(key) ?? []), [x, z, y + tall, tall * 0.2]]);
+    const key = cellAt(Math.floor(x / CELL), Math.floor(z / CELL));
+    const there = all.get(key);
+    if (there) there.push([x, z, y + tall, tall * 0.2]);
+    else all.set(key, [[x, z, y + tall, tall * 0.2]]);
   }
   return all;
 });
 function treesAt(x: number, z: number, radius: number): number {
   let top = 0;
+  const all = trees();
   const [a, b, far] = [Math.floor(x / CELL), Math.floor(z / CELL), Math.ceil((radius + 3) / CELL)];
   for (let i = a - far; i <= a + far; i += 1) {
     for (let j = b - far; j <= b + far; j += 1) {
-      for (const [atX, atZ, high, wide] of trees().get(`${i},${j}`) ?? []) if (high > top && Math.hypot(x - atX, z - atZ) < radius + wide) top = high;
+      const there = all.get(cellAt(i, j));
+      if (there) for (const [atX, atZ, high, wide] of there) if (high > top && Math.hypot(x - atX, z - atZ) < radius + wide) top = high;
     }
   }
   return top;

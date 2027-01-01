@@ -97,13 +97,18 @@ const [UNDER, OVER] = [-7, 9];
 /** The other boats go on, and wait for who is in their way. What is near is returned, as things in the way. */
 function traffic(trip: Trip, drive: Drive, seconds: number): Round[] {
   const { hull, level, barge } = trip;
-  const inWay = [...roundsOf(barge, BARGE), ...(level.y > UNDER && level.y < OVER ? roundsOf(hull, drive.shape) : [])];
   const near: Round[] = [];
-  COURSES.forEach((course, i) => {
-    if (!trip.calm) trip.traffic[i] = sail(course, trip.traffic[i]!, inWay, seconds);
-    const { x, z } = courseAt(course, trip.traffic[i]!.at);
-    if (Math.hypot(x - hull.x, z - hull.z) < TRAFFIC) near.push(...roundsOfVessel(course, trip.traffic[i]!.at));
-  });
+  let inWay: Round[] | null = null;
+  for (let i = 0; i < COURSES.length; i += 1) {
+    const course = COURSES[i]!;
+    if (!trip.calm) {
+      inWay ??= level.y > UNDER && level.y < OVER ? roundsOf(barge, BARGE).concat(roundsOf(hull, drive.shape)) : roundsOf(barge, BARGE);
+      trip.traffic[i] = sail(course, trip.traffic[i]!, inWay, seconds);
+    }
+    const { at } = trip.traffic[i]!;
+    const { x, z } = courseAt(course, at);
+    if (Math.hypot(x - hull.x, z - hull.z) < TRAFFIC) near.push(...roundsOfVessel(course, at));
+  }
   return near;
 }
 /** Nothing right below it or above it. */
@@ -158,7 +163,7 @@ export function advance(trip: Trip, drive: Drive, helm: Helm, there: readonly Ro
     let hull = drive.step(trip.hull, now, STEP, trip.level);
     const boats = traffic(trip, drive, STEP);
     const isDeep = flies?.keel !== undefined && trip.level.y <= UNDER;
-    const still = isDeep ? there : [...there, ...boats];
+    const still = isDeep || boats.length === 0 ? there : there.concat(boats);
     let around = flies?.over ? [...still, UNDER_BALLOON] : still;
     if (isAdrift(trip.barge)) trip.barge = kept(drift(trip.barge, STEP), BARGE, [...there, ...boats]).hull;
     if (Math.hypot(hull.x - trip.barge.x, hull.z - trip.barge.z) < REACH) {

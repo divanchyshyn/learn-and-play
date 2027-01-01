@@ -1,5 +1,5 @@
 import { useLanguage, useWords } from '../language/useLanguage';
-import { TANK } from '../progress';
+import { fuelIn, TANK, useProgress } from '../progress';
 import type { Energy } from '../vehicles/contract';
 import { litresIn, LITRE } from './rules';
 import { WORDS } from './words';
@@ -23,9 +23,10 @@ export function Tank({ ml, more = 0 }: { ml: number; more?: number }) {
 }
 
 /** The gauge. Press it to buy more. */
-export function Gauge({ energy, ml, onOpen }: { energy: Energy; ml: number; onOpen: () => void }) {
+export function Gauge({ energy, slug, onOpen }: { energy: Energy; slug: string; onOpen: () => void }) {
   const language = useLanguage();
   const t = useWords(WORDS);
+  const ml = useProgress((p) => fuelIn(p.vehicles[slug]));
   const left = useAmount(energy)(litresIn(ml));
   return (
     <button type="button" className={styles.gauge} aria-label={t.gauge(energy.name[language], left)} onClick={onOpen}>

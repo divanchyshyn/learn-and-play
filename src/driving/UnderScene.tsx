@@ -8,10 +8,11 @@ import { look, Surface } from '../three';
 import type { Extra } from '../three';
 import { fishOf } from '../three/life/fish';
 import { herringShape, jellyfishShape, sealShape, whaleShape } from '../three/life/animals';
+import { DOME_AFTER } from '../three/layers';
 import { clock, netTexture, swimmer, tick, vec } from '../three/sea';
 import { noiseTexture, rippleTexture } from '../three/textures';
 import { useReducedMotion } from '../ui';
-import { bedAt } from './bed';
+import { bedAt, BedHeights } from './bed';
 import { fortress } from './fortress';
 import { ship } from './ship';
 import { boulder, chest, kelp, sunkenPlane, underQuays } from './sunken';
@@ -276,12 +277,11 @@ function emptyBed(): BufferGeometry {
 
 const [SAND_LIGHT, SAND_DARK, ROCK] = [new Color('#a8966f'), new Color('#6f6a4c'), new Color('#4b4840')];
 /** Lays the bed around a place, and sows what grows there. The same place always gets the same. */
-function lay(bed: BufferGeometry, plants: InstancedMesh, stones: InstancedMesh, middleX: number, middleZ: number): void {
+function lay(ground: BedHeights, bed: BufferGeometry, plants: InstancedMesh, stones: InstancedMesh, middleX: number, middleZ: number): void {
   const [position, normal, colour, own] = ['position', 'normal', 'color', 'finish'].map((name) => bed.getAttribute(name) as BufferAttribute) as [BufferAttribute, BufferAttribute, BufferAttribute, BufferAttribute];
   const wide = ACROSS + 2;
-  const heights = new Float32Array(wide * wide);
   const [fromX, fromZ] = [middleX - PATCH.reach, middleZ - PATCH.reach];
-  for (let j = 0; j < wide; j += 1) for (let i = 0; i < wide; i += 1) heights[j * wide + i] = bedAt(fromX + (i - 1) * PATCH.step, fromZ + (j - 1) * PATCH.step);
+  const heights = ground.moveTo(fromX - PATCH.step, fromZ - PATCH.step);
   const [facing, paint] = [new Vector3(), new Color()];
   for (let j = 0; j < ACROSS; j += 1) {
     for (let i = 0; i < ACROSS; i += 1) {
@@ -340,6 +340,7 @@ function Bed() {
   const plants = useRef<InstancedMesh>(null);
   const stones = useRef<InstancedMesh>(null);
   const laid = useRef('');
+  const ground = useMemo(() => new BedHeights(ACROSS + 2, PATCH.step), []);
   const shape = useRef<Mesh>(null);
   useFrame(({ camera }) => {
     if (camera.position.y > 3) return;
@@ -347,7 +348,7 @@ function Bed() {
     const key = `${x} ${z}`;
     if (key === laid.current) return;
     laid.current = key;
-    lay(shape.current!.geometry, plants.current!, stones.current!, x, z);
+    lay(ground, shape.current!.geometry, plants.current!, stones.current!, x, z);
   });
   return (
     <>
@@ -383,7 +384,7 @@ function Shoal({ trip, x, z, wide, y }: (typeof SHOALS)[number] & { trip: RefObj
     return { fish: Array.from({ length: HERRINGS }, () => ({ turn: next() ** 1.5 * 2.3, out: (next() + next() - 1) * 3.2, up: (next() + next() - 1) * 2.2, long: 0.75 + next() * 0.35 })), thing: new Object3D() };
   }, [x]);
   useFrame(({ camera }) => {
-    const shown = Math.hypot(camera.position.x - x, camera.position.z - z) < 75;
+    const shown = camera.position.y < 0 && Math.hypot(camera.position.x - x, camera.position.z - z) < 75;
     mesh.current!.visible = shown;
     if (!shown) return;
     const { hull, level } = trip.current;
@@ -423,7 +424,8 @@ function Loner({ x, z, wide, y, round, long, seal }: (typeof LONERS)[number]) {
   const geometry = useMemo(() => (seal ? sealShape() : fishOf(12, 0)), [seal]);
   useEffect(() => () => skin.material.dispose(), [skin]);
   const place = useRef<Mesh>(null);
-  useFrame(() => {
+  useFrame(({ camera }) => {
+    if (camera.position.y >= 0) return;
     const t = clock.value;
     const angle = (t / round) * Math.PI * 2;
     const far = wide + Math.sin(angle * 3) * 1.6;
@@ -441,7 +443,8 @@ function Whale({ trip }: { trip: RefObject<Trip> }) {
   const skin = useMemo(() => swimmer({ upDown: true }), []);
   useEffect(() => () => skin.material.dispose(), [skin]);
   const place = useRef<Mesh>(null);
-  useFrame(() => {
+  useFrame(({ camera }) => {
+    if (camera.position.y >= 0) return;
     const { hull, level } = trip.current;
     const { x, y, z, heading, tilt } = whaleAt(whaleTime(trip.current));
     const [dx, dy, dz] = [x - hull.x, y - level.y, z - hull.z];
@@ -459,7 +462,8 @@ function Whale({ trip }: { trip: RefObject<Trip> }) {
 const JELLIES = [[8, -5, -118], [12, -7, -121], [-44, -4, -88], [58, -6, -128], [-110, -5, -98]] as const;
 function Jellies() {
   const all = useRef<Group>(null);
-  useFrame(() => {
+  useFrame(({ camera }) => {
+    if (camera.position.y >= 0) return;
     all.current!.children.forEach((one, i) => {
       const t = clock.value * 0.9 + i * 2;
       one.position.y = JELLIES[i]![1] + Math.sin(t * 0.4) * 0.8;
@@ -495,7 +499,7 @@ export function UnderWater({ trip, dry }: { trip: RefObject<Trip>; /** What stan
   const made = useMemo(() => {
     const dome = new Mesh(new SphereGeometry(10, 24, 16), around());
     dome.frustumCulled = false;
-    dome.renderOrder = -0.5;
+    dome.renderOrder = DOME_AFTER;
     return { dome, surface: new Mesh(new PlaneGeometry(3000, 3000).rotateX(Math.PI / 2), ceiling()), specks: specks(), streams: streams() };
   }, []);
   useEffect(() => () => {

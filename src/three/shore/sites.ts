@@ -2,6 +2,7 @@ import { createRng } from '../../maths';
 import type { Rng } from '../../maths';
 import { landAt } from '../harbour/land';
 import { shore } from '../harbour/places';
+import { once } from '../once';
 import type { Point } from '../shapes';
 
 /** Where people live around the fjord. Only numbers here: `houses.ts` has the shapes. */
@@ -213,17 +214,22 @@ export function bridgeAt(x: number, z: number, radius: number): { top: number; u
   return { top: tower + 2, under };
 }
 
-function liftTop(x: number, z: number, radius: number): number {
+const liftLine = once(() => {
   const [a, b] = [inland(LIFT.angle, LIFT.from), inland(LIFT.angle, LIFT.to)];
   const long = Math.hypot(b.x - a.x, b.z - a.z);
-  const [dx, dz] = [(b.x - a.x) / long, (b.z - a.z) / long];
+  return { a, long, dx: (b.x - a.x) / long, dz: (b.z - a.z) / long };
+});
+function liftTop(x: number, z: number, radius: number): number {
+  const { a, long, dx, dz } = liftLine();
   const t = Math.min(long, Math.max(0, (x - a.x) * dx + (z - a.z) * dz));
   const [atX, atZ] = [a.x + dx * t, a.z + dz * t];
   return Math.hypot(x - atX, z - atZ) < radius + 5 ? landAt(atX, atZ) + LIFT.high + 4 : 0;
 }
 
 const CELL = 24;
-let near: Map<string, Site[]> | null = null;
+/** One number for a square, because text made in every look-up is slow. */
+const cellAt = (i: number, j: number): number => i * 4096 + j;
+let near: Map<number, Site[]> | null = null;
 /** The top of what is built here, for something this wide that flies over it. 0 where there is nothing. */
 export const builtAt = (x: number, z: number, radius = 0): number => Math.max(bridgeAt(x, z, radius)?.top ?? 0, housesAt(x, z, radius));
 /** The same without the bridge, which something small can fly under. */
@@ -231,15 +237,18 @@ export function housesAt(x: number, z: number, radius = 0): number {
   if (!near) {
     near = new Map();
     for (const site of sites()) {
-      const key = `${Math.floor(site.x / CELL)},${Math.floor(site.z / CELL)}`;
-      near.set(key, [...(near.get(key) ?? []), site]);
+      const key = cellAt(Math.floor(site.x / CELL), Math.floor(site.z / CELL));
+      const there = near.get(key);
+      if (there) there.push(site);
+      else near.set(key, [site]);
     }
   }
   let top = liftTop(x, z, radius);
   const [far, a, b] = [Math.ceil((radius + 21) / CELL), Math.floor(x / CELL), Math.floor(z / CELL)];
   for (let i = a - far; i <= a + far; i += 1) {
     for (let j = b - far; j <= b + far; j += 1) {
-      for (const site of near.get(`${i},${j}`) ?? []) if (Math.hypot(x - site.x, z - site.z) < reach(site) + radius) top = Math.max(top, topOfSite(site));
+      const there = near.get(cellAt(i, j));
+      if (there) for (const site of there) if (Math.hypot(x - site.x, z - site.z) < reach(site) + radius) top = Math.max(top, topOfSite(site));
     }
   }
   return top;
