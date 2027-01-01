@@ -126,7 +126,10 @@ is always Norwegian, because the site has one manifest.
 | **Roveren** `rover` | Drive across a grid where tiles use or charge the battery. Reach the station with exactly the right charge | Plus and minus to 20, 100 and 1000, with doubling and halving tiles |
 | **Hvelvet** `vault` | Find a 3-digit code from symbol clues, such as the digits add up to 12. After a try, each clue lights up if it was met | Place value, odd and even, doubles, then tables, larger and smaller, and one number to 1000 on all three dials |
 | **Tallfiske** `fishing` | The harbour orders exactly 24 kg. Pick fish by weight in the sea below the boat, put wrong ones back. One tap per catch. Now and then a shoal, a seal or jellyfish pass by | Sums to 20, 100 and 1000, then 5 boxes of 6 kg, then only multiples of 4 |
-| **Slanger og stiger** `snakes-and-ladders` | For two, or against the computer. Roll two dice, choose plus or minus, and tap the square you land on. Every row runs left to right, so +10 is straight up | Plus and minus on the hundred board, then times |
+| **Slanger og stiger** `snakes-and-ladders` | For two, or against the computer. A crate says how far: choose plus or minus, put the flag on the square you land on, and drive. A ladder works only for a flag that was right at the first or second try, a snake always. Every row runs left to right, so +10 is straight up | Plus and minus to 20, then on the hundred board, then crates such as 3 × 8. The numbers on the board fade: all, every fifth, only the tens |
+
+A match of Slanger og stiger is 5 to 8 turns for most. The computer adjusts its own care and luck, never the player's: in simulations one who thinks
+wins two of three, one who struggles half, and one who only clicks less than one of five.
 
 ## Maths engine
 
