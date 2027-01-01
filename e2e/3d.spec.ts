@@ -334,7 +334,8 @@ for (const { locale, says } of [
 
       await put({ x: -110, z: -80 }, 72);
       await expect(page.getByText(says.found)).toBeVisible({ timeout: 20_000 });
-      await put({ x: -60, z: -110, heading: 1, vx: 0, vz: 0 }, 5);
+      // Away from the harbour: it would climb over the vehicles there first.
+      await put({ x: -60, z: -110, heading: 2.6, vx: 0, vz: 0 }, 5);
       await page.evaluate(() => {
         (window as unknown as Out).trip.current.burnt = 12_000;
       });
