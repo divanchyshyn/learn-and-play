@@ -192,12 +192,12 @@ test('draws the scene again from the start when the browser took the picture awa
 });
 
 interface Out {
-  trip: { current: { level: { y: number; floor: number }; hull: { x: number; z: number; heading: number; vx: number; vz: number; spin: number }; burnt: number } };
+  trip: { current: { time: number; level: { y: number; vy: number; floor: number }; hull: { x: number; z: number; heading: number; vx: number; vz: number; spin: number }; burnt: number } };
 }
 
 for (const { locale, says } of [
-  { locale: 'nb-NO', says: { go: 'Ut på tur', gauge: /^Diesel: 15 liter/, throttle: 'Gass', full: 'Full fart', empty: /^Tanken er tom\./, tow: 'Slep meg hjem', buy: 'Kjøp', less: 'Mindre', lay: 'Legg 1 kr', pay: 'Betal', found: 'Du fant fyret. Nå lyser det.', back: 'Tilbake' } },
-  { locale: 'en-GB', says: { go: 'Go for a trip', gauge: /^Diesel: 15 litres/, throttle: 'Throttle', full: 'Full', empty: /^The tank is empty\./, tow: 'Tow me home', buy: 'Buy', less: 'Less', lay: 'Put down 1 kr', pay: 'Pay', found: 'You found the lighthouse. Now it shines.', back: 'Back' } },
+  { locale: 'nb-NO', says: { go: 'Ut på tur', gauge: /^Diesel: 15 liter/, throttle: 'Gass', full: 'Full fart', empty: /^Tanken er tom\./, tow: 'Slep meg hjem', buy: 'Kjøp', fill: 'Fyll på', less: 'Mindre', lay: 'Legg 1 kr', pay: 'Betal', found: 'Du fant fyret. Nå lyser det.', back: 'Tilbake' } },
+  { locale: 'en-GB', says: { go: 'Go for a trip', gauge: /^Diesel: 15 litres/, throttle: 'Throttle', full: 'Full', empty: /^The tank is empty\./, tow: 'Tow me home', buy: 'Buy', fill: 'Fill up', less: 'Less', lay: 'Put down 1 kr', pay: 'Pay', found: 'You found the lighthouse. Now it shines.', back: 'Back' } },
 ]) {
   test.describe(locale, () => {
     test.use({ locale });
@@ -236,6 +236,11 @@ for (const { locale, says } of [
       await page.getByRole('button', { name: says.tow }).click();
       await expect.poll(async () => (await hull()).x, { timeout: 20_000 }).toBeCloseTo(berth.x, 0);
 
+      // The pump can be closed again.
+      await page.getByRole('button', { name: says.fill, exact: true }).click();
+      await page.getByRole('button', { name: says.back, exact: true }).click();
+      await expect(page.getByText(says.empty)).toBeVisible();
+      await page.getByRole('button', { name: says.fill, exact: true }).click();
       await page.getByRole('button', { name: says.less }).click();
       await page.getByRole('button', { name: says.less }).click();
       const price = Number((await page.getByRole('main').getByRole('status').filter({ hasText: / kr$/ }).innerText()).match(/(\d+) kr$/)![1]);
@@ -251,8 +256,8 @@ for (const { locale, says } of [
 }
 
 for (const { locale, says } of [
-  { locale: 'nb-NO', says: { go: 'Ut på tur', gauge: /^Strøm: 15 kWh/, lift: 'Høyde', found: /^Du fant ørnereiret\./, empty: /^Batteriet er tomt\. Autopiloten flyr hjem\./, home: 'Hjem nå', buy: 'Kjøp' } },
-  { locale: 'en-GB', says: { go: 'Go for a trip', gauge: /^Power: 15 kWh/, lift: 'Height', found: /^You found the eagle’s nest\./, empty: /^The battery is empty\. The autopilot flies home\./, home: 'Home now', buy: 'Buy' } },
+  { locale: 'nb-NO', says: { go: 'Ut på tur', gauge: /^Strøm: 15 kWh/, lift: 'Høyde', found: /^Du fant ørnereiret\./, empty: /^Batteriet er tomt\. Autopiloten flyr hjem\./, home: 'Hjem nå', fill: 'Fyll på' } },
+  { locale: 'en-GB', says: { go: 'Go for a trip', gauge: /^Power: 15 kWh/, lift: 'Height', found: /^You found the eagle’s nest\./, empty: /^The battery is empty\. The autopilot flies home\./, home: 'Home now', fill: 'Fill up' } },
 ]) {
   test.describe(locale, () => {
     test.use({ locale });
@@ -286,7 +291,7 @@ for (const { locale, says } of [
         (window as unknown as Out).trip.current.burnt = 15_000;
       });
       await expect(page.getByText(says.empty)).toBeVisible({ timeout: 20_000 });
-      await expect(page.getByRole('button', { name: says.buy, exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: says.fill, exact: true })).toBeVisible();
       await expectGoodLayout(page);
       // It is on its way by itself.
       const { z } = (await trip()).hull;
@@ -352,13 +357,13 @@ for (const { locale, says } of [
 }
 
 for (const { locale, says } of [
-  { locale: 'nb-NO', says: { go: 'Ut på tur', gauge: /^Strøm: 15 kWh/, lift: 'Dybde', found: /^Du fant en kiste full av gull\./, fortress: /^Du fant en gammel festning\./, empty: /^Batteriet er tomt\. Ubåten stiger opp\./, home: 'Slep meg hjem' } },
-  { locale: 'en-GB', says: { go: 'Go for a trip', gauge: /^Power: 15 kWh/, lift: 'Depth', found: /^You found a chest full of gold\./, fortress: /^You found an old fortress\./, empty: /^The battery is empty\. The submarine comes up\./, home: 'Tow me home' } },
+  { locale: 'nb-NO', says: { go: 'Ut på tur', gauge: /^Strøm: 15 kWh/, lift: 'Dybde', found: /^Du fant en kiste full av gull\./, fortress: /^Du fant en gammel festning\./, empty: /^Batteriet er tomt\./, home: 'Slep meg hjem' } },
+  { locale: 'en-GB', says: { go: 'Go for a trip', gauge: /^Power: 15 kWh/, lift: 'Depth', found: /^You found a chest full of gold\./, fortress: /^You found an old fortress\./, empty: /^The battery is empty\./, home: 'Tow me home' } },
 ]) {
   test.describe(locale, () => {
     test.use({ locale });
 
-    test('dives with the submarine, finds the chest, and comes up when the battery is empty', async ({ page }) => {
+    test('dives with the submarine, finds the chest, and stays there when the battery is empty', async ({ page }) => {
       test.slow();
       const problems = watch(page, demo);
       await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -389,10 +394,13 @@ for (const { locale, says } of [
       await page.evaluate(() => {
         const { current } = (window as unknown as Out).trip;
         current.burnt = 15_000;
-        current.level.y = -1.5;
+        current.level.y = -9;
+        current.level.vy = 0;
       });
       await expect(page.getByText(says.empty)).toBeVisible({ timeout: 20_000 });
-      await expect.poll(async () => (await trip()).level.y, { timeout: 45_000 }).toBeGreaterThan(-0.2);
+      const { time } = await trip();
+      await expect.poll(async () => (await trip()).time, { timeout: 45_000 }).toBeGreaterThan(time + 3);
+      expect((await trip()).level.y).toBeCloseTo(-9, 0);
       await expectGoodLayout(page);
       await page.getByRole('button', { name: says.home }).click();
       await expect.poll(async () => (await trip()).hull.x, { timeout: 20_000 }).toBeCloseTo(berth.x, 0);
@@ -438,7 +446,7 @@ for (const { locale, says } of [
       await expect(page.getByText(says.space)).toBeVisible({ timeout: 20_000 });
       await expectGoodLayout(page);
       expect((await trip()).burnt).toBe(0);
-      // With an empty tank too: the pump waits until it has left space.
+      // With an empty tank too: it can still be steered there.
       await put({}, 14_000, 15_000);
       await expect(page.getByRole('button', { name: says.dry })).toBeVisible({ timeout: 20_000 });
       await expect(lever).toBeVisible();

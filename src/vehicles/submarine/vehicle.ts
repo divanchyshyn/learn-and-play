@@ -13,7 +13,7 @@ export default defineVehicle({
   drives: {
     name: { nb: 'Strøm', en: 'Power' },
     unit: { one: { nb: 'kWh', en: 'kWh' }, many: { nb: 'kWh', en: 'kWh' } },
-    empty: { nb: 'Batteriet er tomt. Ubåten stiger opp.', en: 'The battery is empty. The submarine comes up.' },
+    empty: { nb: 'Batteriet er tomt.', en: 'The battery is empty.' },
     home: { nb: 'Slep meg hjem', en: 'Tow me home' },
     engine: 'electric',
     places: ['lighthouse', 'seals', 'wreck', 'ship', 'fortress', 'whale', 'plane', 'chest', 'farm', 'ferry'],

@@ -45,7 +45,7 @@ it('fills an empty tank in one go for a new player', async () => {
   const user = userEvent.setup();
   progress.burnFuel('tugboat', FIRST_TANK);
   progress.store.setState({ kroner: 100 });
-  render(<Pump vehicle={tugboat} onTow={() => undefined} onFilled={() => undefined} />);
+  render(<Pump vehicle={tugboat} onBack={() => undefined} onFilled={() => undefined} />);
   await user.click(button('Fyll helt opp'));
   expect(button('Fyll helt opp')).toBeDisabled();
   expect(button('Mer')).toBeDisabled();
@@ -58,17 +58,17 @@ it('fills an empty tank in one go for a new player', async () => {
   expect(state().kroner).toBe(10);
 });
 
-it('shows the way to the games when there is too little, and tows home for free', async () => {
+it('shows the way to the games when there is too little, and the way back', async () => {
   const user = userEvent.setup();
   progress.burnFuel('tugboat', FIRST_TANK);
   progress.store.setState({ kroner: 1 });
-  const tow = vi.fn();
-  render(<Pump vehicle={tugboat} onTow={tow} onFilled={() => undefined} />);
-  expect(screen.getByText(/^Tanken er tom\. 2 liter koster \d+ kr\. Tjen \d+ kr til\.$/)).toBeVisible();
+  const back = vi.fn();
+  render(<Pump vehicle={tugboat} onBack={back} onFilled={() => undefined} />);
+  expect(screen.getByText(/^2 liter koster \d+ kr\. Tjen \d+ kr til\.$/)).toBeVisible();
   expect(screen.getByRole('link', { name: 'Tjen kroner' })).toHaveAttribute('href', '/');
   expect(screen.queryByRole('button', { name: 'Kjøp' })).toBeNull();
-  await user.click(button('Slep meg hjem'));
-  expect(tow).toHaveBeenCalledOnce();
+  await user.click(button('Tilbake'));
+  expect(back).toHaveBeenCalledOnce();
   expect(state().kroner).toBe(1);
 });
 

@@ -57,7 +57,7 @@ describe('the fortress and the ship', () => {
     for (const z of [-22, -19, -16]) {
       const trip = by('fortress', 0, z, 4);
       for (let i = 0; i < 160; i += 1) {
-        advance(trip, sub, { throttle: 0, turn: 0 }, [], 0.25, 0);
+        advance(trip, sub, { throttle: 0, turn: 0, lift: 1 }, [], 0.25);
         expect(depthIn(trip, sub, [])).toBeLessThan(0.05);
       }
       expect(trip.level.y).toBe(0);
@@ -70,17 +70,17 @@ describe('the fortress and the ship', () => {
       const site = pick(['fortress', 'ship'] as const);
       const trip = by(site, (next() - 0.5) * 56, (next() - 0.5) * 56, 4 + next() * 12, next() * 7);
       if (!isClear(trip)) continue;
-      const goes = (helm: { throttle: number; turn: number; lift: number }, seconds: number, fuel?: number) => {
+      const goes = (helm: { throttle: number; turn: number; lift: number }, seconds: number) => {
         for (let t = 0; t < seconds; t += 0.25) {
           const before = { ...trip.hull };
-          advance(trip, sub, helm, [], 0.25, fuel);
+          advance(trip, sub, helm, [], 0.25);
           const deep = depthIn(trip, sub, []);
           if (deep > 0.05) throw new Error(`Seed ${seed}: ${deep.toFixed(2)} m inside the ${site}`);
           if (Math.hypot(trip.hull.x - before.x, trip.hull.z - before.z) > 4) throw new Error(`Seed ${seed}: thrown by the ${site}`);
         }
       };
       for (let i = 0; i < 5; i += 1) goes({ throttle: pick([1, 1, 0.45, -1]), turn: pick([-1, 0, 1]), lift: pick([-1, -1, 0, 1]) }, 2);
-      goes({ throttle: 0, turn: 0, lift: 0 }, 32, 0);
+      goes({ throttle: 0, turn: 0, lift: 1 }, 32);
       if (trip.level.y < -0.1) throw new Error(`Seed ${seed}: still under water by the ${site}`);
     }
   }, 60_000);

@@ -28,6 +28,7 @@ const nb = {
   fill: 'Fyll helt opp',
   buy: 'Kjøp',
   back: 'Tilbake',
+  fillUp: 'Fyll på',
   previous: 'Forrige fartøy',
   next: 'Neste fartøy',
 
@@ -62,6 +63,7 @@ const en: typeof nb = {
   fill: 'Fill it right up',
   buy: 'Buy',
   back: 'Back',
+  fillUp: 'Fill up',
   previous: 'Previous vehicle',
   next: 'Next vehicle',
 

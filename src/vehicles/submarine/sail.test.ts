@@ -42,6 +42,15 @@ describe('the submarine', () => {
     expect(trip.burnt).toBeGreaterThan(0);
   });
 
+  it('stays at its depth without power, whatever is asked, and can go on afterwards', () => {
+    const trip = outAt(2, 0, -130, -12);
+    advance(trip, sub, { throttle: 1, turn: 1, lift: 1 }, there, 60, 0);
+    expect(trip.level.y).toBeCloseTo(-12, 1);
+    expect(trip.power).toBeNull();
+    advance(trip, sub, { ...STILL, lift: 1 }, there, 10);
+    expect(trip.level.y).toBe(0);
+  });
+
   it('goes the same way at 30 and at 60 pictures a second', () => {
     const [fast, slow] = [outAt(2, 0, -130, -5), outAt(2, 0, -130, -5)];
     for (let i = 0; i < 900; i += 1) {
@@ -53,16 +62,16 @@ describe('the submarine', () => {
     expect(slow.level.y).toBeCloseTo(fast.level.y, 6);
   });
 
-  it('never goes into anything or the bed, is never stuck, and always comes up without power', () => {
+  it('never goes into anything or the bed, is never stuck, and can always come up', () => {
     for (let seed = 0; seed < 1000; seed += 1) {
       const rng = createRng(`sub ${seed}`);
       const trip = somewhere(rng, 2, sub, there, -3, 0, 12);
       const says = (what: string) => new Error(`Seed ${seed}: ${what} at ${whereIs(trip)}`);
       let helm: Helm = STILL;
       let before = { ...trip.hull, y: trip.level.y };
-      const goes = (seconds: number, fuel?: number) => {
+      const goes = (seconds: number) => {
         for (let t = 0; t < seconds; t += 0.25) {
-          advance(trip, sub, helm, there, 0.25, fuel);
+          advance(trip, sub, helm, there, 0.25);
           const { hull: { x, z }, level: { y } } = trip;
           if (depthIn(trip, sub, there) > 0.05) throw says('inside something');
           if (y < Math.min(0, bedAt(x, z) + KEEL) - 0.05) throw says('in the bed');
@@ -84,9 +93,9 @@ describe('the submarine', () => {
         gone = Math.max(gone, Math.hypot(trip.hull.x - from.x, trip.hull.z - from.z));
       }
       if (gone < 1.5) throw says('stuck');
-      helm = STILL;
+      helm = { ...STILL, lift: 1 };
       // It may have to wait until a boat above it has passed.
-      goes(30, 0);
+      goes(30);
       if (trip.level.y < -0.1) throw says('still under water');
     }
   }, 90_000);

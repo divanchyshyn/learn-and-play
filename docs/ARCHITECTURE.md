@@ -412,7 +412,7 @@ The address is `/drive/<slug>/`. A vehicle can be taken out when `vehicle.ts` ha
 | In `Drive` | What it is |
 | --- | --- |
 | `step(hull, helm, seconds, level)` | One small step of time: a new `Hull` with its place, heading and speed |
-| `flies` | For what leaves the sea: `rise` is one step up or down, `least` and `most` its heights, and `alone` steers it home or down when it is empty |
+| `flies` | For what leaves the sea: `rise` is one step up or down, `least` and `most` its heights, and `alone` steers it home or down, or lets it stay, when it is empty |
 | `shape` | Round fenders along it, how the water stops it, and its weight against others |
 | `pose(hull, time, calm, level)` | How it lies in the sea or in the air |
 | `topSpeed`, `view`, `wake` | For the camera and the foam |
@@ -453,7 +453,7 @@ picture. A heading of 0 is towards the player (+z), and a quarter turn is to +x.
 | `afloat.ts`, `AfloatScene.tsx` | What they look like, with the salmon farm, the islet, the buoys and the porpoises |
 | `sounds.ts` | What answers when something is found |
 | `rules.ts` | What a litre lasts and costs. The bill is made by the Workshop |
-| `Driving.tsx`, `Controls.tsx`, `Pump.tsx`, `Gauge.tsx`, `Found.tsx` | The page |
+| `Driving.tsx`, `Controls.tsx`, `Pump.tsx`, `Empty.tsx`, `Gauge.tsx`, `Found.tsx` | The page |
 | `DrivingScene.tsx`, `PlacesScene.tsx`, `models.ts` | The picture |
 
 - `driving.test.ts` steers at random for 1,000 seeds: never inside a quay, a skerry or
