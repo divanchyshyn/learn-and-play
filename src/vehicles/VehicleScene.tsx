@@ -12,6 +12,9 @@ import { repaint } from './repaint';
 /** At the base the berths are 40 m away and more, where this is about two pixels. */
 const FAR_GRID = 0.11;
 
+/** The waves blur everything smaller than this when it is mirrored. */
+const IN_MIRROR = 0.16;
+
 const loaded = new Map<string, Promise<{ default: VehicleModel }>>();
 
 function load(vehicle: VehicleEntry): Promise<{ default: VehicleModel }> {
@@ -64,7 +67,7 @@ export function VehicleBody({ model, parts, colour, time, trip, far = false, gri
   return (
     <>
       <model.Body colour={colour} far={far} />
-      {names && <Model make={make} />}
+      {names && <Model make={make} mirrored={trip && IN_MIRROR} />}
       {lamps.length > 0 && <Glow lamps={lamps} size={1.3} />}
       {running && time && <running.Look time={time} />}
       {running?.Live && trip && <running.Live trip={trip} />}

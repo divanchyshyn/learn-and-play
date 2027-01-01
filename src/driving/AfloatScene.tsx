@@ -1,4 +1,4 @@
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { Euler, InstancedMesh, MathUtils, Matrix4, MeshBasicMaterial, Quaternion, Vector3 } from 'three';
 import type { BufferGeometry, Object3D } from 'three';
@@ -6,6 +6,7 @@ import { distantBoat, Glow, Model, Wake } from '../three';
 import { Gulls } from '../three/island/Movers';
 import type { Lamp } from '../three/harbour/Lamps';
 import { yacht } from '../three/island/things';
+import { UNMIRRORED } from '../three/layers';
 import { skin } from '../three/shapes';
 import { finish, Solid } from '../three/solid';
 import { Surface } from '../three/surface';
@@ -134,9 +135,6 @@ function Shoal({ make, count, still, pose }: { make: () => BufferGeometry; count
   useEffect(() => () => shape.dispose(), [shape]);
   const mesh = useRef<InstancedMesh>(null);
   const own = useMemo(() => ({ at: new Vector3(), turn: new Euler(0, 0, 0, 'YZX'), q: new Quaternion(), one: new Vector3(1, 1, 1), m: new Matrix4() }), []);
-  const camera = useThree((state) => state.camera);
-  // Too small for the mirror in the sea.
-  useEffect(() => camera.layers.enable(1), [camera]);
   useFrame(({ clock }) => {
     for (let i = 0; i < count; i += 1) {
       pose(i, calm ? still : clock.elapsedTime, own.at, own.turn);
@@ -144,7 +142,8 @@ function Shoal({ make, count, still, pose }: { make: () => BufferGeometry; count
     }
     mesh.current!.instanceMatrix.needsUpdate = true;
   });
-  return <instancedMesh ref={mesh} args={[shape, undefined, count]} frustumCulled={false} layers={1}><Surface /></instancedMesh>;
+  // Too small for the mirror in the sea.
+  return <instancedMesh ref={mesh} args={[shape, undefined, count]} frustumCulled={false} layers={UNMIRRORED}><Surface /></instancedMesh>;
 }
 
 /** The middle of the ring the porpoises swim in, how wide it is, and seconds from one breath to the next. */

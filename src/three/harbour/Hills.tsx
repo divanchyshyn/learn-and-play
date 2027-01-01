@@ -1,7 +1,9 @@
 import { useEffect, useMemo } from 'react';
-import { BufferAttribute, MeshStandardMaterial, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry as Geometry, MeshStandardMaterial, Vector3 } from 'three';
 import type { BufferGeometry } from 'three';
+import { STAND_IN, UNMIRRORED } from '../layers';
 import { once } from '../once';
+import { sectors } from '../sectors';
 import { skin } from '../shapes';
 import { Shoreline } from '../shore/Shoreline';
 import { RESORT } from '../shore/sites';
@@ -9,8 +11,11 @@ import { cragTexture, noiseTexture } from '../textures';
 import { DRAWN, INLAND, mountainAt } from './land';
 import { shore } from './places';
 
+/** So many parts around the fjord, so that only those in the picture cost anything. */
+const PARTS = 8;
+
 /** Mountains around a fjord. Their colours are in `GROUND`. */
-const land = once((): BufferGeometry => {
+const land = once((): { seen: BufferGeometry[]; mirrored: BufferGeometry[] } => {
   const { around, out, bend } = DRAWN;
   const geometry = skin((u, t, at) => {
     const angle = Math.PI * 2 * (1 - u);
@@ -37,7 +42,18 @@ const land = once((): BufferGeometry => {
     for (const end of [i, last]) facing.setXYZ(end, both[0] / long, both[1] / long, both[2] / long);
   }
   geometry.setAttribute('hollow', new BufferAttribute(hollow, 1));
-  return geometry;
+  // The same corners, but only every other one each way.
+  const coarse = new Geometry();
+  for (const [name, attribute] of Object.entries(geometry.attributes)) coarse.setAttribute(name, attribute);
+  const index: number[] = [];
+  for (let side = 0; side < around; side += 2) {
+    for (let step = 0; step < out; step += 2) {
+      const k = side * row + step;
+      index.push(k, k + 2 * row, k + 2, k + 2, k + 2 * row, k + 2 * row + 2);
+    }
+  }
+  coarse.setIndex(index);
+  return { seen: sectors(geometry, PARTS), mirrored: sectors(coarse, PARTS) };
 });
 
 /** Forest below, rock above and where it is steep, and snow at the top. */
@@ -83,12 +99,13 @@ export function Hills() {
     return { ground: land(), material: made };
   }, []);
   useEffect(() => () => {
-    ground.dispose();
+    for (const part of [...ground.seen, ...ground.mirrored]) part.dispose();
     material.dispose();
   }, [ground, material]);
   return (
     <>
-      <mesh geometry={ground} material={material} />
+      {ground.seen.map((part, i) => <mesh key={i} geometry={part} material={material} layers={UNMIRRORED} />)}
+      {ground.mirrored.map((part, i) => <mesh key={i} geometry={part} material={material} layers={STAND_IN} />)}
       <Shoreline />
     </>
   );

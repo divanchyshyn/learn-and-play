@@ -34,7 +34,7 @@ function Body({ colour = hull.hullBlue, far = false }: { colour?: string; far?: 
       <mesh ref={ownShadow} geometry={steel} castShadow receiveShadow>
         <meshStandardMaterial map={paint.colour} bumpMap={paint.relief} bumpScale={2.2} roughness={0.36} side={DoubleSide} />
       </mesh>
-      <Model make={fittedHull} />
+      <Model make={fittedHull} mirrored={far ? undefined : 0.16} />
     </>
   );
 }
