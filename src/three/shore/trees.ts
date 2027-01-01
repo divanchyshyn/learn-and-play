@@ -2,7 +2,7 @@ import { createRng } from '../../maths';
 import { drawnAt } from '../harbour/land';
 import { tilingNoise } from '../textures';
 import { onLift, runPoint } from './slope';
-import { FARMS, inland, reach, sites } from './sites';
+import { byWater, FARMS, inland, reach, sites } from './sites';
 
 export interface Tree {
   x: number;
@@ -38,6 +38,7 @@ export function forest(): Tree[][] {
       const y = drawnAt(angle, metres);
       if (y < 3 || y > TREE_LINE - rng.next() * 18) continue;
       const { x, z } = inland(angle, metres);
+      if (byWater(x, z, 45, 16)) continue;
       if (FARMS.some(({ field }) => angle > field.from - 0.01 && angle < field.to + 0.01 && metres < field.far + 4)) continue;
       if (metres > 100 && clearing.some((point) => Math.hypot(point[0] - x, point[2] - z) < 12)) continue;
       if (built.some((site) => Math.hypot(site.x - x, site.z - z) < reach(site) + 2)) continue;

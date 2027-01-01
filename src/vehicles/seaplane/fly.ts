@@ -1,7 +1,7 @@
 import { across, along, glide } from '../../driving/floating';
 import type { Hull, HullShape } from '../../driving/floating';
 import type { Level, Trip } from '../../driving/trip';
-import { edge, inland } from '../../driving/world';
+import { edge, inland, waterAt } from '../../driving/world';
 import type { Pose } from '../../three/harbour/places';
 import type { Drive, Helm } from '../contract';
 import { WATERLINE } from './parts';
@@ -30,7 +30,7 @@ const CLEAR = 13;
 const WIDE = 155 - CIRCLE - CLEAR;
 /** Higher than this it is in the air. */
 const FREE = 0.25;
-const flying = ({ y }: Level): boolean => y > FREE;
+const flying = ({ y, water = 0 }: Level): boolean => y - water > FREE;
 
 type End = (angle: number) => number;
 /** Metres below what it needs that it can still climb in time. Lower than that it stays over the fjord. */
@@ -54,6 +54,14 @@ function room({ x, z, heading }: Hull, side: number, ahead: number, end: End): n
 /** There is still room to turn round if it goes on a little longer. */
 const isFree = (hull: Hull, end: End): boolean => Math.max(room(hull, 1, LATER, end), room(hull, -1, LATER, end)) > 0;
 
+/** So far ahead there has to be water on the lake for it to take off: its banks begin to rise there. */
+const RUNS_ON = 42;
+/** Low over the lake it climbs by itself when its bank or the dam is closer than this. */
+const CLEARS = 30;
+const isLake = ({ x, z, heading }: Hull, ahead: number): boolean => waterAt(x + Math.sin(heading) * ahead, z + Math.cos(heading) * ahead) > 0;
+/** It can take off here, the way it heads. */
+const isClear = (hull: Hull, water: number): boolean => (water > 0 ? isLake(hull, RUNS_ON) : isFree(hull, edge));
+
 /** The way it is steered, or the way round when it has to turn back. */
 function kept(hull: Hull, turn: number, { y, needs = 0 }: Level): number {
   const end = y > needs - LAGS ? inland : edge;
@@ -76,16 +84,17 @@ export function sail(hull: Hull, { throttle, turn }: Helm, seconds: number, leve
 }
 
 export function rise(level: Level, hull: Hull, { throttle, lift = 0 }: Helm, seconds: number): Level {
-  const { y, needs = 0 } = level;
+  const { y, needs = 0, water = 0 } = level;
   let goal: number;
   // It does not leave the water while it heads for the mountains close by.
-  if (!flying(level)) goal = lift > 0 && along(hull) > LIFTS_OFF && isFree(hull, edge) ? CLIMBS * 0.6 : -1;
+  if (!flying(level)) goal = lift > 0 && along(hull) > LIFTS_OFF && isClear(hull, water) ? CLIMBS * 0.6 : -1;
   else {
     // Without the engine it glides down, however the lever stands.
     goal = throttle <= 0 ? -2.4 + Math.min(0, lift) * 4 + Math.max(0, lift) : lift * CLIMBS;
     if (y < needs) goal = Math.max(goal, Math.min(CLIMBS * 1.6, (needs - y) * 3));
+    if (water > 0 && y - water < 9 && !isLake(hull, CLEARS)) goal = Math.max(goal, CLIMBS);
     // It meets the water softly.
-    goal = Math.max(goal, -(0.6 + y * 0.5));
+    goal = Math.max(goal, -(0.6 + (y - water) * 0.5));
   }
   const vy = level.vy + (goal - level.vy) * (1 - Math.exp(-2.6 * seconds));
   return { ...level, vy, y: y + vy * seconds };
@@ -93,11 +102,12 @@ export function rise(level: Level, hull: Hull, { throttle, lift = 0 }: Helm, sec
 
 export function lies(hull: Hull, time: number, calm: boolean, level: Level): Pose {
   const speed = along(hull);
-  const air = Math.min(1, level.y / 3);
+  const high = level.y - (level.water ?? 0);
+  const air = Math.min(1, high / 3);
   const wave = calm ? 0 : 1 - air;
   // On the water it lifts its nose the most just before it planes.
   const planes = 0.075 * Math.exp(-(((speed - 7) / 4) ** 2)) * (1 - air);
-  const flare = 0.07 * air * Math.exp(-level.y / 5);
+  const flare = 0.07 * air * Math.exp(-high / 5);
   return {
     position: [hull.x, level.y - WATERLINE + wave * Math.sin(time * 0.75) * 0.05, hull.z],
     heading: (hull.heading * 180) / Math.PI,
@@ -109,11 +119,11 @@ export function lies(hull: Hull, time: number, calm: boolean, level: Level): Pos
 /** Around here there is nothing in the way of coming down in a circle, so wide. */
 const OPEN = { x: -45, z: 122, near: 45, wide: 27 } as const;
 /** Without petrol it glides straight on. When something is in the way it turns out over the fjord, and circles down there. */
-export function alone({ hull, level: { y, needs = 0 } }: Trip): Helm {
+export function alone({ hull, level: { y, needs = 0, water = 0 } }: Trip): Helm {
   const [dx, dz] = [OPEN.x - hull.x, OPEN.z - hull.z];
   const far = Math.hypot(dx, dz);
   const lift = y > 40 ? -1 : 0;
-  if (y <= FREE || (needs <= 0 && far > OPEN.near)) return { turn: 0, throttle: 0, lift };
+  if (y - water <= FREE || (needs <= 0 && far > OPEN.near)) return { turn: 0, throttle: 0, lift };
   // Towards the side of the circle, and along it when it is there.
   const beside = far > OPEN.wide ? Math.asin(OPEN.wide / far) : Math.PI / 2 + (1 - far / OPEN.wide) * 0.8;
   const off = Math.atan2(dx, dz) - beside - hull.heading;

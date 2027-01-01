@@ -1,4 +1,4 @@
-import { edge, floorAt, inland, mooredAt, ON_SLIP, pushOff } from '../driving/world';
+import { edge, floorAt, inland, mooredAt, ON_SLIP, pushOff, waterAt } from '../driving/world';
 import type { Round } from '../driving/world';
 import { rockAt } from '../driving/ground';
 import { belowAt } from '../driving/overland';
@@ -29,7 +29,7 @@ export const outAt = (berth: number, x: number, z: number, y: number, heading = 
 /** Metres it is inside a wall, or under the ground. */
 export function depthIn({ hull, level: { y } }: Trip, { shape, flies }: Drive, there: readonly Round[]): number {
   const { radius } = shape.fenders[0]!;
-  const high = flies?.keel !== undefined || (flies?.floats && y < 1) ? undefined : y;
+  const high = flies?.keel !== undefined || (flies?.floats && y - waterAt(hull.x, hull.z) < 1) ? undefined : y;
   const room = flies?.keel === undefined ? null : { keel: flies.keel, tall: flies.tall! };
   const push = pushOff(hull.x, hull.z, radius, room ? [...there, ...wallsAt(hull.x, hull.z, y, room)] : there, high, high === undefined ? undefined : inland);
   if (room) {
@@ -37,7 +37,8 @@ export function depthIn({ hull, level: { y } }: Trip, { shape, flies }: Drive, t
     return Math.max(push ? Math.hypot(push.x, push.z) : 0, floor - y, y - roof);
   }
   const below = belowAt(hull.x, hull.z, radius, y);
-  const ground = high === undefined ? y : Math.max(below.ground, below.stands, rockAt(hull.x, hull.z), floorAt(hull.x, hull.z, y, radius, there));
+  // What floats comes all the way down to the lake.
+  const ground = high === undefined || (flies?.floats && waterAt(hull.x, hull.z) > 0) ? Math.max(y, waterAt(hull.x, hull.z)) : Math.max(below.ground, below.stands, rockAt(hull.x, hull.z), floorAt(hull.x, hull.z, y, radius, there));
   return Math.max(push ? Math.hypot(push.x, push.z) : 0, ground - y);
 }
 

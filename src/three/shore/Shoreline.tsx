@@ -10,6 +10,7 @@ import { Surface } from '../surface';
 import { Panes, raise } from './houses';
 import { fields } from './fields';
 import { Forest } from './Forest';
+import { Lake } from './Lake';
 import { Resort } from './Resort';
 import { roads } from './road';
 import { Smoke } from './Smoke';
@@ -45,6 +46,7 @@ export function Shoreline() {
       <Forest />
       <Traffic />
       <Resort />
+      <Lake />
       <Smoke />
     </>
   );

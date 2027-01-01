@@ -37,5 +37,18 @@ function wonder(delay: number): void {
   });
 }
 
+/** Geese that call to each other: short, hoarse, and broken upwards in the middle. */
+function calls(delay: number): void {
+  for (const [at, high, volume] of [[0, 1, 1], [0.32, 1.12, 0.8], [0.95, 0.9, 0.6], [1.2, 1.05, 0.9], [1.9, 0.96, 0.5], [2.15, 1.1, 0.7], [2.9, 1, 0.4]] as const) {
+    tone({ frequency: 330 * high, to: 470 * high, delay: delay + at, duration: 0.12, shape: 'sawtooth', volume: 0.03 * volume });
+    tone({ frequency: 520 * high, to: 400 * high, delay: delay + at + 0.1, duration: 0.2, shape: 'sawtooth', volume: 0.035 * volume });
+  }
+}
+
+/** Water that falls, far away at first. */
+function rush(delay: number): void {
+  for (const [at, frequency, volume] of [[0, 500, 0.03], [0.6, 900, 0.05], [1.4, 650, 0.05], [2.4, 420, 0.03]] as const) noise({ frequency, delay: delay + at, duration: 2.2, volume });
+}
+
 /** What answers when a place is found for the first time. */
-export const ANSWERS: Partial<Record<Place, () => void>> = { town: () => bells(1), ferry: () => horn(1), ship: () => shipsBell(1), whale: () => whaleSong(0.8), space: () => wonder(0.6) };
+export const ANSWERS: Partial<Record<Place, () => void>> = { town: () => bells(1), ferry: () => horn(1), ship: () => shipsBell(1), whale: () => whaleSong(0.8), lake: () => rush(0.5), geese: () => calls(0.6), space: () => wonder(0.6) };

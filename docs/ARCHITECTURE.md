@@ -296,6 +296,10 @@ and ski resort. `sites.ts` says where every building stands, `houses.ts` what it
 - Boats turn 45 m from the shore, so they never touch any of it. What flies goes over it: `builtAt` says how high.
 - Only under the bridge boats get further, into a bay behind it. `inFairway` in `three/harbour/places.ts` is where they
   can go there, and `land.ts` cuts the bay into the land around it.
+- The lake in the mountains is `LAKE` in `three/harbour/places.ts`: `fromDam` and `byDam` turn places into metres from its dam, and
+  `inLake` says how far from its shore something is. `land.ts` shapes the land around it, with banks so gentle (`BANK`) that the
+  seaplane gets down and up again whichever way it turns. `dam.ts` and `Lake.tsx` draw the dam, the water and the mist.
+  The lake mirrors a painted sky only, because a second true mirror would draw everything once more. `byWater` keeps houses and trees away.
 - `shore.test.ts` checks that nothing overlaps, floats or stands on the road.
 
 ### The island: `src/three/island`
@@ -471,7 +475,8 @@ down, and `flies.looks` tells it in time what it has to climb over.
 Everything that flies can go 290 m in over the land (`inland` in `world.ts`), and turns there before the land ends.
 `flies.land` says how it does that. The drone `stops`: it waits until it is high enough for what is ahead, lands on the
 ground, and hovers over roofs and trees. It can also fly under the bridge. The seaplane `passes`: it is lifted over
-everything in time, whichever way it turns, and comes down on the fjord only.
+everything in time, whichever way it turns, and comes down on the fjord and on the lake in the mountains only. `waterAt` in `world.ts`
+says how high the water is, and `level.water` is that height for what floats: compare heights above water with it, never with 0.
 
 Everything that moves is a pure function, run in steps
 of 1/60 s (`trip.ts`), so that it is the same on every device and can be tested without a
@@ -486,6 +491,7 @@ picture. A heading of 0 is towards the player (+z), and a quarter turn is to +x.
 | `UnderScene.tsx`, `sunken.ts` | The fjord under water, only drawn while the camera is down there: light, bed, plants, fish, and what lies on the bed. The bed is made around the camera as it moves |
 | `ruins.ts`, `fortress.ts`, `ship.ts`, `growth.ts` | The sunken fortress and the ship: what is in the way down there and how high it is, what they look like, and the coral and guns on them |
 | `whale.ts` | Where the whale is, by time |
+| `geese.ts`, `GeeseScene.tsx` | The geese: their way round the fjord, how they keep pace with who flies beside them, and what they look like |
 | `HighScene.tsx` | High up, for all that flies: the pad on the mountain, and the clouds, which come into sight on the way up |
 | `SpaceScene.tsx`, `space.ts` | The Earth, the Moon, a comet, the stars and the black sky. They are painted in one draw call on a sphere around the camera, which fades in over the fjord from 420 to 1,100 m. The fjord is then too far down to be drawn |
 | `OrbitScene.tsx`, `orbit.ts`, `passes.ts` | The space station, satellites and a row of small ones, and when and where they pass the rocket in space |

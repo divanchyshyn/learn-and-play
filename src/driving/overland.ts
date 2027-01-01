@@ -1,5 +1,5 @@
-import { drawnAt, landAt } from '../three/harbour/land';
-import { shore } from '../three/harbour/places';
+import { drawnAt, landAt, onDam } from '../three/harbour/land';
+import { fromDam, inLake, LAKE, shore } from '../three/harbour/places';
 import { once } from '../three/once';
 import { BRIDGE, bridgeAt, builtAt, housesAt } from '../three/shore/sites';
 import { forest } from '../three/shore/trees';
@@ -39,13 +39,15 @@ function treesAt(x: number, z: number, radius: number): number {
 }
 
 export interface Below {
-  /** The ground as it is drawn, for what lands on it. 0 at sea. */
+  /** The ground as it is drawn, for what lands on it, or the top of the dam. 0 at sea, and a little above the water of the lake, where nothing that hovers gets lower. */
   ground: number;
   /** The top of houses, trees and the bridge. Nothing lands on them. */
   stands: number;
   /** The highest it can be under the bridge. */
   ceiling: number;
 }
+/** As low as the drone gets over the sea. */
+const HOVERS = 1.2;
 const SEA: Below = { ground: 0, stands: 0, ceiling: Infinity };
 /** What is below something this wide at the height `y`. Only the shore and what is behind it. */
 export function belowAt(x: number, z: number, radius: number, y: number): Below {
@@ -54,8 +56,13 @@ export function belowAt(x: number, z: number, radius: number, y: number): Below 
   const metres = Math.hypot(x, z) - shore(angle);
   const bridge = bridgeAt(x, z, radius);
   const isUnder = bridge !== null && y <= bridge.under - TALL;
+  let ground = metres <= 0 ? 0 : Math.max(0, drawnAt(angle, metres));
+  if (x > 0 && z > 0) {
+    if (inLake(x, z) > -radius) ground = Math.max(ground, LAKE.level + HOVERS);
+    if (onDam(x, z, radius)) ground = Math.max(ground, LAKE.crest);
+  }
   return {
-    ground: metres <= 0 ? 0 : Math.max(0, drawnAt(angle, metres)),
+    ground,
     stands: Math.max(housesAt(x, z, radius), treesAt(x, z, radius), bridge && !isUnder ? bridge.top : 0),
     ceiling: isUnder ? bridge.under - TALL : Infinity,
   };
@@ -97,6 +104,8 @@ export function needsAhead(x: number, z: number, way: number, radius: number, y:
 const GRID = { step: 10, out: 800 } as const;
 /** It stays this high above everything, and never has to climb more steeply than this, whichever way it turns. */
 const [OVER, SLOPE] = [14, 0.4];
+/** But only so high above the bare banks of the lake and its dam, so that there is a way down to the water, and so far from it. Not in front of the dam, where the land is steep. */
+const [OVER_BANK, BANK] = [6, 40];
 /** A peak between two squares is seen from these places. */
 const MIDDLES = [[0, 0], [5, 0], [0, 5], [5, 5], [-5, 5]] as const;
 const COUNT = (GRID.out * 2) / GRID.step + 1;
@@ -106,10 +115,20 @@ const heights = once((): Float32Array => {
     for (let i = 0; i < COUNT; i += 1) {
       const [x, z] = [i * GRID.step - GRID.out, j * GRID.step - GRID.out];
       let top = -Infinity;
+      let stands = 0;
       // Where a boat cannot be, it cannot come down on the water either.
-      if (isOut(x, z, 0) && Math.hypot(x, z) < inland(angleOf(x, z)) + 60) top = Math.max(1, ...MIDDLES.map(([dx, dz]) => landAt(x + dx, z + dz)), builtAt(x, z, 14), treesAt(x, z, 10));
+      // The lake is water too.
+      const inside = x > 0 && z > 0 ? inLake(x, z) : -Infinity;
+      if (inside > 8) {
+        all[j * COUNT + i] = -Infinity;
+        continue;
+      }
+      if (isOut(x, z, 0) && Math.hypot(x, z) < inland(angleOf(x, z)) + 60) {
+        stands = Math.max(builtAt(x, z, 14), treesAt(x, z, 10));
+        top = Math.max(1, ...MIDDLES.map(([dx, dz]) => landAt(x + dx, z + dz)), stands);
+      }
       if (Math.hypot(x - SUMMIT.x, z - SUMMIT.z) < 30) top = Math.max(top, SUMMIT.top + 2);
-      all[j * COUNT + i] = top + OVER;
+      all[j * COUNT + i] = top + (inside > -BANK && stands === 0 && fromDam(x, z)[0] > -6 ? OVER_BANK : OVER);
     }
   }
   // From each place down to the sides, first one way and then the other.

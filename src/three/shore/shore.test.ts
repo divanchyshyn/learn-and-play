@@ -1,8 +1,10 @@
 import { expect, it } from 'vitest';
 import { edge } from '../../driving/world';
-import { landAt } from '../harbour/land';
+import { drawnAt, landAt } from '../harbour/land';
+import { byDam, damAt, inLake, LAKE, shore } from '../harbour/places';
 import { Solid } from '../solid';
 import { Panes, raise } from './houses';
+import { dam, stream, surface, water } from './dam';
 import { road } from './road';
 import { BRIDGE, builtAt, onBridge, overlap, reach, sites, topOfSite } from './sites';
 import { forest } from './trees';
@@ -56,6 +58,40 @@ it('builds the bridge and the road where no boat gets, and no house stands on th
   expect(builtAt(x, z)).toBeGreaterThan(BRIDGE.tower);
 });
 
+const ground = (x: number, z: number): number => { const angle = Math.atan2(-z, x); return drawnAt(angle, Math.hypot(x, z) - shore(angle)); };
+
+it('holds the lake in the mountains: banks all around, a dam in front, and nothing built in it', () => {
+  for (const { x, z } of [...all, ...forest().flat()]) expect(inLake(x, z)).toBeLessThan(-8);
+  const { long, level } = LAKE;
+  for (let i = 0; i < 240; i += 1) {
+    const way = (i / 240) * Math.PI * 2;
+    let highest = -Infinity;
+    for (let far = 20; far < 130; far += 2) {
+      const [up, aside] = [long / 2 - 10 + Math.cos(way) * far, Math.sin(way) * far];
+      const { x, z } = byDam(up, aside);
+      // The dam takes over where the ravine begins.
+      if (up < damAt(aside) + 2 && Math.abs(aside) < 46) highest = Math.max(highest, LAKE.crest);
+      highest = Math.max(highest, ground(x, z));
+    }
+    expect(highest, `${i}`).toBeGreaterThan(level + 0.8);
+  }
+  // Water covers the bed.
+  for (let up = 10; up < 140; up += 10) expect(ground(byDam(up, 0).x, byDam(up, 0).z)).toBeLessThan(level - 2);
+});
+
+it('lets the water run downhill from the dam to the fjord, and is light to draw', () => {
+  const points = stream();
+  points.forEach(({ at: [x, y, z] }, i) => {
+    if (i > 0) expect(y).toBeLessThanOrEqual(points[i - 1]!.at[1]);
+    expect(y).toBeGreaterThan(ground(x, z));
+  });
+  expect(points.at(-1)!.at[1]).toBeLessThan(0.5);
+  const solid = new Solid();
+  dam(solid);
+  const count = [solid.build(), surface(), ...water()].reduce((sum, shape) => sum + shape.index!.count / 3, 0);
+  expect(count).toBeLessThan(12_000);
+});
+
 it('grows trees on the ground, clear of the houses', () => {
   const trees = forest().flat();
   expect(trees.length).toBeGreaterThan(900);
@@ -63,4 +99,9 @@ it('grows trees on the ground, clear of the houses', () => {
     expect(Math.abs(landAt(x, z) - y)).toBeLessThan(7);
     for (const site of all) expect(Math.hypot(x - site.x, z - site.z)).toBeGreaterThan(reach(site));
   }
+});
+
+it('shows the lake from above', () => {
+  const normals = surface().getAttribute('normal');
+  for (let i = 0; i < normals.count; i += 2) expect(normals.getY(i)).toBeGreaterThan(0.9);
 });

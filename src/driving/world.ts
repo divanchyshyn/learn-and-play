@@ -1,7 +1,7 @@
 import { createRng } from '../maths';
 import { BIRCHES, CABINS, FIRS, FLAG, GREENHOUSE, knollAt, KNOLLS, MARINA, QUARTER, TOWER, TRAWLER } from '../three/island/places';
 import { RESORT, topOfSite } from '../three/shore/sites';
-import { BERTHS, BUILD_AT, CRANE_AT, inFairway, QUAY, QUAYS, SHED_AT, shore, slipHeight, slipTop } from '../three/harbour/places';
+import { BERTHS, BUILD_AT, byDam, CRANE_AT, inFairway, inLake, LAKE, QUAY, QUAYS, SHED_AT, shore, slipHeight, slipTop } from '../three/harbour/places';
 
 /** Where a vehicle can go in the fjord, seen from above: x to the right, z towards the player, in metres. */
 
@@ -36,6 +36,9 @@ const ABOVE = 215;
 /** And here space begins. */
 export const SPACE = 13_900;
 export const CLOUDS_AT = 165;
+
+/** The height of the water here: the sea, or the lake in the mountains. */
+export const waterAt = (x: number, z: number): number => (x > 0 && z > 0 && inLake(x, z) > 0 ? LAKE.level : 0);
 
 /** A rock that stands straight up from the sea. Only what flies can get to the nest on top of it. */
 export const STACK = { x: -30, z: -196, radius: 8.5, top: 38 } as const;
@@ -86,7 +89,7 @@ const offshore = (degrees: number, further = 0): { x: number; z: number } => {
   return { x: Math.cos(angle) * far, z: -Math.sin(angle) * far };
 };
 /** What there is to find on a trip. The names are saved in the progress, so they never change. */
-export const PLACES = ['lighthouse', 'seals', 'wreck', 'barge', 'nest', 'balloon', 'plane', 'chest', 'summit', 'clouds', 'town', 'village', 'ferry', 'farm', 'cabin', 'resort', 'ship', 'fortress', 'whale', 'space'] as const;
+export const PLACES = ['lighthouse', 'seals', 'wreck', 'barge', 'nest', 'balloon', 'plane', 'chest', 'summit', 'clouds', 'town', 'village', 'ferry', 'farm', 'cabin', 'resort', 'ship', 'fortress', 'whale', 'space', 'lake', 'geese'] as const;
 export type Place = (typeof PLACES)[number];
 /** Those that are found by coming this close, and at the right height. The barge has to be touched, and the ferry and the whale move: `advance` knows where they are. */
 const NEAR: readonly (Round & { place: Place; from?: number })[] = [
@@ -111,6 +114,7 @@ const NEAR: readonly (Round & { place: Place; from?: number })[] = [
   // And from the air, right above the roofs.
   { place: 'town', ...offshore(46, 75), radius: 85, from: 1, top: 90 },
   { place: 'village', ...offshore(94.5, 65), radius: 60, from: 1, top: 90 },
+  { place: 'lake', ...byDam(50, 0), radius: 105, from: LAKE.foot, top: LAKE.level + 60 },
   { place: 'resort', ...RESORT, radius: 120, from: 40, top: CLOUDS_AT },
 ];
 /** From higher up than this, what is on the sea is too far away to be seen well. */
@@ -226,6 +230,20 @@ export interface Push {
   z: number;
 }
 
+/** Back from the shore of the lake, straight out into it. */
+function offBank(x: number, z: number, radius: number): Push | null {
+  let [toX, toZ] = [x, z];
+  for (let round = 0; round < 6; round += 1) {
+    const lacks = radius - inLake(toX, toZ);
+    if (lacks <= 1e-6) break;
+    const [dx, dz] = [inLake(toX + 0.5, toZ) - inLake(toX - 0.5, toZ), inLake(toX, toZ + 0.5) - inLake(toX, toZ - 0.5)];
+    const long = Math.hypot(dx, dz) || 1;
+    toX += (dx / long) * lacks;
+    toZ += (dz / long) * lacks;
+  }
+  return toX === x && toZ === z ? null : { x: toX - x, z: toZ - z };
+}
+
 /**
  * How far something round has to be moved to be clear of quays, skerries and
  * shore, and of what else is `there`. Nothing when it is clear. `y` is how high
@@ -233,6 +251,8 @@ export interface Push {
  * where a boat can go: the fjord, and the fairway under the bridge.
  */
 export function pushOff(x: number, z: number, radius: number, there: readonly Round[] = [], y?: number, far?: (angle: number) => number): Push | null {
+  // What floats on the lake in the mountains has only its banks and the dam around it.
+  if (y === undefined && waterAt(x, z) > 0) return offBank(x, z, radius);
   const [blocks, rounds] = y === undefined ? [BLOCKS, ROUNDS] : [FLOWN_BLOCKS, FLOWN_ROUNDS];
   let [toX, toZ] = [x, z];
   // One push may lead into the next thing, as in a corner.

@@ -26,6 +26,7 @@ import { advance } from './trip';
 import type { Trip } from './trip';
 import { CloudSea, Summit } from './HighScene';
 import { Orbit } from './OrbitScene';
+import { Geese } from './GeeseScene';
 import { rockAt } from './ground';
 import { cameraUp, wayUp } from './space';
 import { Space } from './SpaceScene';
@@ -147,7 +148,7 @@ function Fjord({ trip, others, building, found, towed, berth, ...sailing }: Prop
   const stern = () => {
     const { hull, level } = trip.current;
     const back = wake!.stern;
-    return { x: hull.x + Math.sin(hull.heading) * back, z: hull.z + Math.cos(hull.heading) * back, heading: hull.heading, speed: Math.abs(level.y) > 0.4 ? 0 : along(hull) / drive.topSpeed };
+    return { x: hull.x + Math.sin(hull.heading) * back, z: hull.z + Math.cos(hull.heading) * back, y: level.water, heading: hull.heading, speed: Math.abs(level.y - (level.water ?? 0)) > 0.4 ? 0 : along(hull) / drive.topSpeed };
   };
   return (
     <>
@@ -170,6 +171,7 @@ function Fjord({ trip, others, building, found, towed, berth, ...sailing }: Prop
       <Moorings lit={found.includes('cabin')} />
       <Porpoises />
       {sailing.vehicle.drives!.places.includes('nest') && <Eagle trip={trip} />}
+      {flies && <Geese trip={trip} />}
       {flies && <Summit />}
       {flies && <CloudSea />}
       {space !== undefined && <Space space={space} />}

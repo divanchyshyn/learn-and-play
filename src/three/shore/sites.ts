@@ -1,7 +1,7 @@
 import { createRng } from '../../maths';
 import type { Rng } from '../../maths';
 import { landAt } from '../harbour/land';
-import { shore } from '../harbour/places';
+import { byDam, DAM_HALF, fromDam, inLake, shore } from '../harbour/places';
 import { once } from '../once';
 import type { Point } from '../shapes';
 
@@ -182,9 +182,26 @@ function farms(): Site[] {
   return all;
 }
 
+/** Metres from the middle of the ravine below the dam that are kept clear. */
+const CLEAR = 34;
+/** Whether the lake, its dam and the water below it need this place, for something that stands so many metres from it. */
+export function byWater(x: number, z: number, lake: number, ravine = CLEAR): boolean {
+  if (x < 0 || z < 0) return false;
+  const inside = inLake(x, z);
+  if (inside <= -300) return false;
+  const [up, aside] = fromDam(x, z);
+  return inside > -lake || (up < 12 && up > -170 && Math.abs(aside) < (up > -14 ? DAM_HALF + ravine : ravine));
+}
+/** The house of those who look after the dam, on the bank beside it. */
+function keeper(): Site {
+  const { x, z } = byDam(10, 74);
+  const [wide, deep] = [10, 7.5];
+  return { kind: 'house', x, z, turn: Math.atan2(x, z) + Math.PI + 0.5, foot: landAt(x, z) - 1, y: landAt(x, z) + 0.4, wide, deep, high: 3.1, gable: false, colour: '#8e3426', roof: '#33363a', open: true, home: true, seed: 0.302 };
+}
+
 let made: readonly Site[] | null = null;
 /** Every building around the fjord, worked out once. */
-export const sites = (): readonly Site[] => (made ??= [...resort(), ...town(), ...village(), ...farms()]);
+export const sites = (): readonly Site[] => (made ??= [...[...resort(), ...town(), ...village(), ...farms()].filter((site) => !byWater(site.x, site.z, 30)), keeper()]);
 
 /** How high a roof is above the eaves. */
 export const rises = ({ kind, wide, deep, gable }: Site): number => (kind === 'hotel' ? 4.2 : (gable ? wide : deep) * (kind === 'church' ? 0.62 : 0.42));
