@@ -4,7 +4,7 @@ import type { Group } from 'three';
 import { CastConcrete, FitCamera, Floodlight, Glow, Model, Shade, Sign, Stage, StillShadows } from '../../three';
 import type { Lamp } from '../../three';
 import { useReducedMotion } from '../../ui';
-import { digits, door, DOOR, DRUM, drum, frame, PANEL, room, wall, wheel } from './models';
+import { digits, door, DOOR, DRUM, drum, frame, lampAt, PANEL, rims, room, wall, WALL_LAMP, wheel } from './models';
 import { LETTERS } from './words';
 
 /** The ground is this high, as on the quay: lower concrete is drawn wet and overgrown. */
@@ -12,6 +12,7 @@ const TOP = 2;
 /** Turned towards the evening sun. */
 const FACES = -78;
 const GREEN = '#7dffa0';
+const WALL: Lamp[] = [{ at: [WALL_LAMP[0], WALL_LAMP[1], WALL_LAMP[2] + 0.12], colour: '#ffc98a' }];
 
 interface Props {
   code: readonly number[];
@@ -58,6 +59,7 @@ function Drums({ code, onTurn }: Pick<Props, 'code' | 'onTurn'>) {
           }}
         >
           <meshStandardMaterial map={picture} roughness={0.45} metalness={0.2} />
+          <Model make={rims} castShadow={false} />
         </mesh>
       ))}
     </group>
@@ -91,10 +93,10 @@ function Door({ open }: { open: boolean }) {
 
 function World({ code, met, lamps, open, onTurn }: Omit<Props, 'label'>) {
   const dials = code.length;
-  const makeFrame = useCallback(() => frame(dials), [dials]);
+  const makeFrame = useCallback(() => frame(dials, lamps), [dials, lamps]);
   const concrete = useMemo(() => wall(), []);
   useEffect(() => () => concrete.dispose(), [concrete]);
-  const places = useMemo(() => Array.from({ length: lamps }, (_, i) => [PANEL.x + (i - (lamps - 1) / 2) * 0.36, PANEL.y - 0.78, 0.16] as const), [lamps]);
+  const places = useMemo(() => Array.from({ length: lamps }, (_, i) => lampAt(i, lamps)), [lamps]);
   const shining = useMemo((): Lamp[] => places.filter((_, i) => met?.[i]).map((at) => ({ at: [at[0], at[1], at[2] + 0.05], colour: GREEN })), [places, met]);
   return (
     <>
@@ -112,6 +114,11 @@ function World({ code, met, lamps, open, onTurn }: Omit<Props, 'label'>) {
         <Model make={room} />
         <Floodlight at={[DOOR.x, 3.2, -0.9]} to={[DOOR.x, 1.2, -3.2]} strength={open ? 130 : 0} angle={1.1} />
         <Model make={makeFrame} />
+        <mesh position={[...WALL_LAMP]} scale={[1.45, 1, 0.55]}>
+          <sphereGeometry args={[0.13, 20, 12]} />
+          <meshStandardMaterial color="#fff0cf" emissive="#ffcf8a" emissiveIntensity={1.1} roughness={0.3} />
+        </mesh>
+        <Glow lamps={WALL} size={1.1} />
         <Door open={open} />
         <Drums code={code} onTurn={onTurn} />
         {code.map((_, i) => (

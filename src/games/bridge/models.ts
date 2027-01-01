@@ -3,7 +3,8 @@ import type { BufferGeometry } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { finish, paint, placed, quayEdge, quayTyre, Solid } from '../../three';
 import type { Point } from '../../three';
-import { bar, beam, box, rod, turned } from '../../three/shapes';
+import { DRIVE, person, SIGNAL } from '../../three/life/people';
+import { bar, beam, box, cable, pipe, rod, skin, turned } from '../../three/shapes';
 
 /** The top of the quay above the sea. The road and the bridge are level with it. */
 export const TOP = 2;
@@ -48,6 +49,9 @@ export function dockEdges(gap: number): BufferGeometry {
   ]);
 }
 
+/** Planks are never quite the same. */
+const BOARDS = ['#8a6d4c', '#7d6345', '#957750', '#85694a'] as const;
+
 /** Beams joined end to end along +x from the origin, with their top at y = 0. */
 export function span(lengths: readonly number[]): BufferGeometry {
   const solid = new Solid();
@@ -65,10 +69,20 @@ export function span(lengths: readonly number[]): BufferGeometry {
       solid.add(bar(long, 0.14, 0.12).translate(middle, 0.07, z * 1.2), yellow);
     }
     const planks = Math.max(1, Math.round(length / 0.5));
-    for (let k = 0; k < planks; k += 1) solid.add(bar((long / planks) * 0.92, 0.1, WIDE - 0.1).translate(from + 0.02 + (long * (k + 0.5)) / planks, -0.05, 0), finish.timber);
+    for (let k = 0; k < planks; k += 1) {
+      const x = from + 0.02 + (long * (k + 0.5)) / planks;
+      solid.add(bar((long / planks) * 0.92, 0.1, WIDE - 0.1).translate(x, -0.05, 0), { ...finish.timber, colour: BOARDS[(k * 5 + i * 2) % BOARDS.length]! });
+      // Two bolts through each plank into the beams.
+      for (const z of [-1.35, 1.35]) solid.add(bar(0.05, 0.012, 0.05).translate(x, 0.004, z), steel);
+    }
     from += length;
     // Splice plates with bolts where two beams meet.
-    if (i < lengths.length - 1) for (const z of [-1.35, 1.35]) solid.add(bar(0.5, 0.4, 0.14).translate(from, -DEEP / 2 - 0.05, z), steel);
+    if (i < lengths.length - 1) {
+      for (const z of [-1.35, 1.35]) {
+        solid.add(bar(0.5, 0.4, 0.14).translate(from, -DEEP / 2 - 0.05, z), steel);
+        for (const dx of [-0.18, -0.07, 0.07, 0.18]) for (const dy of [-0.13, 0, 0.13]) solid.add(rod([from + dx, -DEEP / 2 - 0.05 + dy, z + Math.sign(z) * 0.07], [from + dx, -DEEP / 2 - 0.05 + dy, z + Math.sign(z) * 0.095], 0.022, 6), finish.steel);
+      }
+    }
   });
   return solid.build();
 }
@@ -86,7 +100,18 @@ export function sideBySide(count: number, long: number): BufferGeometry {
     solid.add(bar(long, 0.07, flange).translate(long / 2, -DEEP + 0.035, z), colour);
   }
   const planks = Math.round(long / 0.5);
-  for (let k = 0; k < planks; k += 1) solid.add(bar((long / planks) * 0.92, 0.1, WIDE - 0.1).translate((long * (k + 0.5)) / planks, -0.05, 0), finish.timber);
+  for (let k = 0; k < planks; k += 1) solid.add(bar((long / planks) * 0.92, 0.1, WIDE - 0.1).translate((long * (k + 0.5)) / planks, -0.05, 0), { ...finish.timber, colour: BOARDS[(k * 5) % BOARDS.length]! });
+  return solid.build();
+}
+
+/** The one who shows the crane where to go, with cones around the place. They look along +z. */
+export function signaller(): BufferGeometry {
+  const solid = new Solid().join(person({ jacket: '#d9661f', bands: true, helmet: '#e8e6de', skin: '#a8714f', hair: '#231a14' }, SIGNAL));
+  const [orange, white] = [finish.painted('#d9531e', 0.25), finish.painted('#e6e4dc', 0.2)];
+  for (const [x, z] of [[-0.9, 0.5], [0.95, 0.35]] as const) {
+    solid.add(box(0.4, 0.035, 0.4, 0.015).translate(x, 0.018, z), finish.rubber);
+    for (const [low, high, colour] of [[0.035, 0.22, orange], [0.22, 0.34, white], [0.34, 0.45, orange], [0.45, 0.53, white], [0.53, 0.66, orange]] as const) solid.add(turned([[low, 0.15 - low * 0.19], [high, 0.15 - high * 0.19]], 16).translate(x, 0, z), colour);
+  }
   return solid.build();
 }
 
@@ -103,6 +128,7 @@ export function store(lengths: readonly number[], places: readonly Point[]): Buf
   lengths.forEach((length, i) => {
     const [x, y, z] = places[i]!;
     const colour = colours[i % 2]!;
+    for (let k = 0; k <= Math.max(1, Math.round(length / 1.4)); k += 1) solid.add(bar(0.04, 0.6, 0.42).translate(x - 0.06 - ((length - 0.12) * k) / Math.max(1, Math.round(length / 1.4)), y + 0.42, z), colour);
     solid.add(bar(length, 0.08, 0.5).translate(x - length / 2, y + 0.72, z), colour);
     solid.add(bar(length, 0.6, 0.06).translate(x - length / 2, y + 0.42, z), colour);
     solid.add(bar(length, 0.08, 0.5).translate(x - length / 2, y + 0.12, z), colour);
@@ -122,27 +148,106 @@ export function measure(long: number): BufferGeometry {
 /** The body of a lorry, 7.2 m long, driving along +x. Its middle is at x = 0 and it stands on y = 0. */
 export function lorry(): BufferGeometry {
   const solid = new Solid();
-  const cab = finish.painted('#2c5e57', 0.35);
-  for (const z of [-0.45, 0.45]) solid.add(box(7, 0.24, 0.14, 0.02).translate(-0.05, 0.86, z), steel);
-  solid.add(box(1.75, 1.1, 2.3, 0.1).translate(2.6, 1.3, 0), cab);
-  solid.add(box(1.6, 1.05, 2.22, 0.12).translate(2.54, 2.3, 0), cab);
-  solid.add(box(0.06, 0.78, 1.95, 0.02).translate(3.34, 2.32, 0), finish.glass);
-  for (const z of [-1.11, 1.11]) solid.add(box(0.85, 0.6, 0.05, 0.02).translate(2.65, 2.35, z), finish.glass);
-  solid.add(box(0.22, 0.4, 2.36, 0.04).translate(3.46, 0.78, 0), steel);
-  for (const z of [-0.85, 0.85]) {
-    solid.add(box(0.06, 0.2, 0.36, 0.02).translate(3.58, 0.84, z), finish.painted('#f3ead2', 0));
-    solid.add(rod([3.2, 2.5, z * 1.5], [3.35, 2.5, z * 1.55], 0.03, 5), steel);
-    solid.add(bar(0.06, 0.4, 0.22).translate(3.32, 2.35, z * 1.62), steel);
+  const cab = { ...finish.painted('#2c5e57', 0.3), roughness: 0.34 };
+  const black = finish.painted('#1a1e20', 0.3);
+  const lamp = { ...finish.painted('#f6efda', 0), roughness: 0.12 };
+  const amber = { ...finish.painted('#d9801c', 0), roughness: 0.2 };
+  // Two long members with flanges, and cross members between them.
+  for (const z of [-0.45, 0.45]) {
+    solid.add(bar(7, 0.2, 0.03).translate(-0.05, 0.86, z), steel);
+    for (const y of [0.755, 0.965]) solid.add(bar(7, 0.02, 0.13).translate(-0.05, y, z), steel);
   }
-  solid.add(rod([1.55, 1, -0.95], [1.55, 3.05, -0.95], 0.07, 8), finish.steel);
-  // The bed, and what it carries.
-  solid.add(box(5.2, 0.16, 2.4, 0.03).translate(-0.95, 1.08, 0), finish.timber);
-  for (const x of [-2.6, -1.4]) for (const z of [-0.95, 0.95]) solid.add(beam([x, 0.98, z], [x, 0.72, z], 0.08), steel);
-  for (const [x, z] of [[-2.2, 0.55], [-2.2, -0.55], [-0.95, 0.55], [-0.95, -0.55], [0.3, 0.55], [0.3, -0.55]] as const) {
-    solid.add(turned([[0, 0], [0, 0.5], [0.08, 0.52], [0.16, 0.5], [0.9, 0.5], [0.98, 0.52], [1.06, 0.5], [1.06, 0]], 18).translate(x, 1.16, z), finish.painted(z > 0 ? '#8d6a24' : '#4d5f58', 0.6));
+  for (const x of [-3.3, -2.1, -0.9, 0.3, 1.5]) solid.add(bar(0.09, 0.16, 0.86).translate(x, 0.86, 0), steel);
+
+  // The cab: a shell with real openings, so that the driver is seen.
+  const [back, nose, half] = [1.72, 3.44, 1.13];
+  solid.add(box(nose - back, 0.14, half * 2, 0.04).translate((back + nose) / 2, 0.9, 0), cab);
+  for (const side of [-1, 1]) solid.add(box(nose - back, 0.92, 0.07, 0.03).translate((back + nose) / 2, 1.38, side * (half - 0.035)), cab);
+  solid.add(box(0.07, 1.96, half * 2, 0.03).translate(back + 0.035, 1.85, 0), cab).add(box(0.09, 0.98, half * 2, 0.04).translate(nose - 0.045, 1.35, 0), cab);
+  solid.add(box(1.66, 0.13, half * 2 - 0.02, 0.06).translate(2.53, 2.83, 0), cab);
+  for (const side of [-1, 1]) {
+    const z = side * (half - 0.05);
+    solid.add(beam([nose - 0.05, 1.8, z], [nose - 0.17, 2.8, z], 0.09, 0.08), cab).add(beam([back + 0.06, 1.8, z], [back + 0.06, 2.8, z], 0.12, 0.08), cab).add(beam([2.2, 1.8, z], [2.2, 2.8, z], 0.08, 0.07), cab);
+    solid.add(bar(0.42, 0.95, 0.05).translate(1.98, 2.3, z), cab);
+    // The seam of the door, its handle, hinges, a step and a mudguard.
+    for (const x of [2.2, 3.28]) solid.add(bar(0.012, 0.84, 0.01).translate(x, 1.4, side * (half + 0.002)), black);
+    solid.add(bar(1.08, 0.012, 0.01).translate(2.74, 0.98, side * (half + 0.002)), black).add(box(0.17, 0.04, 0.03, 0.01).translate(2.36, 1.66, side * (half + 0.02)), finish.steel);
+    for (const y of [1.15, 1.6]) solid.add(rod([3.28, y - 0.05, side * (half + 0.012)], [3.28, y + 0.05, side * (half + 0.012)], 0.018, 8), steel);
+    solid.add(box(0.46, 0.05, 0.22, 0.015).translate(3.02, 0.62, side * 1.02), steel).add(bar(0.04, 0.3, 0.16).translate(3.2, 0.76, side * 1.02), steel);
+    for (const x of [2.9, 2.98, 3.06, 3.14]) solid.add(bar(0.02, 0.012, 0.18).translate(x, 0.65, side * 1.02), finish.steel);
+    solid.add(skin((u, v, out) => {
+      const angle = Math.PI * (0.02 + 0.96 * u);
+      out.set(AXLES[0] + Math.cos(angle) * 0.66, WHEEL + Math.sin(angle) * 0.6, side * (0.84 + 0.33 * (side === 1 ? 1 - v : v)));
+    }, 14, 1), black);
+    // Mirrors on arms, with a second small one for the kerb.
+    solid.add(pipe([[3.32, 2.62, side * half], [3.44, 2.64, side * (half + 0.24)], [3.44, 1.98, side * (half + 0.24)], [3.36, 1.96, side * half]], 0.014, 0.06, 6), steel);
+    solid.add(box(0.07, 0.38, 0.2, 0.03).translate(3.43, 2.38, side * (half + 0.24)), black).add(bar(0.006, 0.32, 0.16).translate(3.392, 2.38, side * (half + 0.24)), finish.glass);
+    solid.add(box(0.06, 0.14, 0.16, 0.025).translate(3.43, 2.08, side * (half + 0.24)), black);
+    // Headlamps in bright rings, indicators and the wipers.
+    const at = (g: BufferGeometry) => g.rotateZ(-Math.PI / 2).translate(nose + 0.06, 0.96, side * 0.82);
+    solid.add(at(turned([[-0.06, 0.145], [0.03, 0.145], [0.045, 0.125], [0.03, 0.105]], 22)), finish.steel).add(at(turned([[0, 0.11], [0.03, 0.09], [0.05, 0.04], [0.053, 0]], 20)), lamp);
+    solid.add(box(0.05, 0.09, 0.2, 0.02).translate(nose + 0.02, 1.2, side * 0.88), amber);
+    solid.add(rod([nose + 0.015, 1.84, side * 0.12], [nose - 0.06, 2.42, side * 0.56], 0.011, 5), black).add(rod([nose, 1.95, side * 0.3], [nose - 0.075, 2.58, side * 0.62], 0.014, 5), black);
   }
-  solid.add(bar(0.05, 0.12, 2.2).translate(-3.55, 0.95, 0), finish.painted('#8a2a1c', 0.2));
+  // Grille, badge, bumper with a tow hook, sun visor and lamps on the roof.
+  solid.add(box(0.03, 0.44, 1.24, 0.01).translate(nose + 0.01, 1.42, 0), black);
+  for (let k = 0; k < 6; k += 1) solid.add(bar(0.03, 0.026, 1.2).translate(nose + 0.035, 1.25 + k * 0.07, 0), finish.steel);
+  solid.add(box(0.22, 0.34, 2.36, 0.05).translate(nose + 0.06, 0.66, 0), steel).add(bar(0.012, 0.11, 0.52).translate(nose + 0.178, 0.68, 0), finish.painted('#e8e6dc', 0.1));
+  for (const z of [-0.5, 0.5]) solid.add(turned([[-0.018, 0.035], [-0.018, 0.07], [0.018, 0.07], [0.018, 0.035]], 12).rotateX(Math.PI / 2).translate(nose + 0.2, 0.6, z), yellow);
+  solid.add(bar(0.28, 0.02, 2.06).rotateZ(-0.3).translate(nose - 0.02, 2.8, 0), black);
+  for (const z of [-0.8, 0, 0.8]) solid.add(box(0.1, 0.05, 0.12, 0.02).translate(3.2, 2.92, z), amber);
+  // Inside: two seats, the dashboard, the wheel and the one who drives.
+  for (const z of [-0.5, 0.5]) solid.add(box(0.5, 0.14, 0.52, 0.05).translate(2.2, 1.3, z), black).add(box(0.13, 0.72, 0.5, 0.05).rotateZ(0.1).translate(1.94, 1.68, z), black);
+  solid.add(box(0.3, 0.3, 2.06, 0.06).translate(3.25, 1.66, 0), black).add(rod([3.1, 1.62, -0.5], [2.86, 1.86, -0.5], 0.03, 8), black);
+  solid.add(turned([[-0.014, 0.2], [0, 0.216], [0.014, 0.2], [0, 0.186], [-0.014, 0.2]], 20).rotateZ(0.75).translate(2.84, 1.88, -0.5), black);
+  solid.join(person({ jacket: '#3c5a78', cap: '#8a2a1c', gloves: null, hair: '#4a3322', beard: true }, DRIVE).rotateY(Math.PI / 2).translate(2.3, 0.64, -0.5));
+
+  // Exhaust with a shield of slots, air tank, fuel tank with straps, and hoses.
+  solid.add(rod([1.55, 1, -0.95], [1.55, 3.05, -0.95], 0.06, 14), finish.steel).add(rod([1.55, 1.35, -0.95], [1.55, 2.35, -0.95], 0.095, 16), { ...finish.steel, roughness: 0.3 }).add(rod([1.55, 3.05, -0.95], [1.46, 3.19, -0.95], 0.062, 14), finish.steel);
+  for (let k = 0; k < 9; k += 1) for (const turn of [0.5, 1.57, 2.64]) solid.add(bar(0.012, 0.06, 0.05).translate(0.093, 0, 0).rotateY(-turn).translate(1.55, 1.45 + k * 0.1, -0.95), black);
+  for (const side of [-1, 1]) {
+    solid.add(rod([0.35, 0.72, side * 0.85], [1.35, 0.72, side * 0.85], 0.24, 22), side === 1 ? { ...finish.steel, wear: 0.5 } : black);
+    for (const x of [0.5, 1.2]) solid.add(turned([[-0.025, 0.243], [-0.025, 0.252], [0.025, 0.252], [0.025, 0.243]], 20).rotateZ(Math.PI / 2).translate(x, 0.72, side * 0.85), steel);
+  }
+  solid.add(rod([0.62, 0.94, 0.85], [0.62, 1, 0.85], 0.05, 12), black);
+  for (const z of [-0.12, 0, 0.12]) solid.add(cable([[1.74, 1.5, z], [1.6, 1.3, z * 1.4], [1.45, 1.22, z * 1.2], [1.35, 1, z]], 0.014, 10, 5), z ? finish.painted('#a5301e', 0.1) : black);
+
+  // The bed of planks in a steel edge, with what it carries strapped down.
+  for (let k = 0; k < 9; k += 1) solid.add(bar(5.14, 0.08, 0.255).translate(-0.95, 1.13, (k - 4) * 0.262), { ...finish.timber, colour: ['#8a6d4c', '#7f6446', '#94754f'][k % 3]! });
+  for (const side of [-1, 1]) {
+    solid.add(box(5.24, 0.15, 0.05, 0.012).translate(-0.95, 1.09, side * 1.205), steel);
+    for (const x of [-3.2, -2.3, -1.4, -0.5, 0.4, 1.3]) solid.add(bar(0.09, 0.05, 0.03).translate(x, 1.04, side * 1.245), finish.steel);
+    for (const x of [-3.3, -0.95, 1.4]) solid.add(box(0.1, 0.05, 0.02, 0.008).translate(x, 1.12, side * 1.235), amber);
+    // Mud flaps and a bar at the side, so that nobody gets under.
+    solid.add(bar(0.03, 0.42, 0.34).translate(-3.25, 0.52, side * 0.98), finish.rubber);
+    for (const y of [0.55, 0.78]) solid.add(rod([-0.95, y, side * 1.1], [0.2, y, side * 1.1], 0.022, 8), finish.steel);
+    for (const x of [-0.8, 0.05]) solid.add(rod([x, 0.5, side * 1.1], [x, 1.02, side * 1.1], 0.02, 6), finish.steel);
+  }
+  for (const x of [1.66, -3.56]) solid.add(box(0.05, 0.15, 2.44, 0.012).translate(x, 1.09, 0), steel);
+  solid.add(box(0.07, 1.05, 2.3, 0.02).translate(1.6, 1.68, 0), { ...finish.painted('#4d5659', 0.6) });
+  for (const x of [-2.6, -1.4]) for (const z of [-0.95, 0.95]) solid.add(beam([x, 1.02, z], [x, 0.72, z], 0.08), steel);
+  for (const z of [-0.62, 0.62]) for (let k = 0; k < 4; k += 1) solid.add(bar(1.7 - k * 0.38, 0.03, 0.1).translate(-2.075, 0.72 - k * 0.035, z), steel);
+  for (const [x, z] of [[-2.2, 0.55], [-2.2, -0.55], [-0.95, 0.55], [-0.95, -0.55], [0.3, 0.55], [0.3, -0.55]] as const) solid.join(drum(z > 0 ? '#8d6a24' : '#4d5f58').translate(x, 1.17, z));
+  for (const x of [-2.2, -0.95, 0.3]) {
+    const over: Point[] = [[x, 1.1, 1.24], [x, 1.9, 1.11], [x, 2.245, 0.98], [x, 2.25, 0], [x, 2.245, -0.98], [x, 1.9, -1.11], [x, 1.1, -1.24]];
+    for (let k = 1; k < over.length; k += 1) solid.add(beam(over[k - 1]!, over[k]!, 0.06, 0.012).clone(), finish.painted('#d07a1e', 0.2));
+    solid.add(box(0.09, 0.2, 0.05, 0.015).translate(x, 1.5, 1.2), finish.steel);
+  }
+  // The back: a bar below, lamps in a row and a plate.
+  solid.add(bar(0.06, 0.12, 2.2).translate(-3.56, 0.6, 0), finish.painted('#a5301e', 0.2));
+  for (let k = 0; k < 5; k += 1) solid.add(bar(0.065, 0.122, 0.2).translate(-3.562, 0.6, (k - 2) * 0.44), finish.painted('#e8e6dc', 0.2));
+  for (const side of [-1, 1]) for (const [dz, colour] of [[0.92, '#a31c12'], [0.74, '#d9801c'], [0.56, '#e8e6dc']] as const) solid.add(rod([-3.56, 0.9, side * dz], [-3.61, 0.9, side * dz], 0.07, 14), { ...finish.painted(colour, 0), roughness: 0.2 });
   return solid.build();
+}
+
+/** An oil drum 1.06 m tall, with two rolled hoops, a rim and the bungs in its lid. */
+function drum(colour: string): BufferGeometry {
+  const body = finish.painted(colour, 0.65);
+  const r = 0.5;
+  return new Solid()
+    .add(turned([[0, 0], [0, r], [0.03, r + 0.014], [0.06, r], [0.34, r], [0.36, r + 0.018], [0.38, r], [0.68, r], [0.7, r + 0.018], [0.72, r], [1, r], [1.03, r + 0.014], [1.06, r], [1.06, r - 0.025], [1.03, r - 0.035], [1.03, 0]], 26), body)
+    .add(turned([[1.03, 0.05], [1.06, 0.05], [1.06, 0]], 10).translate(0.3, 0, 0.1), finish.steel).add(turned([[1.03, 0.03], [1.05, 0.03], [1.05, 0]], 8).translate(-0.34, 0, -0.06), finish.steel)
+    .build();
 }
 
 /** Where the axles are, along the lorry. */

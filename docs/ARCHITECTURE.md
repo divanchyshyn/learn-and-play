@@ -258,11 +258,11 @@ cover the game with its own keyboard.
 
 | Part | What it is |
 | --- | --- |
-| `Harbour` | All of it: sea, mountains with those who live there, quays, slip, shed. Its measures are in `harbour/places.ts` |
+| `Harbour` | All of it: sea, mountains with those who live there, quays, slip, shed. Its measures are in `harbour/places.ts`. `near` adds the detail that is only seen close by |
 | `Water`, `Hills` | Sea that mirrors what is above it, at y = 0, and the mountains around it with the town, the villages, the road and the ski resort |
 | `Quay` | A block of quay: `<Quay x={[-10, 10]} z={[-4, 4]} />`. Its top is 2 m above the sea |
 | `CastConcrete` | The concrete of the ground, as a material for your own mesh |
-| `Crane` | `<Crane at={[0, 2, 0]} hook={[8, 6, 0]} onArrive={…}>load</Crane>`. Change `hook` and it moves there. It reaches 6 to 20 m |
+| `Crane` | `<Crane at={[0, 2, 0]} hook={[8, 6, 0]} onArrive={…}>load</Crane>`. Change `hook` and it moves there. It reaches 6 to 20 m. `near` adds wheels, bolts, lamps and the inside of the cab |
 | `container(colour)`, `shed()`, `lampMast()`, `mooring()`, `quayTyre()`, `quayLadder(depth)` | Shapes for `Model` |
 | `fishingBoat()`, `hullAt(u, y)` | The small boat, and where its planks are. Measure from them, so that nothing sticks out |
 | `Glow`, `Floodlight` | Lamps that shine, and one that lights things. At most two floodlights |
@@ -308,6 +308,25 @@ hill, drawn on trips only. `things.ts` has the small models, and `Movers.tsx` th
 - What is new here needs a place in `driving/world.ts` too, or vehicles go through it.
 - `island.test.ts` has a limit for the triangles of each part.
 
+### Near by and far away
+
+What is looked at from a few metres has more detail than the same thing across the harbour. The Workshop and the games use
+the near form, the base and the trips the light one, so the detail costs nothing where nobody sees it.
+
+| Near by | Far away |
+| --- | --- |
+| `person(look, pose)` in `three/life/people.ts`, about 6,500 triangles | `standing`, under 600 |
+| `cat()` and `gull()` in `three/life/resting.ts` | `cat` and `restingGull` in `island/things.ts` |
+| `boxOfFish()` | `catchBoxes()` |
+| `yardLife(true)`, `<Harbour near>`, `<Crane near>` | without `near` |
+| `wagonFittings(wagon)` on the cradle in the Workshop | not drawn |
+
+- A `look` says what somebody wears, and a `pose` where the hands are. Use one from `people.ts` (`SIGNAL`, `TALK`, `LISTEN`,
+  `LIFT`, `DRIVE`) or write your own. People are still: they look along +z and stand on y = 0.
+- `limb` in `three/life/limb.ts` makes a soft shape through a row of cross-sections, for arms, folds in cloth and animals.
+- Detail of a few centimetres goes in `UNMIRRORED` and casts no shadow, or it is drawn up to three times.
+- `three/life/people.test.ts` and `games/models.test.ts` have a limit for the triangles of each.
+
 ### Building your own models
 
 `Solid` puts many shapes together into one draw call, each with its own finish:
@@ -341,6 +360,8 @@ with the shadows and the mirror in the sea, one picture has at most this after t
 | Page | 375 × 812 | 1280 × 800 |
 | --- | --- | --- |
 | A trip with the tugboat, off the town | 342,000 triangles | 354,000 triangles |
+| The Workshop with the tugboat | 341,000 triangles | not counted |
+| Brua, the heaviest of the other games | 209,000 triangles | 214,000 triangles |
 | The base with all the vehicles | 415,000 triangles | not counted |
 | Under water, at the gate of the fortress | 310,000 triangles | not counted |
 
@@ -351,7 +372,7 @@ which is seen best on what is far away. So save on what is in it, never on how o
 - `STAND_IN`: only in the mirror, a simpler shape of something large. `<Model mirrored={0.16} />` makes one by itself.
 - `DETAIL`: in the mirror only until the device gets slow.
 
-The trip was counted again after this. The two other rows are older.
+The trip, the Workshop and the games were counted again after this. The two other rows are older.
 
 What goes around the whole fjord is cut with `sectors`, so that only the parts in the picture are drawn. The shadows are drawn in
 every second picture on a trip. A slower phone gets a less sharp picture (`frameRate.ts`), and with it a less sharp mirror. None of this has been
