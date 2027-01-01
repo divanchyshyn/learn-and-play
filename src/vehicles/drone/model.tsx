@@ -87,6 +87,7 @@ export default {
   Body,
   painted: white.colour,
   cradle,
+  wagon: { side: 1.9, from: -2.7, to: 2.7, wheels: [-2.1, -0.7, 0.7, 2.1], across: [-1.5, 0, 1.5] },
   waterline: -DECK,
   size: [10.2, 4, 10],
   dock: float,

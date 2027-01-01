@@ -39,6 +39,17 @@ export function ship(size: Size): BufferGeometry {
   // Where the plates are welded together, beside the board.
   for (const x of [-19, -16, -13, -10, -7, 7, 10, 13, 16, 19]) solid.add(bar(0.05, top - 1.8, 0.03).translate(x, (top + 1.8) / 2, 0), blue);
   for (let y = 4; y < top; y += 2.4) for (const side of [-1, 1]) solid.add(bar(16, 0.05, 0.03).translate(side * 14, y, 0), blue);
+  // Weld seams with their small beads, rows of rivets, and steel plates that wear instead of the hull.
+  for (const x of [-16, -13, -10, -7, 7, 10, 13, 16]) for (let y = 2; y < top - 0.2; y += 0.28) solid.add(bar(0.075, 0.2, 0.02).translate(x, y, 0.014), blue);
+  for (let x = -16; x <= 16; x += 0.5) solid.add(turned([[0, 0.032], [0.014, 0.024], [0.02, 0]], 8).rotateX(Math.PI / 2).translate(x, top - 0.18, -0.02), blue);
+  // Scuppers that drain the deck, a draught scale and an anchor line to the quay.
+  for (const x of [-11.5, -6.2, 6.2, 11.5]) solid.add(turned([[0, 0.16], [0.04, 0.16], [0.05, 0.13], [0.01, 0.1], [0.01, 0]], 20).rotateX(Math.PI / 2).translate(x, top - 0.45, -0.02), dark);
+  for (const side of [-1, 1]) {
+    const x = side * 5.75;
+    for (let k = 0; k < 12; k += 1) solid.add(bar(k % 5 ? 0.16 : 0.34, 0.03, 0.01).translate(x, FOOT + k * 0.2, -0.016), white);
+    solid.add(box(0.5, 0.24, 0.12, 0.05).translate(side * 6.2, top + 0.08, 0.02), dark);
+    solid.add(cable([[side * 6.2, top + 0.08, 0.1], [side * 6.6, top - 1.2, 1], [side * 7.6, QUAY_TOP + 0.3, 2.2]], 0.05, 18, 7), finish.rope);
+  }
   // The rail.
   for (let x = -20; x <= 20; x += 1.6) solid.add(rod([x, top, -0.35], [x, top + 1.05, -0.35], 0.03, 6), white);
   for (const y of [0.35, 0.7, 1.05]) solid.add(rod([-21, top + y, -0.35], [21, top + y, -0.35], 0.026, 6), white);
@@ -52,6 +63,10 @@ export function ship(size: Size): BufferGeometry {
   const [low, high] = [FOOT - 0.07, boardTop(size) + 0.07];
   for (const y of [low, high]) solid.add(box(WIDE + 0.28, 0.14, 0.1, 0.02).translate(0, y, 0.04), dark);
   for (const x of [-WIDE / 2 - 0.07, WIDE / 2 + 0.07]) solid.add(box(0.14, high - low, 0.1, 0.02).translate(x, (low + high) / 2, 0.04), dark);
+  // Bolts all the way round it, and plates over the corners.
+  const bolt = (x: number, y: number) => solid.add(turned([[0, 0.036], [0.01, 0.036], [0.01, 0.024], [0.03, 0.024], [0.03, 0]], 6).rotateX(Math.PI / 2).translate(x, y, 0.088), steel);
+  for (let k = 0; k <= WIDE; k += 1) for (const y of [low, high]) bolt(k - WIDE / 2, y);
+  for (let y = low + 0.57; y < high - 0.3; y += 0.5) for (const x of [-WIDE / 2 - 0.07, WIDE / 2 + 0.07]) bolt(x, y);
   return solid.build();
 }
 
@@ -121,10 +136,23 @@ function ladder(solid: Solid, size: Size, { from, to }: Link): void {
   for (const side of [-1, 1]) {
     solid.add(beam(point(0, side), point(1, side), 0.055, 0.07), yellow);
     // It is bolted to the hull.
-    for (const t of [0.08, 0.92]) solid.add(rod(point(t, side, 0), point(t, side), 0.025, 6), dark);
+    for (const t of [0.08, 0.92]) {
+      solid.add(rod(point(t, side, 0), point(t, side), 0.025, 8), dark);
+      const [x, y] = point(t, side);
+      solid.add(turned([[0, 0.055], [0.012, 0.055], [0.012, 0.03], [0.03, 0.03], [0.03, 0]], 6).rotateX(Math.PI / 2).translate(x, y, 0), steel);
+      solid.add(rod([x, y, 0.23], [x, y, 0.25], 0.02, 6), steel);
+    }
+    // A rubber foot below and a rounded end above.
+    solid.add(beam(point(-0.045 / long, side), point(0.07 / long, side), 0.075, 0.09), finish.rubber);
+    solid.add(beam(point(1 - 0.03 / long, side), point(1 + 0.03 / long, side), 0.065, 0.08), dark);
   }
   const rungs = Math.round(long / 0.27);
-  for (let i = 1; i < rungs; i += 1) solid.add(rod(point(i / rungs, -1), point(i / rungs, 1), 0.02, 6), steel);
+  for (let i = 1; i < rungs; i += 1) {
+    solid.add(rod(point(i / rungs, -1), point(i / rungs, 1), 0.02, 10), steel);
+    // Welded to the sides, with a grip in the middle.
+    for (const side of [-1, 1]) solid.add(rod(point(i / rungs, side * 0.86), point(i / rungs, side * 0.76), 0.029, 8), yellow);
+    solid.add(rod(point(i / rungs, -0.5), point(i / rungs, 0.5), 0.0235, 8), dark);
+  }
 }
 
 /** The middle of a hose, from its upper end to its lower. It sways like one that hangs. */
@@ -139,11 +167,19 @@ export function hoseLine(size: Size, { from, to }: Link, steps = 24): Point[] {
 
 function hose(solid: Solid, size: Size, link: Link): void {
   const line = hoseLine(size, link);
-  solid.add(cable(line, 0.085, 70, 10), finish.painted('#b3341c', 0.35));
+  solid.add(cable(line, 0.085, 70, 12), finish.painted('#b3341c', 0.35));
+  // A white thread woven in along the hose.
+  solid.add(cable(line.map(([x, y, z]): Point => [x + 0.028, y, z + 0.08]), 0.016, 56, 5), finish.painted('#e3ddcf', 0.3));
   // Brass couplings at both ends, and clamps on the way.
   const coupling = () => turned([[-0.09, 0], [-0.09, 0.13], [-0.03, 0.15], [0.05, 0.13], [0.09, 0.15], [0.12, 0.12], [0.12, 0]], 18).rotateX(Math.PI / 2);
-  for (const end of [line[0]!, line.at(-1)!]) solid.add(coupling().translate(...end), finish.bronze);
+  for (const end of [line[0]!, line.at(-1)!]) {
+    solid.add(coupling().translate(...end), finish.bronze);
+    // Lugs to turn it by, and the dark opening.
+    for (let k = 0; k < 3; k += 1) solid.add(box(0.07, 0.05, 0.08, 0.014).translate(0.15, 0, 0).rotateZ((k / 3) * Math.PI * 2 + 0.5).translate(end[0], end[1], end[2] + 0.03), finish.bronze);
+    solid.add(turned([[0.121, 0.085], [0.13, 0.078], [0.124, 0.07]], 18).rotateX(Math.PI / 2).translate(...end), finish.bronze).add(rod([end[0], end[1], end[2] + 0.1], [end[0], end[1], end[2] + 0.1235], 0.075, 16), finish.painted('#14181a', 0));
+  }
   for (let i = 5; i < line.length - 3; i += 6) solid.add(box(0.26, 0.06, 0.2, 0.02).translate(line[i]![0], line[i]![1], 0.1), steel);
+  for (let i = 5; i < line.length - 3; i += 6) for (const side of [-1, 1]) solid.add(rod([line[i]![0] + side * 0.11, line[i]![1], 0.2], [line[i]![0] + side * 0.11, line[i]![1], 0.215], 0.018, 6), dark);
 }
 
 export function links(size: Size, all: readonly Link[]): BufferGeometry {
@@ -160,13 +196,26 @@ export function crawler(colour: string): BufferGeometry {
   const body = finish.painted(colour, 0.12);
   for (const side of [-1, 1]) {
     solid.add(box(0.13, 0.52, 0.15, 0.06).translate(side * 0.2, 0, 0.085), finish.rubber);
-    for (const y of [-0.17, 0, 0.17]) solid.add(rod([side * 0.2, y, 0.02], [side * 0.275, y, 0.02], 0.05, 10), steel);
-    for (let i = -4; i <= 4; i += 1) solid.add(bar(0.14, 0.018, 0.02).translate(side * 0.2, i * 0.052, 0.165), dark);
+    for (const y of [-0.19, -0.065, 0.065, 0.19]) {
+      solid.add(rod([side * 0.2, y, 0.085], [side * 0.272, y, 0.085], 0.046, 14), steel);
+      solid.add(rod([side * 0.27, y, 0.085], [side * 0.28, y, 0.085], 0.016, 6), finish.bronze);
+    }
+    // The links of the track, over the top and round both ends.
+    for (let i = -5; i <= 5; i += 1) solid.add(bar(0.142, 0.024, 0.02).translate(side * 0.2, i * 0.043, 0.164), dark);
+    for (const end of [-1, 1]) for (let k = 0; k < 4; k += 1) solid.add(bar(0.142, 0.02, 0.024).translate(0, end * 0.262, 0).translate(side * 0.2, 0, 0.03 + k * 0.036), dark);
+    // A guard over the track, with its screws.
+    solid.add(box(0.035, 0.44, 0.035, 0.012).translate(side * 0.155, 0, 0.19), body);
   }
   solid.add(box(0.29, 0.44, 0.16, 0.04).translate(0, 0, 0.14), body);
   solid.add(skin((u, v, out) => out.set((u - 0.5) * 0.22, 0.02 + v * 0.15, 0.225), 1, 1), finish.painted('#22292d', 0.1));
-  solid.add(turned([[0, 0.05], [0.05, 0.05], [0.06, 0.035], [0.06, 0]], 16).rotateX(Math.PI / 2).translate(0, 0.095, 0.22), finish.glass);
+  // Screws in the corners of the hatch, ribs that cool, a cable, and a ring around the camera.
+  for (const sx of [-1, 1]) for (const sy of [0.04, 0.15]) solid.add(rod([sx * 0.095, sy, 0.22], [sx * 0.095, sy, 0.232], 0.009, 6), steel);
+  for (let k = 0; k < 5; k += 1) solid.add(bar(0.13, 0.011, 0.016).translate(0.04, -0.05 - k * 0.028, 0.224), dark);
+  solid.add(cable([[0.1, -0.19, 0.2], [0.11, -0.2, 0.25], [0.04, -0.215, 0.262], [-0.05, -0.2, 0.25], [-0.09, -0.16, 0.225]], 0.009, 16, 5), finish.rubber);
+  solid.add(turned([[0, 0.066], [0.045, 0.066], [0.055, 0.058], [0.04, 0.05]], 22).rotateX(Math.PI / 2).translate(0, 0.095, 0.22), steel);
+  solid.add(turned([[0, 0.05], [0.05, 0.05], [0.06, 0.035], [0.06, 0]], 20).rotateX(Math.PI / 2).translate(0, 0.095, 0.22), finish.glass);
   solid.add(rod([-0.09, -0.12, 0.22], [-0.09, -0.12, 0.3], 0.012, 6), dark).add(rod([-0.09, -0.12, 0.3], [0.07, 0.27, 0.3], 0.01, 6), dark);
-  for (const x of [-0.08, 0.08]) solid.add(turned([[0, 0.028], [0.03, 0.028], [0.035, 0]], 10).rotateX(-Math.PI / 2 + 0.3).translate(x, 0.225, 0.17), finish.bronze);
+  for (const x of [-0.08, 0.08]) solid.add(turned([[0, 0.028], [0.03, 0.028], [0.035, 0]], 14).rotateX(-Math.PI / 2 + 0.3).translate(x, 0.225, 0.17), finish.bronze);
+  for (const x of [-0.08, 0.08]) solid.add(turned([[0, 0.022], [0.006, 0.018], [0.009, 0]], 12).translate(x, 0.256, 0.17), { ...finish.painted('#fff1cc', 0), roughness: 0.1 });
   return solid.build();
 }

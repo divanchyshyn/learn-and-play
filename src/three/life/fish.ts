@@ -226,6 +226,9 @@ export function build({ body, paint, fins, eye }: Species, rings = 56, around = 
   return mergeGeometries(pieces);
 }
 
+/** A cod that is landed, with few corners. It lies as it is, one metre long. */
+export const landedCod = (): BufferGeometry => build(cod, 14, 8);
+
 const SPECIES = { cod, saithe, salmon, tuna };
 const built = new Map<string, BufferGeometry>();
 

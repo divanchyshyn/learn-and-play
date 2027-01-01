@@ -4,8 +4,10 @@ import type { ReactNode } from 'react';
 import { MathUtils, Vector3 } from 'three';
 import type { Group } from 'three';
 import { useReducedMotion } from '../../ui/useReducedMotion';
+import { UNMIRRORED } from '../layers';
 import { Model } from '../Model';
 import type { Point } from '../shapes';
+import { craneHouseNear, cranePortalNear } from './craneNear';
 import { CRANE, craneHouse, craneJib, cranePortal, hook as hookModel, wires } from './models';
 
 const stays = () => wires('x', 0.5, 0.035);
@@ -27,12 +29,14 @@ interface Props {
   /** Metres per second. */
   speed?: number;
   onArrive?: () => void;
+  /** With more detail, where the player comes close to it. */
+  near?: boolean;
   /** What hangs in the hook, measured from its eye. */
   children?: ReactNode;
 }
 
 /** The harbour crane. It cuts to the place at once if the player prefers less movement. */
-export function Crane({ at, hook, speed = 5, onArrive, children }: Props) {
+export function Crane({ at, hook, speed = 5, onArrive, near = false, children }: Props) {
   const invalidate = useThree((state) => state.invalidate);
   const cut = useReducedMotion();
   const house = useRef<Group>(null);
@@ -80,8 +84,10 @@ export function Crane({ at, hook, speed = 5, onArrive, children }: Props) {
     <>
       <group position={[...at]}>
         <Model make={cranePortal} />
+        {near && <Model make={cranePortalNear} layers={UNMIRRORED} castShadow={false} />}
         <group ref={house}>
           <Model make={craneHouse} />
+          {near && <Model make={craneHouseNear} layers={UNMIRRORED} castShadow={false} />}
           <group ref={jib} position={[...CRANE.hinge, 0]}><Model make={craneJib} /></group>
           <group ref={stay} position={[...CRANE.top, 0]}><Model make={stays} castShadow={false} /></group>
         </group>

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import type { Group, InstancedMesh } from 'three';
 import { AdditiveBlending, Color, DataTexture, DoubleSide, LatheGeometry, LinearFilter, MathUtils, Matrix4, Mesh, Quaternion, ShaderMaterial, Vector2, Vector3 } from 'three';
 import { createRng } from '../../maths/random';
-import { onSlip, slipHeight, BUILD_AT } from '../../three/harbour/places';
+import { onSlip, slipHeight, slipTilt, BUILD_AT } from '../../three/harbour/places';
 import { Model } from '../../three/Model';
 import type { VehicleModel } from '../contract';
 import { Painted } from '../repaint';
@@ -288,6 +288,7 @@ export default {
   Body,
   painted: white.colour,
   cradle,
+  wagon: { side: 1.6, from: -2.7, to: 2.7, wheels: [-2.2, -0.8, 0.8, 2.2], across: [-2, 0, 2], slope: slipTilt },
   level: true,
   waterline: -DECK,
   dock: barge,

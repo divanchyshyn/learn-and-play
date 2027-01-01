@@ -172,6 +172,17 @@ export interface Drive {
   wake?: { stern: number; wide: number };
 }
 
+/** Two long beams on wheels, as far out as `side`, with beams between them at `across`. Everything is along x. */
+export interface Wagon {
+  side: number;
+  from: number;
+  to: number;
+  wheels: readonly number[];
+  across: readonly number[];
+  /** Radians the beams slope, when the wagon takes up the slope of the slip. */
+  slope?: number;
+}
+
 /**
  * The look of a vehicle: x forwards, y up, z to its right, in metres. It is
  * built on the slip with y = 0 on the cradle, and floats with `waterline` at
@@ -185,6 +196,8 @@ export interface VehicleModel {
   painted: string;
   /** Stays on the slip and does not follow it out. */
   cradle: () => BufferGeometry;
+  /** The frame of the cradle, so that wheels and bolts can be put on it near by. */
+  wagon: Wagon;
   parts: Readonly<Record<string, PartModel>>;
   waterline: number;
   /** Built standing straight, on a cradle that takes up the slope of the slip. */

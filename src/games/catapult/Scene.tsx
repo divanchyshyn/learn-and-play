@@ -6,7 +6,7 @@ import type { Group, Mesh, MeshBasicMaterial, Points } from 'three';
 import { createRng } from '../../maths';
 import { container, CONTAINER, FitCamera, Hills, Model, mooring, paint, Quay, Shade, Sign, Stage, Water } from '../../three';
 import { useReducedMotion } from '../../ui';
-import { arm, ARM, ball, DECK, DRUM, drum, floats, frame, raft, spar, tape, wire } from './models';
+import { arm, ARM, ball, crew, DECK, DRUM, drum, floats, frame, raft, spar, tape, wire } from './models';
 import { armAngle, ballAt, DONE, inCup, LANDS, SCALE, STANDS, tumbled } from './motion';
 import type { Tumble } from './motion';
 import type { Landing, Shot } from './rules';
@@ -246,6 +246,7 @@ function World(props: Props) {
       <Shade position={[STANDS[0] - 0.9, STANDS[1] + 0.02, 0]} size={[6.4, 3]} strength={0.55} />
       {[-4.6, 3.8].map((z) => <Model key={z} make={mooring} position={[-0.8, STANDS[1], z]} scale={0.7} />)}
       <Catapult clock={clock} winding={winding} />
+      <Model make={crew} position={[-3.3, STANDS[1], 2.9]} rotation-y={1.05} />
       <Ball clock={clock} fired={fired} />
       <Range shot={shot} landed={missed} turn={turn} size={size} />
       <Model make={makeRaft} position={[middle, 0, 0]} />

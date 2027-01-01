@@ -73,6 +73,7 @@ export default {
   Body,
   painted: red.colour,
   cradle,
+  wagon: { side: 1.9, from: -3.2, to: 3.2, wheels: [-2.6, -0.9, 0.9, 2.6], across: [-2, 0, 2] },
   waterline: WATERLINE,
   size: [10, 4.9, 14.2],
   parts: {

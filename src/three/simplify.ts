@@ -9,8 +9,10 @@ import { BufferAttribute, BufferGeometry as Geometry } from 'three';
 export function simplify(geometry: BufferGeometry, grid: number): BufferGeometry {
   const plain = geometry.index ? geometry.toNonIndexed() : geometry;
   const place = plain.getAttribute('position');
+  // One with a shape of its own for the shadow has it after what is seen.
+  const corners = Math.min(place.count, geometry.index ? Infinity : geometry.drawRange.count);
   const cells = new Map<string, { sum: [number, number, number]; count: number }>();
-  const cellOf = Array.from({ length: place.count }, (_, i) => {
+  const cellOf = Array.from({ length: corners }, (_, i) => {
     const at = [place.getX(i), place.getY(i), place.getZ(i)] as const;
     const key = at.map((value) => Math.round(value / grid)).join();
     const cell = cells.get(key) ?? { sum: [0, 0, 0], count: 0 };
@@ -22,7 +24,7 @@ export function simplify(geometry: BufferGeometry, grid: number): BufferGeometry
   const kept: number[] = [];
   const seen = new Set<string>();
   const ids = new Map([...cells.values()].map((cell, id) => [cell, id]));
-  for (let i = 0; i < place.count; i += 3) {
+  for (let i = 0; i < corners; i += 3) {
     const [a, b, c] = [ids.get(cellOf[i]!)!, ids.get(cellOf[i + 1]!)!, ids.get(cellOf[i + 2]!)!];
     if (a === b || b === c || a === c) continue;
     // The same triangle twice is drawn once, but its back side is another one.

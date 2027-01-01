@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import type { ThreeElements } from '@react-three/fiber';
 import type { BufferGeometry } from 'three';
 import { STAND_IN, UNMIRRORED } from './layers';
+import { withLightShadow } from './lightShadow';
 import { ownShadow } from './ownShadow';
 import { simplify } from './simplify';
 import { Surface } from './surface';
@@ -10,9 +11,10 @@ import { Surface } from './surface';
  * Something built with `Solid`, in one draw call. `make` runs again only when it
  * changes, so give it a function from outside the component or from `useCallback`.
  * With `mirrored` the sea mirrors a simpler shape of it, without what is smaller than so many metres.
+ * With `shadowed` its shadow is that of such a simpler shape.
  */
-export function Model({ make, scale = 1, mirrored, ...mesh }: { make: () => BufferGeometry; scale?: number; mirrored?: number } & Omit<ThreeElements['mesh'], 'args' | 'children' | 'geometry' | 'scale'>) {
-  const geometry = useMemo(() => make(), [make]);
+export function Model({ make, scale = 1, mirrored, shadowed, ...mesh }: { make: () => BufferGeometry; scale?: number; mirrored?: number; shadowed?: number } & Omit<ThreeElements['mesh'], 'args' | 'children' | 'geometry' | 'scale'>) {
+  const geometry = useMemo(() => (shadowed === undefined ? make() : withLightShadow(make(), shadowed)), [make, shadowed]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   const simpler = useMemo(() => (mirrored === undefined ? null : simplify(geometry, mirrored)), [geometry, mirrored]);
   useEffect(() => () => simpler?.dispose(), [simpler]);

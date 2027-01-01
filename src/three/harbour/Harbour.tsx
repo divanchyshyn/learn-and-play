@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
 import type { BufferGeometry } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { UNMIRRORED } from '../layers';
 import { Model } from '../Model';
 import { paint } from '../look';
 import { once } from '../once';
-import { bar, beam, box, cable, rod } from '../shapes';
+import { bar, beam, box, cable, rod, turned } from '../shapes';
 import type { Point } from '../shapes';
 import { finish, Solid } from '../solid';
 import { CastConcrete, Surface } from '../surface';
@@ -13,7 +14,7 @@ import { Water } from '../Water';
 import { Hills } from './Hills';
 import { Floodlight, Glow } from './Lamps';
 import { container, lampMast, mooring, quayLadder, quayTyre, shed, shedInside } from './models';
-import { CRANE_AT, QUAY, QUAYS, SHED_AT, slipEnd, slipHeight, slipTop } from './places';
+import { CRANE_AT, QUAY, QUAYS, SHED_AT, slipEnd, slipHeight, slipTilt, slipTop } from './places';
 
 /** Moves something made with `Solid` to its place. `turn` is in degrees. */
 export const placed = (piece: BufferGeometry, [x, y, z]: Point, turn = 0): BufferGeometry => piece.rotateY((turn * Math.PI) / 180).translate(x, y, z);
@@ -43,6 +44,10 @@ const ground = once((): BufferGeometry => {
 const MASTS: readonly { at: Point; turn: number }[] = [{ at: [7, QUAY, 1.5], turn: 180 }, { at: [19, QUAY, 12], turn: 200 }];
 const LAMPS = MASTS.map(({ at: [x, y, z] }) => ({ at: [x - 0.3, y + 8.4, z] as Point }));
 
+/** The timber beside the slip: sawn at different times, and not all laid quite in line. */
+const PLANKS = ['#8a6d4c', '#94754f', '#7f6446', '#8d7355', '#9a7c58'] as const;
+const endOf = (layer: number, i: number): number => 3 + (layer % 2) * 0.12 + (((layer * 5 + i * 3) % 7) - 3) * 0.014;
+
 /** Everything that stands still, in one piece. */
 const yard = once((): BufferGeometry => {
   const solid = new Solid();
@@ -53,7 +58,7 @@ const yard = once((): BufferGeometry => {
     for (const y of [0.29, 0.58, 0.87]) solid.add(rod([x, QUAY + y - 0.015, z], [x, QUAY + y + 0.015, z], 0.305, 18), finish.painted(colour, 0.8));
   }
   for (let layer = 0; layer < 4; layer += 1) {
-    for (let i = 0; i < 4; i += 1) solid.add(box(0.28, 0.26, 3.4, 0.02).translate(-7 + i * 0.31, QUAY + 0.16 + layer * 0.28, 3 + (layer % 2) * 0.12), finish.timber);
+    for (let i = 0; i < 4; i += 1) solid.add(box(0.28, 0.26, 3.4, 0.02).translate(-7 + i * 0.31, QUAY + 0.16 + layer * 0.28, endOf(layer, i)), { ...finish.timber, colour: PLANKS[(layer * 3 + i * 5) % PLANKS.length]! });
   }
   for (let i = 0; i < 5; i += 1) solid.add(bar(2.4, 0.025, 1.3).translate(9.4 + i * 0.03, QUAY + 0.14 + i * 0.03, 7.5 - i * 0.02), finish.darkSteel);
   for (const z of [7, 8]) solid.add(bar(2.4, 0.12, 0.12).translate(9.4, QUAY + 0.06, z), finish.timber);
@@ -84,6 +89,50 @@ const yard = once((): BufferGeometry => {
   ]);
 });
 
+/** What is seen only from close by, around the slip: clips on the rails, straps, and the ends of the timber. */
+const yardNear = once((): BufferGeometry => {
+  const solid = new Solid();
+  for (const x of [-1.9, 1.9]) {
+    for (let z = slipTop - 0.4; z > -20; z -= 1.1) {
+      const y = slipHeight(z) + 0.02;
+      solid.add(bar(0.36, 0.025, 0.2).rotateX(-slipTilt).translate(x, y, z), finish.darkSteel);
+      for (const side of [-1, 1]) {
+        solid.add(bar(0.07, 0.05, 0.09).rotateX(-slipTilt).translate(x + side * 0.095, y + 0.03, z), finish.darkSteel);
+        solid.add(bar(0.032, 0.05, 0.032).translate(x + side * 0.135, y + 0.03, z), finish.steel);
+      }
+    }
+  }
+  const middle = -7 + 1.5 * 0.31;
+  for (let layer = 0; layer < 4; layer += 1) {
+    for (let i = 0; i < 4; i += 1) {
+      const [x, y, z] = [-7 + i * 0.31, QUAY + 0.16 + layer * 0.28, endOf(layer, i)];
+      for (const side of [-1, 1]) {
+        // The sawn end is paler, with rings around the heart of the tree and a crack.
+        const end = z + side * 1.703;
+        const facing = (g: BufferGeometry) => (side === 1 ? g : g.rotateY(Math.PI));
+        solid.add(bar(0.262, 0.242, 0.006).translate(x, y, end), { ...finish.timber, colour: '#b3946a', wear: 0.35 });
+        const [hx, hy] = [(((layer * 7 + i * 3) % 5) - 2) * 0.022, (((layer + i * 2) % 3) - 1) * 0.03];
+        for (const r of [0.035, 0.07]) solid.add(facing(turned([[0, r], [0.0015, r + 0.006]], 10).rotateX(Math.PI / 2)).translate(x + hx, y + hy, end + side * 0.0036), { ...finish.timber, colour: '#86663f', wear: 0.2 });
+        solid.add(bar(0.004, 0.04 + ((layer * 3 + i) % 4) * 0.02, 0.002).rotateZ(layer * 1.3 + i * 0.9).translate(x + hx * 0.4, y + hy * 0.4, end + side * 0.004), { ...finish.timber, colour: '#3c2c1c', wear: 0 });
+      }
+    }
+  }
+  const [low, high, half] = [QUAY + 0.02, QUAY + 1.137, 0.625];
+  const strap = finish.painted('#d07a1e', 0.3);
+  for (const z of [1.95, 4.05]) {
+    solid.add(bar(half * 2, 0.007, 0.06).translate(middle, high, z), strap);
+    for (const side of [-1, 1]) solid.add(bar(0.007, high - low, 0.06).translate(middle + side * half, (low + high) / 2, z), strap);
+    solid.add(box(0.05, 0.16, 0.09, 0.012).translate(middle + half + 0.02, high - 0.3, z), finish.steel).add(rod([middle + half + 0.055, high - 0.24, z - 0.045], [middle + half + 0.055, high - 0.24, z + 0.045], 0.014, 7), finish.darkSteel);
+  }
+  for (const z of [1.8, 3.05, 4.3]) solid.add(bar(1.4, 0.06, 0.1).translate(middle, QUAY + 0.0, z), finish.timber);
+  // A pair of wedges and a mallet left beside the slip.
+  const wedge = (x: number, z: number, turn: number) => solid.add(beam([0, 0.06, 0], [0.34, 0.03, 0], 0.07, 0.12).rotateY(turn).translate(x, QUAY + 0.01, z), finish.timber);
+  wedge(-5.5, 5.4, 0.4);
+  wedge(-5.62, 5.72, 1.2);
+  solid.add(rod([-5.9, QUAY + 0.09, 6.1], [-5.35, QUAY + 0.05, 6.35], 0.018, 8), finish.timber).add(rod([-5.97, QUAY + 0.09, 6.21], [-5.83, QUAY + 0.09, 5.99], 0.075, 14), { ...finish.timber, colour: '#6d5337' });
+  return solid.build();
+});
+
 const inside = once(shedInside);
 function Inside() {
   const geometry = inside();
@@ -98,8 +147,9 @@ function Inside() {
 /**
  * The whole harbour without the crane: sea, mountains, quays, slip and shed.
  * Six draw calls. A game with a place of its own can build with the same pieces.
+ * `near` has more detail around the slip, for the Workshop.
  */
-export function Harbour() {
+export function Harbour({ near = false }: { near?: boolean }) {
   const concrete = ground();
   useEffect(() => () => concrete.dispose(), [concrete]);
   return (
@@ -110,8 +160,9 @@ export function Harbour() {
         <CastConcrete />
       </mesh>
       <Model make={yard} mirrored={0.2} />
+      {near && <Model make={yardNear} layers={UNMIRRORED} castShadow={false} />}
       <Inside />
-      <YardLife />
+      <YardLife near={near} />
       <Glow lamps={LAMPS} size={3.4} />
       <Floodlight at={[6.9, QUAY + 8.3, 1.5]} to={[0, 3, -3]} />
     </>

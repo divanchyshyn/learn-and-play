@@ -4,7 +4,7 @@ import type { Group } from 'three';
 import { CastConcrete, Crane, FitCamera, Hills, Model, paint, Sign, Stage, Water } from '../../three';
 import type { Point } from '../../three';
 import { useReducedMotion } from '../../ui';
-import { AXLES, axle, BACK, DEEP, dockEdges, dockGround, lorry, measure, sideBySide, slings, SLING, span, store, TOP, WHEEL, WIDE } from './models';
+import { AXLES, axle, BACK, DEEP, dockEdges, dockGround, lorry, measure, sideBySide, signaller, slings, SLING, span, store, TOP, WHEEL, WIDE } from './models';
 import { chosenBeams } from './rules';
 import type { Bridge, Choice, Outcome } from './rules';
 
@@ -124,7 +124,7 @@ function Lifting({ bridge, laid, arrived, gap, metre }: Omit<Props, 'label'> & {
   );
   return (
     <>
-      <Crane at={[gap / 2, TOP, BACK - 4.4]} hook={hook} speed={6.5}>
+      <Crane near at={[gap / 2, TOP, BACK - 4.4]} hook={hook} speed={6.5}>
         {laid && !free && (
           <group position={[-ex, -ey, 0]} rotation-z={tilt}>
             {load}
@@ -191,6 +191,7 @@ function World({ bridge, laid, arrived }: Props) {
       <Hills />
       <Dock gap={gap} />
       <Store bridge={bridge} metre={metre} />
+      <Model make={signaller} position={[gap + 1.6, TOP, -3.3]} rotation-y={-0.65} />
       <Lorry key={gap} crossing={arrived && laid?.off === 0} gap={gap} text={bridge.kind === 'carry' ? `${bridge.weight} t` : null} />
       {before > 0 && (
         <group position={[0, TOP, 0]}>

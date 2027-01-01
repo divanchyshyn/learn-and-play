@@ -78,6 +78,7 @@ export default {
   Body,
   painted: hull.hullBlue,
   cradle,
+  wagon: { side: 1.9, from: -6.4, to: 6, wheels: [-5.8, -3.9, -2, -0.1, 1.8, 3.7, 5.6], across: [-4.6, -1.6, 1.4, 4.4] },
   waterline: WATERLINE,
   size: [18.4, 11, BEAM],
   drive,

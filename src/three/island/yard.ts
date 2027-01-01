@@ -9,13 +9,19 @@ import { birch } from '../shore/plants';
 import { finish, Solid } from '../solid';
 import { TRAWLER } from './places';
 import type { Built } from './quarter';
-import { bench, bicycle, buoys, cat, catchBoxes, festoon, flag, HAIR, planter, pots, restingGull, standing, streetLamp, tub } from './things';
+import { HAIR, LIFT, LISTEN, person, SIGNAL, standing, TALK } from '../life/people';
+import type { Look, Pose } from '../life/people';
+import { cat as realCat, gull } from '../life/resting';
+import { boxOfFish, bench, bicycle, buoys, cat, catchBoxes, festoon, flag, planter, pots, restingGull, streetLamp, tub } from './things';
 
 /** Where the snack bar is on the quay, and which way it faces: towards the camera of the base. */
 const KIOSK = { x: 25.5, z: 17.5, turn: (-32 * Math.PI) / 180 } as const;
 
-/** What makes the yard a place where people work and take a break. It keeps clear of the games, the slip and the crane. */
-export function yardLife(): Built {
+/**
+ * What makes the yard a place where people work and take a break. It keeps clear of the games, the slip and the crane.
+ * `near` is for the Workshop, where the player can zoom in on those around the slip.
+ */
+export function yardLife(near = false): Built {
   const [solid, panes, pieces, small, lamps, bulbs] = [new Solid(), new Panes(), [] as BufferGeometry[], [] as BufferGeometry[], [] as Lamp[], [] as Lamp[]];
   const floor = QUAY;
   const put = (piece: BufferGeometry, x: number, z: number, turn = 0, y = floor) => small.push(piece.rotateY(turn).translate(x, y, z));
@@ -43,7 +49,7 @@ export function yardLife(): Built {
   put(pots(), -7.4, -10.4, 0.2);
   put(pots(), -7.6, -13.6, -0.1);
   put(buoys(), -7.2, -7.6);
-  put(catchBoxes(), -7.5, 0.4, 0.1);
+  put(near ? boxOfFish() : catchBoxes(), -7.5, 0.4, 0.1);
   put(catchBoxes(), 38, -17.6, 1.5);
   put(pots(), 44, -17.4, 1.4);
   put(buoys(), 47.5, -17.6);
@@ -79,15 +85,17 @@ export function yardLife(): Built {
   put(planter(), 14.6, 22.4, 0.1);
   put(bicycle('#8f2a20'), 11.6, 9.9, -0.5);
   put(bench(), 4.9, 11.6, -Math.PI / 2 + 0.3);
-  put(cat(), -6.5, 4.6, -0.5, floor + 1.16);
+  put(near ? realCat() : cat(), -6.5, 4.6, -0.5, floor + 1.16);
   // One gull on each bollard that is free.
-  for (const [gx, gz, look] of [[-8, 5, 1.2], [-8, -14, -2], [-12, -22, 2.6], [20, -19, 0.6]] as const) put(restingGull(), gx, gz, look, floor + 0.6);
+  for (const [gx, gz, look] of [[-8, 5, 1.2], [-8, -14, -2], [-12, -22, 2.6], [20, -19, 0.6]] as const) put(near && gx === -8 ? gull() : restingGull(), gx, gz, look, floor + 0.6);
 
   // People at work: one waves to the crane, two talk by the boat, one sorts the catch.
-  put(standing('#d9661f', true), 5.9, -1.4, -2.2);
-  put(standing('#d9661f'), 6.4, 3.2, -1.7);
-  put(standing('#c8b32a'), 7.4, 3.9, -2.6);
-  put(standing('#2f6f86'), -6.6, 1.2, -2.0);
+  const worker = (look: Look, pose: Pose) => (near ? person(look, pose) : standing(look.jacket, pose === SIGNAL));
+  const yardWear = { bands: true, helmet: '#e8e6de' };
+  put(worker({ ...yardWear, jacket: '#d9661f' }, SIGNAL), 5.9, -1.4, -2.2);
+  put(worker({ ...yardWear, jacket: '#d9661f', skin: '#7d5238', hair: '#17120f' }, LISTEN), 6.4, 3.2, -1.7);
+  put(worker({ ...yardWear, jacket: '#c8b32a', beard: true, hair: '#6b4a2c' }, TALK), 7.4, 3.9, -2.6);
+  put(worker({ jacket: '#2f6f86', helmet: '#e8e6de', hair: '#8a5a30', long: true, skin: '#d2a083' }, LIFT), -6.55, 0.9, -2.0);
   put(standing('#d9661f'), 40, -16.4, 2.6);
 
   // A larger fishing boat at the north quay.
