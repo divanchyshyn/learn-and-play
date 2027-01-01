@@ -23,3 +23,8 @@ export const cameraUp = (way: number): { raise: number; wider: number } => {
 };
 /** How thick the air is, from 1 at the sea to 0. */
 export const airAt = (way: number): number => 1 - soft(way, 0.1, 0.75);
+/** Metres from here to something that way, as a heading in degrees, and so many degrees up. */
+export function toward(heading: number, up: number, far = 1): readonly [x: number, y: number, z: number] {
+  const [a, b] = [(heading * Math.PI) / 180, (up * Math.PI) / 180];
+  return [Math.sin(a) * Math.cos(b) * far, Math.sin(b) * far, Math.cos(a) * Math.cos(b) * far];
+}

@@ -38,7 +38,7 @@ bought can be put on again for free.
 Every launched vehicle can be taken out. The
 player steers freely in the fjord, with a rudder for the left thumb and a throttle for
 the right one, or the arrow keys. What can go up and down has one more lever, or `E` and
-`Q`. Let go, and it levels out and holds its height; the rocket lands. Pulling the picture looks around.
+`Q`. Let go, and it levels out and holds its height; the rocket lands. Pulling the picture looks all the way around, up and down too.
 Whatever is in the way stops a vehicle softly: nothing breaks. Arrows change to another
 vehicle.
 
@@ -48,7 +48,7 @@ vehicle.
 | Drone | Battery | Hovers, and lands on rocks, on the ground and on the island’s roofs. Flies over the villages and mountains, and under the bridge. Finds an eagle's nest on a sea stack | The autopilot flies it home |
 | Submarine | Battery | Dives to the bed of the fjord: kelp, shoals, seals under water, and the undersides of the quays. Finds an old sailing ship that broke in two, a sunken fortress with a gate to sail through, a plane and a chest, by the bubbles that rise from them, and meets a humpback whale that sings | Comes up by itself, and is towed home |
 | Seaplane | Petrol | A boat until it is fast, and then it takes off. Never stalls, climbs over the villages and mountains by itself, and turns back at the end of the map. Finds a hot-air balloon | Turns out over the fjord, glides down to the sea, and is towed home |
-| Rocket | Rocket fuel | Burns upwards, coasts, and always brakes and lands by itself on the nearest pad. Finds a landing pad on a mountain top, and the clouds seen from above. Nearly a full tank, 25 of 30 barrels, takes it to space in a minute and a half: stars, the round Earth, and it floats. Then it falls back, glowing, and lands | Lands on its reserve |
+| Rocket | Rocket fuel | Burns upwards, coasts, and always brakes and lands by itself on the nearest pad. Finds a landing pad on a mountain top, and the clouds seen from above. Nearly a full tank, 25 of 30 barrels, takes it to space in a minute and a half: stars, the round Earth, the Moon, a comet, the space station and satellites, and it floats. Then it falls back, glowing, and lands | Lands on its reserve |
 
 **Fuel is what limits it.** The first tank is free and lasts two minutes at full speed.
 After that fuel is bought, and a minute at full speed costs about what a minute of

@@ -25,6 +25,8 @@ import { Balloon, Barge, Eagle, Lamp, Seals, Wreck } from './PlacesScene';
 import { advance } from './trip';
 import type { Trip } from './trip';
 import { CloudSea, Summit } from './HighScene';
+import { Orbit } from './OrbitScene';
+import { rockAt } from './ground';
 import { cameraUp, wayUp } from './space';
 import { Space } from './SpaceScene';
 import { UnderWater } from './UnderScene';
@@ -36,6 +38,9 @@ function overHill(x: number, z: number): number {
   const near = Math.max(...KNOLLS.map((one) => 1 - Math.hypot(x - one.x, z - one.z) / (one.radius + 14)));
   return near <= 0 ? -Infinity : MathUtils.smoothstep(near, 0, 0.45) * 25;
 }
+
+/** Metres above the sea and the rocks that the camera stays, when it looks up at what flies. Higher than a quay. */
+const LOW = 3;
 
 /** The camera is never close, so corners nearer each other than this can be one. */
 const GRID = 0.05;
@@ -123,22 +128,22 @@ function Fjord({ trip, others, building, found, towed, berth, ...sailing }: Prop
   const calm = useReducedMotion();
   const drive = model.drive!;
   const space = drive.flies?.space;
+  const dives = drive.flies?.keel !== undefined;
+  const flies = drive.flies !== undefined && !dives;
   const dock = useMemo(() => () => simplify(model.dock!(), FAR), [model]);
   const followed = () => {
     const { hull, level } = trip.current;
     const moves = Math.abs(along(hull)) > 0.6;
     // Behind it there may be a mountain.
-    if (drive.flies?.over) return { ...(space === undefined ? {} : cameraUp(wayUp(level.y, space))), x: hull.x, y: level.y, z: hull.z, heading: hull.heading, moves, leastAt: (x: number, z: number) => Math.max(landAt(x, z), builtAt(x, z)) + 5 };
+    if (drive.flies?.over) return { ...(space === undefined ? {} : cameraUp(wayUp(level.y, space))), x: hull.x, y: level.y, z: hull.z, heading: hull.heading, moves, under: true, leastAt: (x: number, z: number) => Math.max(landAt(x, z) + 5, builtAt(x, z) + 5, rockAt(x, z) + LOW) };
     const most = cameraUnder(hull.x, hull.z, level.y);
     const leastAt = (x: number, z: number) => Math.max(overHill(x, z), cameraOver(x, z));
-    if (!dives) return { x: hull.x, y: level.y, z: hull.z, heading: hull.heading, moves, most, leastAt };
+    if (!dives) return { x: hull.x, y: level.y, z: hull.z, heading: hull.heading, moves, most, leastAt: flies ? (x: number, z: number) => Math.max(leastAt(x, z), rockAt(x, z) + LOW) : leastAt, under: flies };
     // The camera follows it down before all of it is under water, so that it never disappears.
     return { x: hull.x, y: level.y, z: hull.z, heading: hull.heading, moves, most: Math.min(most, MathUtils.lerp(20, -0.8, MathUtils.smoothstep(-level.y, 0.4, 3))), leastAt: (x: number, z: number) => Math.max(level.y > -0.4 ? leastAt(x, z) : overHill(x, z), bedAt(x, z) + 1.4) };
   };
   const dry = useRef<Group>(null);
   const { wake, view } = drive;
-  const dives = drive.flies?.keel !== undefined;
-  const flies = drive.flies !== undefined && !dives;
   const stern = () => {
     const { hull, level } = trip.current;
     const back = wake!.stern;
@@ -168,6 +173,7 @@ function Fjord({ trip, others, building, found, towed, berth, ...sailing }: Prop
       {flies && <Summit />}
       {flies && <CloudSea />}
       {space !== undefined && <Space space={space} />}
+      {space !== undefined && <Orbit trip={trip} space={space} />}
       {dives && <UnderWater trip={trip} dry={dry} />}
       {model.dock && <InPose {...moored(berth, model.waterline)}><Model make={dock} /></InPose>}
       <Lamp lit={found.includes('lighthouse')} />

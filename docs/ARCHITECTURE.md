@@ -250,6 +250,7 @@ cover the game with its own keyboard.
 - Import `src/three` only from code that is loaded late: a game, or something
   behind `lazy(() => import(…))`. The first load must stay below 200 KB, and a
   browser test checks it.
+- In a shader, call `fwidth` at the top of `main` only. After a `return` or inside an `if` it is undefined: it looks right on a computer, and draws stray lines on phones.
 - Name files with 3D code `…Scene.tsx`. Changing a camera or light in place is
   allowed only there and in `src/three`.
 
@@ -444,7 +445,8 @@ picture. A heading of 0 is towards the player (+z), and a quarter turn is to +x.
 | `ruins.ts`, `fortress.ts`, `ship.ts`, `growth.ts` | The sunken fortress and the ship: what is in the way down there and how high it is, what they look like, and the coral and guns on them |
 | `whale.ts` | Where the whale is, by time |
 | `HighScene.tsx` | High up, for all that flies: the pad on the mountain, and the clouds, which come into sight on the way up |
-| `SpaceScene.tsx`, `space.ts` | The Earth, the stars and the black sky. They are painted in one draw call on a sphere around the camera, which fades in over the fjord from 420 to 1,100 m. The fjord is then too far down to be drawn |
+| `SpaceScene.tsx`, `space.ts` | The Earth, the Moon, a comet, the stars and the black sky. They are painted in one draw call on a sphere around the camera, which fades in over the fjord from 420 to 1,100 m. The fjord is then too far down to be drawn |
+| `OrbitScene.tsx`, `orbit.ts` | The space station, satellites and a row of small ones, around where the rocket floats |
 | `floating.ts` | Gliding, bumping into what stands still, and two hulls that push each other |
 | `trip.ts` | One trip: the boat, the barge, the traffic, time, and fuel that is used |
 | `traffic.ts` | The ferry and the other boats: their courses, and how they wait for what is ahead. The base shows them too |
@@ -463,7 +465,7 @@ picture. A heading of 0 is towards the player (+z), and a quarter turn is to +x.
 - What stands in the way of something that flies has a `top` in `world.ts`. A new building
   or rock needs one, or it cannot be flown over.
 - `rules.test.ts` compares the price of fuel with what the games pay a minute.
-- `ChaseCamera` follows from behind and lets the player look around, `Wake` is the
+- `ChaseCamera` follows from behind and lets the player look all the way around, `Wake` is the
   foam, and `engineOf(kind)` in `src/ui/sound.ts` is the engine. They are shared.
 - A trip needs 3D, so its browser test is in `e2e/3d.spec.ts`. The demo has a button
   `+1` that finishes the next vehicle, and `window.trip` to move it.
