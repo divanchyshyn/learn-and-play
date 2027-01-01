@@ -29,6 +29,28 @@ const seal: Species = {
   eye: { at: [0.435, 0.03, 0.046], radius: 0.012, ring: '#17150f' },
 };
 
+/** A humpback whale: long white arms, a pale throat with grooves, and wide flukes. */
+const whale: Species = {
+  body: [
+    [-0.45, 0.008, 0.012, 0.012], [-0.38, 0.02, 0.034, 0.034], [-0.22, 0.05, 0.062, 0.062], [-0.02, 0.098, 0.1, 0.105],
+    [0.14, 0.112, 0.108, 0.13], [0.28, 0.1, 0.092, 0.128], [0.4, 0.075, 0.052, 0.098], [0.47, 0.045, 0.016, 0.055], [0.5, 0.008, -0.008, 0.02],
+  ],
+  paint: (x, high) => {
+    const groove = 0.5 + 0.5 * Math.sin(high * 46);
+    const throat = step(-0.02, 0.1, x) * (1 - step(-0.42, -0.22, high));
+    const plain = mix('#2b3942', '#43545c', blotches(x * 24, high * 5) * 0.8);
+    const pale = mix(plain, mix('#c6cdc9', '#6b787b', groove * 0.75), throat);
+    // Barnacles on the chin and the head.
+    return mix(pale, '#d8d6c6', step(0.72, 0.84, blotches(x * 70, high * 16)) * step(0.32, 0.42, x) * 0.8);
+  },
+  fins: [
+    sail([-0.1, -0.2], [0.078, 0.06], [-0.2, 0.105], '#26333b'),
+    { lead: [[0.24, -0.05, 0.09], [0.17, -0.085, 0.24], [0.02, -0.13, 0.36]], trail: [[0.15, -0.06, 0.09], [0.08, -0.09, 0.22], [0.02, -0.13, 0.36]], pair: true, colour: '#b9c3c2' },
+    { lead: [[-0.4, 0, 0.005], [-0.44, 0.006, 0.09], [-0.53, 0.01, 0.17]], trail: [[-0.49, 0, 0], [-0.5, 0.004, 0.07], [-0.53, 0.01, 0.17]], pair: true, colour: '#2c3a42' },
+  ],
+  eye: { at: [0.33, -0.03, 0.09], radius: 0.007, ring: '#1b2226' },
+};
+
 const made = new Map<string, BufferGeometry>();
 const once = (name: string, make: () => BufferGeometry): BufferGeometry => {
   const geometry = made.get(name) ?? make();
@@ -37,6 +59,7 @@ const once = (name: string, make: () => BufferGeometry): BufferGeometry => {
 };
 export const herringShape = (): BufferGeometry => once('herring', () => build(herring, 10, 8));
 export const sealShape = (): BufferGeometry => once('seal', () => build(seal, 48, 22));
+export const whaleShape = (): BufferGeometry => once('whale', () => build(whale, 64, 40));
 
 /** A lion's mane: a bell with a scalloped edge, frilled arms in the middle and long threads. */
 export const jellyfishShape = (): BufferGeometry => once('jellyfish', () => {

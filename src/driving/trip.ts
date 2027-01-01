@@ -6,10 +6,12 @@ import type { Hull } from './floating';
 import { rockAt } from './ground';
 import { belowAt, needsAhead, needsAround } from './overland';
 import { burnt } from './rules';
+import { between, wallsAt, wayOut } from './ruins';
 import { landAt } from '../three/harbour/land';
 import { builtAt } from '../three/shore/sites';
 import { COURSES, courseAt, newTraffic, roundsOfVessel, sail } from './traffic';
 import type { Vessel } from './traffic';
+import { isByWhale } from './whale';
 import { BALLOON, ceilingAt, floorAt, inland, placeAt, pushOff } from './world';
 import type { Place, Round } from './world';
 
@@ -104,6 +106,10 @@ function traffic(trip: Trip, drive: Drive, seconds: number): Round[] {
   });
   return near;
 }
+/** Nothing right below it or above it. */
+const OPEN = { floor: -Infinity, roof: Infinity } as const;
+/** How soon it gets speed out from under something, in metres per second each second. */
+const SLIDES = 1.6;
 /** Higher than anything that stands on the ground, and lower than what hangs in the air. */
 const HIGH = 60;
 
@@ -166,6 +172,8 @@ export function advance(trip: Trip, drive: Drive, helm: Helm, there: readonly Ro
         around = [...still, ...roundsOf(trip.barge, BARGE)];
       }
     }
+    const room = flies?.keel === undefined ? null : { keel: flies.keel, tall: flies.tall ?? 0 };
+    if (room) around = [...around, ...wallsAt(hull.x, hull.z, trip.level.y, room)];
     // On the water it is a boat.
     const y = flies && flies.keel === undefined && !(flies.floats && trip.level.y < 1) ? trip.level.y : undefined;
     const own = kept(hull, drive.shape, around, y, y === undefined ? undefined : inland);
@@ -182,8 +190,9 @@ export function advance(trip: Trip, drive: Drive, helm: Helm, there: readonly Ro
         below = belowAt(from.x, from.z, widest, trip.level.y);
       }
       const { x, z } = trip.hull;
+      const { floor: ruin, roof } = room ? between(trip.hull, drive.shape, trip.level.y, room) : OPEN;
       // What dives is among walls as a boat is, at every depth.
-      const floor = flies.keel !== undefined ? Math.min(0, bedAt(x, z) + flies.keel) : y === undefined ? flies.least : Math.max(flies.least, below?.ground ?? 0, rockAt(x, z), flies.over ? Math.max(landAt(x, z), builtAt(x, z, widest)) : 0, floorAt(x, z, y, widest, around));
+      const floor = room ? Math.min(0, Math.max(ruin, bedAt(x, z) + room.keel)) : y === undefined ? flies.least : Math.max(flies.least, below?.ground ?? 0, rockAt(x, z), flies.over ? Math.max(landAt(x, z), builtAt(x, z, widest)) : 0, floorAt(x, z, y, widest, around));
       let { needs } = trip.level;
       if (flies.looks && isTime(trip)) {
         const { metres, slope } = flies.looks;
@@ -204,6 +213,13 @@ export function advance(trip: Trip, drive: Drive, helm: Helm, there: readonly Ro
         next.y = Math.max(next.y, Math.min(below.stands + HOVERS, trip.level.y + RISES * STEP));
         next.vy = Math.max(0, next.vy);
       }
+      if (next.y > roof) {
+        next.y = roof;
+        next.vy = 0;
+        // It slides out from under the gate, so that it always gets up.
+        const out = wayOut(trip.hull);
+        trip.hull = { ...trip.hull, vx: trip.hull.vx + out.x * SLIDES * STEP, vz: trip.hull.vz + out.z * SLIDES * STEP };
+      }
       if (next.y <= floor) {
         next.y = floor;
         next.vy = Math.max(0, next.vy);
@@ -215,8 +231,11 @@ export function advance(trip: Trip, drive: Drive, helm: Helm, there: readonly Ro
   }
   const { hull: { x, z }, level: { y } } = trip;
   // The ferry goes on. The rest is still there afterwards.
-  return { bump, place: touched ? 'barge' : isByFerry(trip) ? 'ferry' : placeAt(x, z, y) };
+  return { bump, place: touched ? 'barge' : isByFerry(trip) ? 'ferry' : isByWhale(x, y, z, whaleTime(trip)) ? 'whale' : placeAt(x, z, y) };
 }
+
+/** The whale stands still too, for those who prefer less movement. */
+export const whaleTime = ({ calm, time }: Trip): number => (calm ? 0 : time);
 
 /** Metres from the ferry to someone who meets it, and how far below or above it that may be. */
 const MEETS = { far: 42, below: -22, above: 40 } as const;

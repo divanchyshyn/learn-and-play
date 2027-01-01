@@ -90,7 +90,8 @@ it('has places that the vehicles can come to, and each vehicle all of its own', 
         }
       }
     }
-    seen.add('ferry');
+    // These two move: they have tests of their own.
+    seen.add('ferry').add('whale');
     for (const place of drives.places) expect([...seen], `${slug} ${place}`).toContain(place);
     drives.places.forEach((place) => all.add(place));
   }

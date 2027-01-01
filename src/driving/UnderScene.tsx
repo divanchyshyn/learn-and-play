@@ -7,13 +7,17 @@ import { createRng } from '../maths';
 import { look, Surface } from '../three';
 import type { Extra } from '../three';
 import { fishOf } from '../three/life/fish';
-import { herringShape, jellyfishShape, sealShape } from '../three/life/animals';
+import { herringShape, jellyfishShape, sealShape, whaleShape } from '../three/life/animals';
 import { clock, netTexture, swimmer, tick, vec } from '../three/sea';
 import { noiseTexture, rippleTexture } from '../three/textures';
 import { useReducedMotion } from '../ui';
 import { bedAt } from './bed';
+import { fortress } from './fortress';
+import { ship } from './ship';
 import { boulder, chest, kelp, sunkenPlane, underQuays } from './sunken';
+import { whaleTime } from './trip';
 import type { Trip } from './trip';
+import { WHALE_LONG, whaleAt } from './whale';
 import { SKERRIES, SUNK, WRECK } from './world';
 
 /** The fjord below the surface. It is only drawn while the camera is down there. */
@@ -81,6 +85,24 @@ function wet(shader: WebGLProgramParametersWithUniforms, sand: boolean): void {
 }
 const BED: Extra = { key: 'bed', apply: (shader) => wet(shader, true) };
 const WET: Extra = { key: 'wet', apply: (shader) => wet(shader, false) };
+
+/** Metres in front of the camera that large things are left out of the picture, when they are between it and the submarine. */
+const clear = { value: 0 };
+const RUIN: Extra = {
+  key: 'ruin',
+  apply: (shader) => {
+    wet(shader, false);
+    shader.uniforms.uClear = clear;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uClear;')
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        float near_ = 1.0 - smoothstep(uClear - 3.0, uClear, vViewPosition.z);
+        float aside_ = length(vViewPosition.xy) / max(0.1, vViewPosition.z);
+        // Always when it is right in front of the camera.
+        float gone_ = max(near_ * (1.0 - smoothstep(0.3, 0.55, aside_)), 1.0 - smoothstep(1.5, 4.0, vViewPosition.z));
+        if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < gone_) discard;`);
+  },
+};
 
 const OUT = /* glsl */ `
   #include <tonemapping_fragment>
@@ -234,6 +256,8 @@ const PATCH = { reach: 84, step: 3, leap: 12 } as const;
 const ACROSS = (PATCH.reach * 2) / PATCH.step + 1;
 /** The plants and stones stand one in each square of this size. */
 const PLOT = 7;
+/** How far around each thing to find nothing is sown. */
+const BARE: Readonly<Record<keyof typeof SUNK, number>> = { plane: 7, chest: 7, ship: 23, fortress: 32 };
 const MOST = { kelp: 80, stones: 110 } as const;
 
 function emptyBed(): BufferGeometry {
@@ -283,7 +307,7 @@ function lay(bed: BufferGeometry, plants: InstancedMesh, stones: InstancedMesh, 
       const { next } = createRng(`bed ${i} ${j}`);
       const [x, z] = [(i + next() - 0.5) * PLOT, (j + next() - 0.5) * PLOT];
       // Nothing on top of what there is to find.
-      if (Object.values(SUNK).some((one) => Math.hypot(one.x - x, one.z - z) < 7)) continue;
+      if (Object.entries(SUNK).some(([what, one]) => Math.hypot(one.x - x, one.z - z) < BARE[what as keyof typeof SUNK])) continue;
       const y = bedAt(x, z);
       // Kelp needs light, and grows close together in some places.
       const grove = Math.sin(x * 0.06 + 1) * Math.sin(z * 0.07) + (y + 17) * 0.09;
@@ -334,15 +358,21 @@ function Bed() {
   );
 }
 
-function Sunk({ make, x, z, heading, up = 0 }: { make: () => BufferGeometry; x: number; z: number; heading: number; up?: number }) {
+/** Further away than this the water hides everything. */
+const HIDDEN = 125;
+function Sunk({ make, x, z, heading, up = 0, extra = WET }: { make: () => BufferGeometry; x: number; z: number; heading: number; up?: number; extra?: Extra }) {
   const geometry = useMemo(() => make(), [make]);
   useEffect(() => () => geometry.dispose(), [geometry]);
-  return <mesh geometry={geometry} position={[x, bedAt(x, z) + up, z]} rotation-y={heading}><Surface extra={WET} side={DoubleSide} /></mesh>;
+  const mesh = useRef<Mesh>(null);
+  useFrame(({ camera }) => {
+    mesh.current!.visible = Math.hypot(camera.position.x - x, camera.position.z - z) < HIDDEN;
+  });
+  return <mesh ref={mesh} geometry={geometry} position={[x, bedAt(x, z) + up, z]} rotation-y={heading}><Surface extra={extra} side={DoubleSide} /></mesh>;
 }
 
 const HERRINGS = 90;
 /** Where shoals go round, how wide, and how deep. */
-const SHOALS = [{ x: -20, z: -118, wide: 13, y: -8 }, { x: 70, z: -96, wide: 11, y: -11 }, { x: -96, z: -78, wide: 14, y: -9 }] as const;
+const SHOALS = [{ x: -20, z: -118, wide: 13, y: -8 }, { x: 70, z: -96, wide: 11, y: -11 }, { x: -96, z: -78, wide: 14, y: -9 }, { x: SUNK.fortress.x, z: SUNK.fortress.z, wide: 9, y: -13 }] as const;
 /** A shoal that goes round, and opens for what comes too close. */
 function Shoal({ trip, x, z, wide, y }: (typeof SHOALS)[number] & { trip: RefObject<Trip> }) {
   const skin = useMemo(() => swimmer({}), []);
@@ -385,6 +415,7 @@ function beat(skin: { beat: { value: number } }, now: number): void {
 const LONERS = [
   { x: WRECK.x, z: WRECK.z, wide: 19, y: -9, round: 62, long: 1.7, seal: false }, { x: SUNK.plane.x, z: SUNK.plane.z, wide: 7, y: -18.5, round: 48, long: 1.3, seal: false },
   { x: SKERRIES[1]!.x, z: SKERRIES[1]!.z, wide: 20, y: -6, round: 26, long: 2, seal: true }, { x: SKERRIES[1]!.x + 5, z: SKERRIES[1]!.z - 4, wide: 25, y: -10, round: -34, long: 1.8, seal: true },
+  { x: SUNK.ship.x, z: SUNK.ship.z, wide: 24, y: -15, round: 70, long: 1.5, seal: false },
   { x: SUNK.chest.x, z: SUNK.chest.z, wide: 9, y: -17, round: -55, long: 1.4, seal: false },
 ] as const;
 function Loner({ x, z, wide, y, round, long, seal }: (typeof LONERS)[number]) {
@@ -401,6 +432,28 @@ function Loner({ x, z, wide, y, round, long, seal }: (typeof LONERS)[number]) {
     beat(skin, t * (seal ? 4.5 : 5));
   });
   return <mesh ref={place} geometry={geometry} material={skin.material} scale={long} />;
+}
+
+/** Metres it keeps from the submarine. */
+const SHY = 13;
+/** The humpback whale. It swims by time, as `trip.ts` knows it, and gives way to who comes close. */
+function Whale({ trip }: { trip: RefObject<Trip> }) {
+  const skin = useMemo(() => swimmer({ upDown: true }), []);
+  useEffect(() => () => skin.material.dispose(), [skin]);
+  const place = useRef<Mesh>(null);
+  useFrame(() => {
+    const { hull, level } = trip.current;
+    const { x, y, z, heading, tilt } = whaleAt(whaleTime(trip.current));
+    const [dx, dy, dz] = [x - hull.x, y - level.y, z - hull.z];
+    const away = Math.hypot(dx, dy, dz) || 1;
+    const push = Math.max(0, SHY - away) / away;
+    const atX = x + dx * push;
+    const atZ = z + dz * push;
+    place.current!.position.set(atX, Math.min(-3, Math.max(bedAt(atX, atZ) + 3, y + dy * push)), atZ);
+    place.current!.rotation.set(0, heading - Math.PI / 2, tilt, 'YXZ');
+    beat(skin, clock.value * 1.5);
+  });
+  return <mesh ref={place} geometry={whaleShape()} material={skin.material} scale={WHALE_LONG} />;
 }
 
 const JELLIES = [[8, -5, -118], [12, -7, -121], [-44, -4, -88], [58, -6, -128], [-110, -5, -98]] as const;
@@ -433,6 +486,7 @@ function sunIn(scene: Scene): DirectionalLight | undefined {
 /** Draws the sea from below when the camera is under water. Give it to a scene with something that dives. */
 export function UnderWater({ trip, dry }: { trip: RefObject<Trip>; /** What stands on land, and is not seen from down there. */ dry: RefObject<Group | null> }) {
   const calm = useReducedMotion();
+  const middle = useMemo(() => new Vector3(), []);
   const all = useRef<Group>(null);
   const roof = useRef<Mesh>(null);
   const fill = useRef<HemisphereLight>(null);
@@ -458,6 +512,8 @@ export function UnderWater({ trip, dry }: { trip: RefObject<Trip>; /** What stan
       light(scene, sun.current, under, camera.position.y, fill.current!, above.current!);
     }
     all.current!.visible = under;
+    const { hull, level } = trip.current;
+    clear.value = camera.position.distanceTo(middle.set(hull.x, level.y, hull.z)) - 5.5;
     dry.current!.visible = !under;
     if (under) roof.current!.position.set(camera.position.x, -0.04, camera.position.z);
   });
@@ -475,6 +531,9 @@ export function UnderWater({ trip, dry }: { trip: RefObject<Trip>; /** What stan
         <UnderQuays />
         <Sunk make={sunkenPlane} {...SUNK.plane} up={-0.1} />
         <Sunk make={chest} {...SUNK.chest} />
+        <Sunk make={ship} extra={RUIN} {...SUNK.ship} />
+        <Sunk make={fortress} extra={RUIN} {...SUNK.fortress} />
+        <Whale trip={trip} />
         {SHOALS.map((shoal) => <Shoal key={shoal.x} trip={trip} {...shoal} />)}
         {LONERS.map((one) => <Loner key={`${one.x} ${one.wide}`} {...one} />)}
         <Jellies />
