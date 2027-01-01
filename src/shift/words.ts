@@ -20,7 +20,7 @@ const nb = {
     upkeep: 'Maskinene får ny olje i dag.',
     paint: 'Her er det nymalt. Malingen må tørke.',
     lunch: 'Her har de matpause.',
-    done: 'Her er du ferdig for i dag.',
+    done: 'Her har du jobbet i dette skiftet.',
   } satisfies Record<Reason, string>,
 
   jobDone: 'Jobben er gjort',
@@ -53,7 +53,7 @@ const en: typeof nb = {
     upkeep: 'The machines are getting new oil today.',
     paint: 'It has just been painted here. The paint has to dry.',
     lunch: 'They are having a lunch break here.',
-    done: 'You are finished here for today.',
+    done: 'You have worked here in this shift.',
   },
 
   jobDone: 'The job is done',

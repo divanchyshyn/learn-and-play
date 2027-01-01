@@ -81,11 +81,15 @@ function usePull(limit: number, home: number): number {
 const AROUND = -32;
 const right = [Math.cos((AROUND * Math.PI) / 180), -Math.sin((AROUND * Math.PI) / 180)] as const;
 
-/** Where the picture begins on an upright screen: with the places to choose from in the middle, and both in sight if there is room. */
-function wayTo(slugs: readonly string[], [x, z]: readonly [number, number]): { home: number; wide: number } {
-  if (slugs.length === 0) return { home: 0, wide: 21 };
+/**
+ * Where the picture begins, and how many metres it shows. An upright screen has the places to choose from in the middle, and
+ * both in sight if there is room. A wide one shows nearly everything, and only moves for what stands furthest to the right.
+ */
+function wayTo(slugs: readonly string[], upright: boolean, [x, z]: readonly [number, number]): { home: number; wide: number } {
+  if (slugs.length === 0) return { home: 0, wide: upright ? 21 : 42 };
   const along = placesFor(slugs).map(({ at, sign }) => (at[0] + sign[0] - x) * right[0] + (at[2] + sign[2] - z) * right[1]);
   const [least, most] = [Math.min(...along), Math.max(...along)];
+  if (!upright) return { home: Math.max(0, Math.min(8, most - 15)), wide: 42 };
   // The ones to the right stand nearer, and so further out in the picture than they are.
   return { home: (least + most) / 2 + 2, wide: Math.max(21, Math.min(36, most - least + 13)) };
 }
@@ -93,7 +97,7 @@ function wayTo(slugs: readonly string[], [x, z]: readonly [number, number]): { h
 function View({ lit }: { lit: readonly string[] }) {
   const upright = useThree((state) => state.size.width < state.size.height * 1.1);
   const [x, z] = upright ? [-1, -3] : [1, -4];
-  const { home, wide } = upright ? wayTo(lit, [x, z]) : { home: 0, wide: 42 };
+  const { home, wide } = wayTo(lit, upright, [x, z]);
   const shift = usePull(upright ? 20 : 12, home);
   return (
     <FitCamera

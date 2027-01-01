@@ -90,8 +90,10 @@ export function App({ games, DevPage, DevTool }: Props) {
             <Icon name="back" />
           </Link>
         )}
-        <span className={styles.name}>{(game ?? driven)?.title[language] ?? (route.page === 'workshop' ? t.workshop : t.app)}</span>
-        {game && !game.outside && <JobMarks slug={game.slug} />}
+        <div className={styles.title}>
+          <span className={styles.name}>{(game ?? driven)?.title[language] ?? (route.page === 'workshop' ? t.workshop : t.app)}</span>
+          {game && !game.outside && <JobMarks slug={game.slug} />}
+        </div>
         {DevTool && <DevTool />}
         <Purse amount={kroner} />
         {/* Only here, so that the words never change in the middle of a game. */}
