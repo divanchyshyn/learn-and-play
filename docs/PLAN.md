@@ -23,7 +23,7 @@ checks are green. Nobody starts a release but the user.
 | # | Piece | Builder | After | Status |
 | --- | --- | --- | --- | --- |
 | 0 | This plan and `LEARNING.md` | coordinator | | done |
-| 1 | `foundation`: memory, pay, strands and stages, log, games that bring everything themselves | Opus, high | 0 | |
+| 1 | `foundation`: memory, pay, strands and stages, log, games that bring everything themselves | Opus, high | 0 | done |
 | 2 | `tries`: two tries and the help pictures | Opus, medium | 1 | |
 | 3 | `snakes` | Opus, medium | 2 | |
 | 4 | `sums`: Tallfiske, Brua, Catapulten, and no 10 | Opus, medium | 2 | |
@@ -61,7 +61,8 @@ Nothing about any child, in any form, in code, documents, commits or pull reques
   `choosePractice` gives a `Practice` for it. `chooseProblems` stays for equations.
 - `Solved` is `{ problem: Practice, how: 'alone' | 'helped' | 'shown' | 'clicked' }` and replaces `firstTry`.
   `alone` strengthens as today. `helped` never lifts a fact above 1 and never lowers it by more than 1. `shown` lowers by 2.
-  `clicked` changes no strength, and does not count as solved.
+  `clicked` changes no strength, and does not count as solved. While there are many more clicks than other tasks (`rushed`), no
+  answer changes anything. Without that, luck opened new skills in the end.
 - What was not `alone` comes back 3 to 6 tasks later, in whichever game can ask it.
 - Every skill gets a `strand` (`number`, `space`, `pattern`) and a `stage` from 1 to 4. The strand is at the first stage where
   fewer than half of its skills stick. A skill rests when its stage is more than one above where another strand is. A strand an
@@ -85,7 +86,7 @@ Nothing about any child, in any form, in code, documents, commits or pull reques
 The tables of 2, 5 and 10 open after `doubles` and the skill that counts in them. Until their games exist, skills without a
 game must not hold anything back.
 
-**Pay:** `alone` full, `helped` half (rounded up to whole kroner), `shown` and `clicked` nothing.
+**Pay:** the new topics pay by stage (5, 10, 10, 15), because they go from the first stage to the last. `alone` full, `helped` half (rounded up to whole kroner), `shown` and `clicked` nothing.
 
 **Progress:** new fields with defaults, no new `VERSION`. A log for each day, 60 days at most: seconds, and how many tasks
 of each topic ended in each way. A save from today's version must open whole, and a test holds a copy of one.
@@ -102,7 +103,7 @@ host takes over, and the game then does nothing more.
 
 **Simulated players** that stay as tests: one who thinks (85 % alone), one who struggles (55 %), and one who only clicks. The
 clicker earns at most a third a minute of what the thinker does, opens nothing, and weakens nothing. Games that are not on two
-tries yet are listed as exceptions, and each piece removes its own.
+tries yet say `endless: true` in their own `simulate.ts`, and each piece removes its own.
 
 ## Piece 2: tries
 
@@ -132,6 +133,10 @@ the first levels.
 reward. The base shows the job, what is open and what is closed and why. `GameHost` counts tasks with `nextTask`, shows how far the
 job has come, and goes back to the base when it is done. The weather is the values in `three/look.ts`: dark sky, higher waves, rain,
 haze. An adult can change the length of a shift, or turn it off.
+
+Two things to know from piece 1. Games call `nextTask` when the player presses on, and Slanger og stiger only after a whole match, so
+count tasks in `solveTask` and take over at the first `nextTask` after there are enough. And a job may end in the middle of a
+level, which begins again at the next visit: open the next level when a job is done, or the levels never grow.
 
 ## Pieces 7 to 11: new games
 

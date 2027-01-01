@@ -9,8 +9,8 @@ tasks pays kroner, and the Workshop sells parts. A finished vehicle is launched 
 
 ## Kroner
 
-A solved problem pays 5, 10 or 15 kr, and a task pays for at most three of its
-problems, so that a minute pays about the same in every game. A new player has
+A problem that is solved at the first try pays 5, 10 or 15 kr, and half after a mistake. A task pays for at most three of
+its problems, so that a minute pays about the same in every game. A new player has
 20 kr, so the first part can be bought at once.
 
 **Prices are fair, and never a shock:**
@@ -22,12 +22,12 @@ problems, so that a minute pays about the same in every game. A new player has
   depend on whether it is written `48 kr`, `6 × 8 kr` or `30 + 18 kr`.
 - Every vehicle is a little more work than the one before.
 
-In simulations of all the games the tugboat, with its 12 parts, takes about 35 solved
+In simulations of all the games the tugboat, with its 12 parts, takes about 40 solved
 problems for a new player, and the drone, the submarine, the seaplane and the rocket
-about 70, 85, 100 and 115: 8, 16, 20, 23 and 25 minutes. The minutes are assumptions, and
-a child can well take two or three times as long. No part took more than 8 tasks. When an
-adult turns on any topic for a new player, no vehicle takes more than 30 minutes and
-no part more than 4.
+about 80, 90, 110 and 130: 9, 18, 21, 26 and 29 minutes. The minutes are assumptions, and
+a child can well take two or three times as long. No part took more than 10 tasks, also for one who often needs help. When an
+adult turns on any topic for a new player, no vehicle takes more than 35 minutes and
+no part more than 5.
 
 A launched vehicle can be painted in five other colours. Paint costs a little more
 than a part, and is there to be earned after the last vehicle too. A colour that is
@@ -131,15 +131,18 @@ One module makes tasks for all games. It remembers per fact (such as 7 × 8) how
 well it sticks, and mixes new, difficult and easy ones. It starts with plus and
 minus within 20, then doubling and 100. The first tables follow doubling, and numbers
 to 1000 the ten times table. For a player who gets 95 % right, to 100 opens after about
-40 solved problems, the first tables after 130, division after 250 and to 1000 after
-300. It opens as the earlier ones stick, or when an adult turns it on, never by
-guessing. What sticks comes back now and then. A solved problem pays the same whether or
-not there were mistakes on the way.
+40 solved problems, the first tables after 120, division after 210 and to 1000 after
+260. It opens as the earlier ones stick, or when an adult turns it on, never by
+guessing. What sticks comes back now and then, and what went wrong comes back a few tasks later. A topic that goes wrong too
+often rests for a while, and what it builds on is practised instead.
+
+Maps, shapes, building, patterns and time are in the engine already, and appear when there is a game for them. Numbers, space
+and patterns then grow side by side: what is far ahead of the rest waits for it. [`LEARNING.md`](./LEARNING.md) says why.
 
 ## For voksne
 
 A small page for adults: let a topic open by itself, or switch it on or off, see
-what sticks and what is difficult, and save progress to a file for another device.
+what sticks, what is difficult and what rests, and save progress to a file for another device.
 
 ## On the home screen, and offline
 
