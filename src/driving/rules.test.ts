@@ -4,7 +4,7 @@ import { createRng, openSkills, SKILL_IDS } from '../maths';
 import { FIRST_TANK, payFor, TANK } from '../progress/pay';
 import { createProgress } from '../progress/store';
 import { TASKS } from '../test/tasks';
-import { contents, makeBill, mostFor } from '../workshop/rules';
+import { contents, COUNTER, makeBill, moneyFor } from '../workshop/rules';
 import { burnt, fuelOffers, fuelPricedFor, LITRE, litresIn, thatFit } from './rules';
 
 /** Progress after so many solved problems, one in five with a mistake. */
@@ -27,7 +27,7 @@ describe('fuel', () => {
     expect(burnt(-1, 10)).toBe(LITRE);
     // Half the speed for twice as long is as far, for half the fuel.
     expect(burnt(0.5, 20)).toBe(LITRE / 2);
-    expect(FIRST_TANK / burnt(1, 60)).toBe(2);
+    expect(FIRST_TANK / burnt(1, 60)).toBe(2.5);
     expect(TANK / burnt(1, 60)).toBe(5);
   });
 
@@ -62,18 +62,29 @@ describe.each(levels)('for a player who has solved %i problems', (solved) => {
     }
   });
 
-  it('has bills with numbers and skills the player knows', () => {
+  it('sells up to a full tank, with plus and minus the player knows', () => {
     for (const progress of players) {
       const skills = skillsOf(progress);
       const offers = fuelOffers(skills);
-      expect(offers.length).toBeGreaterThanOrEqual(4);
+      expect(offers.map(({ litres }) => litres)).toEqual(Array.from({ length: 29 }, (_, i) => i + 2));
+      expect(thatFit(offers, 0).at(-1)!.litres * LITRE).toBe(TANK);
       // The smallest is less than a round or two of any game.
       expect(offers[0]!.offer.price).toBeLessThanOrEqual(20);
       for (let seed = 0; seed < 1000; seed += 1) {
         const { offer } = offers[seed % offers.length]!;
-        const { numbers, skills: used } = contents(makeBill(offer, offer.price + (seed % 90), skills, `${seed}`));
-        expect(Math.max(...numbers)).toBeLessThanOrEqual(mostFor(skills));
-        expect(used.every((id) => skills.includes(id))).toBe(true);
+        const purse = offer.price + (seed % 90);
+        const bill = makeBill(offer, purse, skills, `${seed}`);
+        expect(bill.problems.every(({ operation }) => operation === 'plus' || operation === 'minus')).toBe(true);
+        expect(contents(bill).skills.every((id) => skills.includes(id))).toBe(true);
+        // However much it is, there is room on the counter for it.
+        let left = bill.target;
+        let pieces = 0;
+        for (const value of moneyFor(bill, purse, skills).reverse()) {
+          pieces += Math.floor(left / value);
+          left %= value;
+        }
+        expect(left).toBe(0);
+        expect(pieces).toBeLessThanOrEqual(COUNTER);
       }
     }
   });

@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { fuelIn, newProgress, progress } from '../progress';
+import { FIRST_TANK, fuelIn, newProgress, progress } from '../progress';
 import { vehicles } from '../vehicles/registry';
 import { Pump } from './Pump';
 
@@ -35,15 +35,32 @@ it('fills the tank for the right amount, after a wrong one', async () => {
   expect(fuelIn(state().vehicles.tugboat)).toBe(before + litres * 1000);
 });
 
-it('leaves the sum to a player who has the tables', () => {
+it('tells the whole price to a player who has the tables too', () => {
   progress.store.setState({ kroner: 500, switches: { table2: true, table5: true, table10: true, table3: true, table4: true } });
   render(<Pump vehicle={tugboat} onBack={() => undefined} onFilled={() => undefined} />);
-  expect(screen.getByText(/^\d+ liter à \d+ kr$/)).toBeVisible();
+  expect(screen.getByText(/^\d+ liter for \d+ kr$/)).toBeVisible();
+});
+
+it('fills an empty tank in one go for a new player', async () => {
+  const user = userEvent.setup();
+  progress.burnFuel('tugboat', FIRST_TANK);
+  progress.store.setState({ kroner: 100 });
+  render(<Pump vehicle={tugboat} onTow={() => undefined} onFilled={() => undefined} />);
+  await user.click(button('Fyll helt opp'));
+  expect(button('Fyll helt opp')).toBeDisabled();
+  expect(button('Mer')).toBeDisabled();
+  expect(screen.getByText('30 liter for 90 kr')).toBeVisible();
+  await user.click(button('Kjøp'));
+  for (let i = 0; i < 4; i += 1) await user.click(button('Legg 20 kr'));
+  await user.click(button('Legg 10 kr'));
+  await user.click(button('Betal'));
+  expect(fuelIn(state().vehicles.tugboat)).toBe(30_000);
+  expect(state().kroner).toBe(10);
 });
 
 it('shows the way to the games when there is too little, and tows home for free', async () => {
   const user = userEvent.setup();
-  progress.burnFuel('tugboat', 12_000);
+  progress.burnFuel('tugboat', FIRST_TANK);
   progress.store.setState({ kroner: 1 });
   const tow = vi.fn();
   render(<Pump vehicle={tugboat} onTow={tow} onFilled={() => undefined} />);
