@@ -339,6 +339,237 @@
   font-weight: 500;
 }
 
+/* How high the rocket is: between the arrows and the rudder. The view behind it can still be pulled. */
+.altimeter {
+  position: absolute;
+  inset: 8.5rem auto 7.5rem var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  width: 10.5rem;
+  max-height: 30rem;
+  padding: var(--space-2) var(--space-2) 1rem;
+  border: 1px solid var(--seam);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: inset 0 1px 0 var(--shine), 0 4px 14px rgb(0 0 0 / 45%);
+  pointer-events: none;
+}
+
+.height {
+  padding: var(--space-1);
+  border-radius: var(--radius);
+  background: var(--display);
+  box-shadow: var(--display-edge);
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.km {
+  min-height: 1.2em;
+  color: var(--on-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.layer {
+  font-size: 0.875rem;
+}
+
+.ladder {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  --tube: 6.3rem;
+}
+
+.band {
+  position: absolute;
+  left: var(--tube);
+  width: 0.9rem;
+  border-top: 1px solid rgb(255 255 255 / 55%);
+}
+
+.band[data-layer='troposphere'] { background: linear-gradient(#5d9fd3, #a9d3ec); }
+.band[data-layer='stratosphere'] { background: linear-gradient(#2f66b0, #5d9fd3); }
+.band[data-layer='mesosphere'] { background: linear-gradient(#1c3577, #2f66b0); }
+.band[data-layer='thermosphere'] { background: linear-gradient(#0a1030, #1c3577); }
+.band[data-layer='exosphere'] { background: linear-gradient(#020308, #0a1030); }
+
+.band > span {
+  position: absolute;
+  top: 50%;
+  right: 1.5rem;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  transform: translateY(-50%);
+}
+
+.band[data-here='true'] > span {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Where space begins: the clearest line of all. */
+.border {
+  position: absolute;
+  right: -0.25rem;
+  left: calc(var(--tube) - 0.3rem);
+  height: 2px;
+  margin-bottom: -1px;
+  background: var(--action);
+}
+
+.border > span {
+  position: absolute;
+  right: 0;
+  bottom: -1.05rem;
+  color: var(--on-display);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mark {
+  position: absolute;
+  left: calc(var(--tube) + 1.3rem);
+  display: flex;
+  align-items: center;
+  height: 1.25rem;
+  margin-bottom: -0.625rem;
+}
+
+.mark svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+  opacity: 0.55;
+}
+
+.mark[data-passed='true'] svg {
+  stroke: var(--on-display);
+  opacity: 1;
+}
+
+/* Only the last one says what it is, beside the gauge. The others are for who listens. */
+.mark > span {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.mark[data-last='true'] > span {
+  left: calc(100% + 0.9rem);
+  overflow: visible;
+  width: auto;
+  height: auto;
+  padding: 0.1rem var(--space-2);
+  border-radius: var(--radius);
+  background: rgb(12 22 27 / 75%);
+  clip-path: none;
+  font-size: 0.875rem;
+}
+
+/* As high as the ladder, so that it is moved by a share of it. */
+.pointer {
+  position: absolute;
+  inset: 0 auto 0 calc(var(--tube) - 0.25rem);
+  width: 1.4rem;
+  will-change: transform;
+}
+
+.pointer::after {
+  position: absolute;
+  bottom: -3px;
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--seam), 0 0 8px rgb(255 255 255 / 80%);
+  content: '';
+}
+
+/* A narrow phone: only the layer it is in has a name, above the ladder. */
+@media (max-width: 480px) {
+  .altimeter {
+    /* Below three lines of news. */
+    top: 11.5rem;
+    left: var(--space-2);
+    width: 6.5rem;
+    padding-inline: var(--space-1);
+  }
+
+  .layer {
+    font-size: 0.8125rem;
+  }
+
+  /* The bar for an empty tank is as wide as the phone, and higher than the rudder. */
+  .trip:has(.empty) .altimeter {
+    bottom: 9.5rem;
+  }
+
+  .ladder {
+    --tube: 1.2rem;
+  }
+
+  .band > span {
+    display: none;
+  }
+}
+
+/* A phone on its side: beside the arrow, and lamps instead of drawings. */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .altimeter {
+    inset: 4.25rem auto 6.25rem 5rem;
+    gap: 0.7rem;
+    width: 6.5rem;
+    padding-bottom: 0.6rem;
+  }
+
+  .trip:has(.altimeter) .news {
+    left: 12.5rem;
+  }
+
+  .km {
+    font-size: 1rem;
+  }
+
+  .layer {
+    font-size: 0.75rem;
+  }
+
+  .ladder {
+    --tube: 1.2rem;
+  }
+
+  .band > span {
+    display: none;
+  }
+
+  .mark svg {
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 50%;
+    background: currentcolor;
+  }
+
+  .mark path {
+    display: none;
+  }
+
+  .mark[data-passed='true'] svg {
+    background: var(--on-display);
+  }
+}
+
 /* A narrow phone: two rows of what is found, and the rest a little further down. */
 @media (max-width: 480px) {
   .gauge {

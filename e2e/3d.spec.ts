@@ -410,8 +410,8 @@ for (const { locale, says } of [
 }
 
 for (const { locale, says } of [
-  { locale: 'nb-NO', says: { go: 'Ut på tur', gauge: /^Rakettdrivstoff: 15 fat/, dry: /^Rakettdrivstoff: 0 fat/, lift: 'Høyde', summit: /^Du fant landingsplassen på fjelltoppen\./, clouds: /^Du er over skyene\./, space: /^Du er i verdensrommet\./, empty: /^Tanken er tom\. Raketten lander med reserven\./, home: 'Hjem nå' } },
-  { locale: 'en-GB', says: { go: 'Go for a trip', gauge: /^Rocket fuel: 15 barrels/, dry: /^Rocket fuel: 0 barrels/, lift: 'Height', summit: /^You found the landing pad on the mountain top\./, clouds: /^You are above the clouds\./, space: /^You are in space\./, empty: /^The tank is empty\. The rocket lands on its reserve\./, home: 'Home now' } },
+  { locale: 'nb-NO', says: { go: 'Ut på tur', gauge: /^Rakettdrivstoff: 15 fat/, dry: /^Rakettdrivstoff: 0 fat/, lift: 'Høyde', summit: /^Du fant landingsplassen på fjelltoppen\./, clouds: /^Du er over skyene\./, space: /^Du er i verdensrommet\./, empty: /^Tanken er tom\. Raketten lander med reserven\./, home: 'Hjem nå', meter: 'Høydemåler', meso: /^Du er i mesosfæren\./, inMeso: /6\d km.*Mesosfæren/, exo: /^Du er i eksosfæren\./, inExo: /6\d\d km.*Eksosfæren/ } },
+  { locale: 'en-GB', says: { go: 'Go for a trip', gauge: /^Rocket fuel: 15 barrels/, dry: /^Rocket fuel: 0 barrels/, lift: 'Height', summit: /^You found the landing pad on the mountain top\./, clouds: /^You are above the clouds\./, space: /^You are in space\./, empty: /^The tank is empty\. The rocket lands on its reserve\./, home: 'Home now', meter: 'Height gauge', meso: /^You are in the mesosphere\./, inMeso: /6\d km.*Mesosphere/, exo: /^You are in the exosphere\./, inExo: /6\d\d km.*Exosphere/ } },
 ]) {
   test.describe(locale, () => {
     test.use({ locale });
@@ -439,13 +439,34 @@ for (const { locale, says } of [
       await page.keyboard.up('e');
       await expect(lever).toHaveAttribute('aria-valuenow', '0');
 
+      const meter = page.getByRole('group', { name: says.meter });
+      /** It lies on top of nothing that can be pressed. */
+      const expectClear = async () => {
+        const own = (await meter.boundingBox())!;
+        for (const one of await page.getByRole('main').locator('button, [role="slider"]').all()) {
+          const box = (await one.boundingBox())!;
+          expect(box.x >= own.x + own.width || own.x >= box.x + box.width || box.y >= own.y + own.height || own.y >= box.y + box.height, await one.getAttribute('aria-label') ?? '').toBe(true);
+        }
+      };
+      await expectClear();
+
       await put({ x: 40, z: -330 }, 240, 0);
       await expect(page.getByText(says.clouds)).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByText(says.clouds)).toBeHidden({ timeout: 20_000 });
+      // The gauge tells of a new layer, and how high it is.
+      await put({ x: 40, z: -330 }, 9500, 0);
+      await expect(page.getByText(says.meso)).toBeVisible({ timeout: 20_000 });
+      await expect(meter).toHaveText(says.inMeso);
       // It floats in space, and starts home when the lever is pulled down.
       await put({ x: 40, z: -330 }, 13_950, 0);
       await expect(page.getByText(says.space)).toBeVisible({ timeout: 20_000 });
       await expectGoodLayout(page);
       expect((await trip()).burnt).toBe(0);
+      // The first time in space stays on the screen for a while. Then it goes further out.
+      await expect(page.getByText(says.space)).toBeHidden({ timeout: 20_000 });
+      await put({}, 15_200, 0);
+      await expect(page.getByText(says.exo)).toBeVisible({ timeout: 20_000 });
+      await expect(meter).toHaveText(says.inExo);
       // With an empty tank too: it can still be steered there.
       await put({}, 14_000, 15_000);
       await expect(page.getByRole('button', { name: says.dry })).toBeVisible({ timeout: 20_000 });
@@ -457,6 +478,7 @@ for (const { locale, says } of [
       await put({ x: 60, z: -445, vx: 0, vz: 0 }, 119, 15_000);
       await expect(page.getByText(says.empty)).toBeVisible({ timeout: 20_000 });
       await expectGoodLayout(page);
+      await expectClear();
       await expect.poll(async () => { const { level } = await trip(); return level.y - level.floor; }, { timeout: 60_000 }).toBeLessThan(0.05);
       expect((await trip()).level.y).toBeGreaterThan(100);
       await page.getByRole('button', { name: says.home }).click();
@@ -509,6 +531,8 @@ test('changes to another vehicle where it lies still', async ({ page }) => {
   for (let i = 0; i < 2; i += 1) await page.getByRole('button', { name: /finished vehicle/ }).click();
   await page.getByRole('link', { name: 'Ut på tur' }).click();
   await expect(page.getByRole('button', { name: /^Strøm:/ })).toBeVisible({ timeout: 60_000 });
+  // Only what gets to space measures the way there.
+  await expect(page.getByRole('group', { name: 'Høydemåler' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Neste fartøy' }).click();
   await expect(page.getByRole('button', { name: /^Diesel:/ })).toBeVisible({ timeout: 60_000 });
   await expect(page.getByRole('slider', { name: 'Høyde' })).toHaveCount(0);

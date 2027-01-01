@@ -71,6 +71,10 @@ The price changes only when fuel is bought, never while the player saves for it.
   that keeps pace with whoever flies beside it. They are remembered, and pay nothing.
   Only those that this vehicle can find are shown.
 
+The rocket has a height gauge. It shows real kilometres, the five layers of the air, where space
+begins at 100 km, and what is found on the way, such as airliners, the ozone layer, northern lights and
+the space station. A line tells of each new layer, once in a flight. It pays nothing and is not saved.
+
 **The fjord is alive.** Around it people live in a town, a fishing village and on farms, with
 cars on the road, a lift and skiers. A ferry, two fishing boats and a sailing boat go their own
 way. They stop for whoever is in front of them, and never push anyone. Porpoises and salmon jump,
