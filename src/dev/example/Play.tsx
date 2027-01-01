@@ -30,7 +30,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel }: 
       return;
     }
     play('clank');
-    solveTask([{ problem: pipe.problem, firstTry: !missed }]);
+    solveTask([{ problem: pipe.problem, how: missed ? 'helped' : 'alone' }]);
     play('coins');
   };
 

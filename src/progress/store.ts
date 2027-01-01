@@ -1,7 +1,10 @@
 import { createStore } from 'zustand/vanilla';
-import { chooseProblems, createRng, isSkillId, remember } from '../maths';
+import { INSTALLED } from '../games/installed';
+import { choosePractice, chooseProblems, createRng, isSkillId, remember } from '../maths';
 import type { Language } from '../language';
-import type { Problem, SkillId, Solved } from '../maths';
+import type { Course, MathsMemory, Practice, Problem, SkillId, Solved } from '../maths';
+import { addSeconds, addTask, dateOf } from './days';
+import type { Days } from './days';
 import { payFor, TANK } from './pay';
 import { fuelIn, newProgress, readProgress, writeProgress } from './saved';
 import type { Price, Progress, Reading } from './saved';
@@ -45,12 +48,19 @@ export interface Purchase {
   solved?: readonly Solved[];
 }
 
+export interface Setting {
+  /** Skills that can be practised here. Tests may pretend that there are more games. */
+  installed?: ReadonlySet<SkillId>;
+  /** The date where the player is. */
+  today?: () => string;
+}
+
 /**
  * The one place that holds progress. `storage` may be null, blocked or full:
  * everything then works until the page is closed. So it does when the save comes
  * from a newer version of the app, which is then left as it is.
  */
-export function createProgress(storage: SaveStorage | null) {
+export function createProgress(storage: SaveStorage | null, { installed = INSTALLED, today = () => dateOf(new Date()) }: Setting = {}) {
   const attempt = <T>(action: (storage: SaveStorage) => T): T | null => {
     try {
       return storage && action(storage);
@@ -79,8 +89,12 @@ export function createProgress(storage: SaveStorage | null) {
   };
 
   const store = createStore<Progress>()(load);
+  /** What was in the storage when this page last looked. */
+  let latest: string | null = null;
   const save = (): void => {
-    if (!newer) attempt((to) => to.setItem(SAVE_KEY, writeProgress(store.getState())));
+    if (newer) return;
+    latest = writeProgress(store.getState());
+    attempt((to) => to.setItem(SAVE_KEY, latest!));
   };
   save();
   let following = false;
@@ -89,26 +103,61 @@ export function createProgress(storage: SaveStorage | null) {
   });
 
   const get = store.getState;
+  const course = (): Course => ({ installed, switches: get().switches });
+  /** What a task leaves behind, whether a game or a bill had it. */
+  const learn = (solved: readonly Solved[]): { memory: MathsMemory; days: Days } => {
+    const { memory, days } = get();
+    return { memory: remember(memory, solved, course()), days: addTask(days, today(), solved) };
+  };
+
+  /** Takes over what another tab has saved, so that two open tabs do not undo each other. */
+  const follow = (text: string | null): void => {
+    latest = text;
+    const reading = text === null ? null : readProgress(text);
+    if (reading?.ok === false && reading.reason === 'too-new') newer = true;
+    if (!reading?.ok || !reading.whole) return;
+    following = true;
+    store.setState(reading.progress, true);
+    following = false;
+  };
 
   return {
     store,
+    course,
+    follow,
 
     /**
-     * Games call this when a task is solved, with every problem in it. It
-     * updates the memory and pays, for `paid` of them at most. Mistakes cost nothing.
+     * Games call this when a task has ended, with every problem in it. It
+     * updates the memory and pays, for `paid` of them at most. Nothing is ever taken away.
      */
     solveTask(solved: readonly Solved[], paid?: number): Payment {
       const before = get();
-      const memory = solved.reduce(remember, before.memory);
-      const kroner = payFor(solved.map(({ problem }) => problem), paid);
-      store.setState({ memory, kroner: before.kroner + kroner });
-      return { kroner, opened: memory.opened.filter((id) => !before.memory.opened.includes(id)) };
+      const learned = learn(solved);
+      const kroner = payFor(solved, paid);
+      store.setState({ ...learned, kroner: before.kroner + kroner });
+      return { kroner, opened: learned.memory.opened.filter((id) => !before.memory.opened.includes(id)) };
     },
 
     /** Problems that suit the player now, for these skills. */
     chooseProblems(skills: readonly SkillId[], count: number, seed: number | string): Problem[] {
-      const { memory, switches } = get();
-      return chooseProblems({ memory, switches, skills, count, rng: createRng(seed) });
+      return chooseProblems({ memory: get().memory, course: course(), skills, count, rng: createRng(seed) });
+    },
+
+    /** The same for skills without equations: what to practise, and the game makes the task. */
+    choosePractice(skills: readonly SkillId[], count: number, seed: number | string): Practice[] {
+      return choosePractice({ memory: get().memory, course: course(), skills, count, rng: createRng(seed) });
+    },
+
+    /** Time with the page in sight, for the adults. It is never shown to the player, and gives nothing. */
+    spend(seconds: number): void {
+      if (!Number.isSafeInteger(seconds) || seconds <= 0) return;
+      // This runs as the page goes away too. It must not bring back what was deleted, or write over what another page saved.
+      if (storage) {
+        const text = attempt((from) => from.getItem(SAVE_KEY));
+        if (text === null) return;
+        if (text !== latest) follow(text);
+      }
+      store.setState({ days: addSeconds(get().days, today(), seconds) });
     },
 
     levelOf: (game: string): number => get().levels[game] ?? 1,
@@ -132,23 +181,23 @@ export function createProgress(storage: SaveStorage | null) {
 
     /** Pays for a part and mounts it. False, and nothing happens, when there are too few kroner or it is there already. */
     buyPart({ vehicle, part, price, solved = [] }: Purchase): boolean {
-      const { kroner, vehicles, memory: before } = get();
+      const { kroner, vehicles } = get();
       const built = vehicles[vehicle] ?? { parts: [], launched: false };
       const { parts } = built;
       if (!Number.isSafeInteger(price) || price < 0 || price > kroner || parts.includes(part)) return false;
-      const memory = solved.reduce(remember, before);
-      store.setState({ kroner: kroner - price, memory, vehicles: { ...vehicles, [vehicle]: { ...built, parts: [...parts, part], pricedFor: memory.opened } } });
+      const { memory, days } = learn(solved);
+      store.setState({ kroner: kroner - price, memory, days, vehicles: { ...vehicles, [vehicle]: { ...built, parts: [...parts, part], pricedFor: memory.opened } } });
       return true;
     },
 
     /** Pays for paint and puts it on a launched vehicle. False, and nothing happens, when there are too few kroner or it is bought already. */
     buyPaint({ vehicle, paint, price, solved = [] }: PaintPurchase): boolean {
-      const { kroner, vehicles, memory: before } = get();
+      const { kroner, vehicles } = get();
       const built = vehicles[vehicle];
       const { paints = [] } = built ?? {};
       if (!built?.launched || !Number.isSafeInteger(price) || price < 0 || price > kroner || paints.includes(paint)) return false;
-      const memory = solved.reduce(remember, before);
-      store.setState({ kroner: kroner - price, memory, vehicles: { ...vehicles, [vehicle]: { ...built, paints: [...paints, paint], paint, pricedFor: memory.opened } } });
+      const { memory, days } = learn(solved);
+      store.setState({ kroner: kroner - price, memory, days, vehicles: { ...vehicles, [vehicle]: { ...built, paints: [...paints, paint], paint, pricedFor: memory.opened } } });
       return true;
     },
 
@@ -165,12 +214,12 @@ export function createProgress(storage: SaveStorage | null) {
      * too little room in the tank. The prices of parts and paint stay as they are.
      */
     buyFuel({ vehicle, ml, price, solved = [] }: FuelPurchase): boolean {
-      const { kroner, vehicles, memory: before } = get();
+      const { kroner, vehicles } = get();
       const built = vehicles[vehicle];
       const filled = fuelIn(built) + ml;
       if (!built?.launched || !Number.isSafeInteger(ml) || ml <= 0 || filled > TANK || !Number.isSafeInteger(price) || price < 0 || price > kroner) return false;
-      const memory = solved.reduce(remember, before);
-      store.setState({ kroner: kroner - price, memory, vehicles: { ...vehicles, [vehicle]: { ...built, fuel: { ml: filled, pricedFor: memory.opened } } } });
+      const { memory, days } = learn(solved);
+      store.setState({ kroner: kroner - price, memory, days, vehicles: { ...vehicles, [vehicle]: { ...built, fuel: { ml: filled, pricedFor: memory.opened } } } });
       return true;
     },
 
@@ -222,15 +271,6 @@ export function createProgress(storage: SaveStorage | null) {
       return { ok: true };
     },
 
-    /** Takes over what another tab has saved, so that two open tabs do not undo each other. */
-    follow(text: string | null): void {
-      const reading = text === null ? null : readProgress(text);
-      if (reading?.ok === false && reading.reason === 'too-new') newer = true;
-      if (!reading?.ok || !reading.whole) return;
-      following = true;
-      store.setState(reading.progress, true);
-      following = false;
-    },
   };
 }
 

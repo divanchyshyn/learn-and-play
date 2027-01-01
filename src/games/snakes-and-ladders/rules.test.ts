@@ -90,7 +90,7 @@ it('takes the way that stays on the board, and may leave a die out', () => {
 });
 
 it('finds what is open', () => {
-  const ask = (memory = emptyMemory(), switches = {}) => openNumbers((count, skills = SKILLS_USED) => chooseProblems({ memory, switches, skills, count, rng: createRng('open') }));
+  const ask = (memory = emptyMemory(), switches = {}) => openNumbers((count, skills = SKILLS_USED) => chooseProblems({ memory, course: { installed: new Set(SKILLS_USED), switches }, skills, count, rng: createRng('open') }));
   expect(ask()).toEqual({ size: 20, tables: [] });
   expect(ask(emptyMemory(), { plus100: true })).toEqual({ size: 20, tables: [] });
   expect(ask(emptyMemory(), { plus100: true, minus100: true })).toEqual({ size: 100, tables: [] });

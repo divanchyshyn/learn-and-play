@@ -12,6 +12,7 @@ import { GameHost } from './GameHost';
 import { NotFoundPage } from './pages';
 import type { Route } from './route';
 import { Link, useRoute } from './router';
+import { useTimeInSight } from './useTimeInSight';
 import { WORDS } from './words';
 import styles from './App.module.css';
 
@@ -56,6 +57,7 @@ function Page({ route, games, DevPage }: Props & { route: Route }) {
 }
 
 export function App({ games, DevPage, DevTool }: Props) {
+  useTimeInSight();
   const route = useRoute();
   const language = useLanguage();
   const t = useWords(WORDS);

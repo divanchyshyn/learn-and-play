@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import type { Text } from '../language';
-import type { Problem, SkillId, Solved } from '../maths';
+import type { Practice, Problem, SkillId, Solved } from '../maths';
 import type { Payment } from '../progress';
 
 /**
@@ -10,10 +10,17 @@ import type { Payment } from '../progress';
 export interface GameProps {
   /** The level to play, from 1. It goes up when `finishLevel` is called. */
   level: number;
-  /** Problems that suit the player now, for the skills of the game or for some of them. */
+  /** Problems that suit the player now, for the skills of the game that have equations or for some of them. */
   chooseProblems: (count: number, skills?: readonly SkillId[]) => Problem[];
-  /** Call it when a task is solved, with every problem in it. It pays, and the memory learns from it. */
+  /** What to practise now, for any skills of the game. The game makes the tasks itself, from the `fact` of each. */
+  choosePractice: (count: number, skills?: readonly SkillId[]) => Practice[];
+  /** Call it once when a task has ended, with everything in it and how it went. It pays, and the memory learns from it. */
   solveTask: (solved: readonly Solved[]) => Payment;
+  /**
+   * Call it when the player presses on to the next task, after `finishLevel` if that was the last one of a level. False means
+   * that the app takes over, with a break or another place: then do nothing more.
+   */
+  nextTask: () => boolean;
   /** Opens the next level. After the last level it does nothing. */
   finishLevel: () => void;
   /** A new seed for `createRng`, for levels the game makes itself. */
@@ -29,7 +36,7 @@ export interface GameDefinition {
   goal: Text;
   /** Lower comes first at the base. */
   order: number;
-  /** The skills the game can practise. The player meets those that are open. */
+  /** The skills the game can practise. The player meets those that are open. A skill is part of the app once a game lists it. */
   skills: readonly [SkillId, ...SkillId[]];
   /** How many levels there are. */
   levels: number;

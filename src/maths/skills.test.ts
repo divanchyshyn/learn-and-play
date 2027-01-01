@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { calculate, createRng, isRight, makeProblem, miss, problemOf, problemSpeech, problemText, SKILL_IDS, SKILLS, skillOf } from '.';
+import { calculate, createRng, hasEquations, isRight, makeProblem, miss, problemOf, problemSpeech, problemText, SKILL_IDS, SKILLS, skillOf } from '.';
 import type { Operation, Place, Problem, SkillId } from '.';
 
 const SEEDS = 1000;
 
 const plain = (operation: Operation): Operation => operation.replace('estimate-', '') as Operation;
 
-describe.each(SKILL_IDS)('%s', (id) => {
+describe.each(SKILL_IDS.filter(hasEquations))('%s', (id) => {
   it('makes only solvable problems inside its number range', () => {
     const { max, facts } = skillOf(id);
     // Collected and checked once: a thousand separate expectations are slow.
@@ -45,6 +45,16 @@ describe('skills', () => {
       expect(skill.after.filter((id) => !seen.has(id)), skill.id).toEqual([]);
       seen.add(skill.id);
     }
+  });
+
+  it('builds only on what is at the same stage or an earlier one', () => {
+    for (const { id, stage, after } of SKILLS) expect(after.filter((other) => skillOf(other).stage > stage), id).toEqual([]);
+  });
+
+  it('makes no equation for a skill that has none', () => {
+    const others = SKILL_IDS.filter((id) => !hasEquations(id));
+    expect(others.length).toBeGreaterThan(20);
+    for (const id of others) expect(() => makeProblem(id, createRng(1)), id).toThrow(/no equations/);
   });
 
   it('shares a fact only between tables', () => {

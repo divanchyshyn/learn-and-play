@@ -45,7 +45,7 @@ describe.each([1, 3, 8])('level %i', (level) => {
 it('gives a new player a full level inside 20, for 1,000 seeds', () => {
   for (let seed = 0; seed < 1000; seed += 1) {
     const rng = createRng(seed);
-    const bridges = bridgesFor((count) => chooseProblems({ memory: emptyMemory(), skills: SKILLS_USED, count, rng }), 1, rng);
+    const bridges = bridgesFor((count) => chooseProblems({ memory: emptyMemory(), course: { installed: new Set(SKILLS_USED) }, skills: SKILLS_USED, count, rng }), 1, rng);
     expect(bridges).toHaveLength(BRIDGES_PER_LEVEL);
     expect(bridges.every((bridge) => bridge.kind === 'mixed' && bridge.gap <= 20), String(seed)).toBe(true);
   }

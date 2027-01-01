@@ -43,7 +43,7 @@ describe.each([1, 3, 6, 10])('level %i', (level) => {
 it('gives a new player a full level inside 20, for 1,000 seeds', () => {
   for (let seed = 0; seed < 1000; seed += 1) {
     const rng = createRng(seed);
-    const yards = yardsFor((count) => chooseProblems({ memory: emptyMemory(), skills: SKILLS_USED, count, rng }), 1, rng);
+    const yards = yardsFor((count) => chooseProblems({ memory: emptyMemory(), course: { installed: new Set(SKILLS_USED) }, skills: SKILLS_USED, count, rng }), 1, rng);
     expect(yards).toHaveLength(YARDS_PER_LEVEL);
     expect(yards.every((yard) => yard.full === 20 && yard.tiles.every((tile) => !tile || tile === 'wall' || 'by' in tile)), String(seed)).toBe(true);
   }
@@ -72,7 +72,7 @@ describe('driving', () => {
 });
 
 it('has large yards when an adult has opened only the largest numbers', () => {
-  const choose: Parameters<typeof yardsFor>[0] = (count, skills = SKILLS_USED) => chooseProblems({ memory: emptyMemory(), switches: { plus1000: true, minus1000: true }, skills, count, rng: createRng('large') });
+  const choose: Parameters<typeof yardsFor>[0] = (count, skills = SKILLS_USED) => chooseProblems({ memory: emptyMemory(), course: { installed: new Set(SKILLS_USED), switches: { plus1000: true, minus1000: true } }, skills, count, rng: createRng('large') });
   const fulls = Array.from({ length: 50 }, (_, seed) => yardsFor(choose, 5, createRng(seed))).flat().map(({ full }) => full);
   expect(fulls).toContain(1000);
 });

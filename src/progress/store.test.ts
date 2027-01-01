@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createRng, makeProblem, problemOf, SKILLS } from '../maths';
-import { FIRST_TANK, PAY, payFor, START_KRONER, TANK } from './pay';
+import { emptyMemory, HOWS, openSkills, problemOf, resting, SKILL_IDS, SKILLS } from '../maths';
+import type { How } from '../maths';
+import { INSTALLED } from '../games/installed';
+import wellUsed from '../test/saves/well-used.json';
+import { countOf, dateOf, MOST_DAYS } from './days';
+import { FIRST_TANK, payFor, START_KRONER, TANK, worthOf } from './pay';
 import { fuelIn, newProgress, readProgress, VERSION, writeProgress } from './saved';
 import { createProgress, DAMAGED_KEY, SAVE_KEY } from './store';
 import type { SaveStorage } from './store';
@@ -25,7 +29,7 @@ const product = problemOf('times', 7, 8);
 /** Progress with something in every field. */
 function played(storage: SaveStorage | null = memoryStorage()) {
   const progress = createProgress(storage);
-  progress.solveTask([{ problem: sum, firstTry: true }, { problem: product, firstTry: false }]);
+  progress.solveTask([{ problem: sum, how: 'alone' }, { problem: product, how: 'helped' }]);
   progress.reachLevel('rover', 3);
   progress.buyPart({ vehicle: 'tugboat', part: 'hull', price: 6 });
   progress.switchSkills(['table7'], true);
@@ -37,36 +41,39 @@ function played(storage: SaveStorage | null = memoryStorage()) {
 }
 
 describe('pay', () => {
-  it('pays the same with and without mistakes', () => {
-    const [clean, missed] = [true, false].map((firstTry) => createProgress(null).solveTask([{ problem: sum, firstTry }]).kroner);
-    expect(clean).toBe(PAY.to20);
-    expect(missed).toBe(clean);
+  it('pays all of it for what was done alone, half for help, and nothing for what the game did', () => {
+    const paid = (how: How) => createProgress(null).solveTask([{ problem: sum, how }]).kroner;
+    expect(HOWS.map(paid)).toEqual([5, Math.ceil(worthOf('plus20') / 2), 0, 0]);
+  });
+
+  it('rounds up once for a task, not for every problem in it', () => {
+    expect(payFor([sum, sum].map((problem) => ({ problem, how: 'helped' })))).toBe(worthOf('plus20'));
   });
 
   it('pays for every problem in a task, from the shared table', () => {
     const progress = createProgress(null);
-    const payment = progress.solveTask([{ problem: sum, firstTry: true }, { problem: product, firstTry: true }]);
-    expect(payment.kroner).toBe(PAY.to20 + PAY.tables);
+    const payment = progress.solveTask([{ problem: sum, how: 'alone' }, { problem: product, how: 'alone' }]);
+    expect(payment.kroner).toBe(worthOf('plus20') + worthOf('table7'));
     expect(progress.store.getState().kroner).toBe(START_KRONER + payment.kroner);
     expect(progress.store.getState().memory.solved).toBe(2);
   });
 
   it('pays for three problems in a task, the dearest, and remembers them all', () => {
     const progress = createProgress(null);
-    const solved = [sum, sum, sum, sum, product].map((problem) => ({ problem, firstTry: true }));
-    expect(progress.solveTask(solved).kroner).toBe(PAY.tables + 2 * PAY.to20);
+    const solved = [sum, sum, sum, sum, product].map((problem) => ({ problem, how: 'alone' as const }));
+    expect(progress.solveTask(solved).kroner).toBe(worthOf('table7') + 2 * worthOf('plus20'));
     expect(progress.store.getState().memory.solved).toBe(5);
-    expect(progress.solveTask(solved, 1).kroner).toBe(PAY.tables);
+    expect(progress.solveTask(solved, 1).kroner).toBe(worthOf('table7'));
   });
 
   it('pays something for every skill', () => {
-    for (const { id } of SKILLS) expect(payFor([makeProblem(id, createRng(1))])).toBeGreaterThan(0);
+    for (const { id } of SKILLS) expect(worthOf(id), id).toBeGreaterThan(0);
   });
 
   it('tells which skills opened', () => {
     const progress = createProgress(null);
     const opened = Array.from({ length: 100 }, (_, seed) =>
-      progress.solveTask(progress.chooseProblems(['bonds20', 'plus20', 'minus20'], 1, seed).map((problem) => ({ problem, firstTry: true }))).opened,
+      progress.solveTask(progress.chooseProblems(['bonds20', 'plus20', 'minus20'], 1, seed).map((problem) => ({ problem, how: 'alone' }))).opened,
     ).flat();
     expect(opened).toContain('plus100');
     expect(new Set(opened).size).toBe(opened.length);
@@ -84,16 +91,16 @@ describe('levels and vehicles', () => {
 
   it('sells a part once, and only when there is enough', () => {
     const progress = createProgress(null);
-    progress.solveTask([{ problem: sum, firstTry: true }]);
-    expect(progress.buyPart({ vehicle: 'tugboat', part: 'hull', price: START_KRONER + PAY.to20 + 1 })).toBe(false);
+    progress.solveTask([{ problem: sum, how: 'alone' }]);
+    expect(progress.buyPart({ vehicle: 'tugboat', part: 'hull', price: START_KRONER + worthOf('plus20') + 1 })).toBe(false);
     expect(progress.buyPart({ vehicle: 'tugboat', part: 'hull', price: 2 })).toBe(true);
     expect(progress.buyPart({ vehicle: 'tugboat', part: 'hull', price: 0 })).toBe(false);
     // Prices for the next part are made from what is open now, and the sums are remembered.
     expect(progress.store.getState().vehicles.tugboat!.pricedFor).toEqual(progress.store.getState().memory.opened);
-    progress.buyPart({ vehicle: 'tugboat', part: 'mast', price: 0, solved: [{ problem: product, firstTry: true }] });
+    progress.buyPart({ vehicle: 'tugboat', part: 'mast', price: 0, solved: [{ problem: product, how: 'alone' }] });
     expect(progress.store.getState().memory.solved).toBe(2);
     progress.launchVehicle('tugboat');
-    expect(progress.store.getState()).toMatchObject({ kroner: START_KRONER + PAY.to20 - 2, vehicles: { tugboat: { parts: ['hull', 'mast'], launched: true } } });
+    expect(progress.store.getState()).toMatchObject({ kroner: START_KRONER + worthOf('plus20') - 2, vehicles: { tugboat: { parts: ['hull', 'mast'], launched: true } } });
   });
 });
 
@@ -122,7 +129,7 @@ describe('fuel', () => {
     expect(progress.buyFuel({ vehicle: 'tugboat', ml: 2000, price: START_KRONER + 1 })).toBe(false);
     expect(progress.buyFuel({ vehicle: 'tugboat', ml: TANK + 1, price: 1 })).toBe(false);
     expect(progress.buyFuel({ vehicle: 'drone', ml: 2000, price: 1 })).toBe(false);
-    expect(progress.buyFuel({ vehicle: 'tugboat', ml: 2000, price: 6, solved: [{ problem: sum, firstTry: true }] })).toBe(true);
+    expect(progress.buyFuel({ vehicle: 'tugboat', ml: 2000, price: 6, solved: [{ problem: sum, how: 'alone' }] })).toBe(true);
     const { kroner, memory, vehicles } = progress.store.getState();
     expect(kroner).toBe(START_KRONER - 6);
     expect(memory.solved).toBe(1);
@@ -225,7 +232,7 @@ describe('saving', () => {
       },
     });
     const full = { ...memoryStorage(), setItem: () => { throw new DOMException('full', 'QuotaExceededError'); } };
-    for (const storage of [null, blocked, full]) expect(played(storage).store.getState().kroner).toBe(START_KRONER + 9);
+    for (const storage of [null, blocked, full]) expect(played(storage).store.getState().kroner).toBe(START_KRONER + 4);
   });
 
   it.each([['not JSON', '{"kroner": 5'], ['another app', '{"a":1}']])(
@@ -239,7 +246,7 @@ describe('saving', () => {
   it('never writes over a save from a newer version', () => {
     const newer = JSON.stringify({ app: 'learn-and-play', version: VERSION + 1, progress: { kroner: 900 } });
     const storage = memoryStorage({ [SAVE_KEY]: newer });
-    expect(played(storage).store.getState().kroner).toBe(START_KRONER + 9);
+    expect(played(storage).store.getState().kroner).toBe(START_KRONER + 4);
     expect([...storage.saved]).toEqual([[SAVE_KEY, newer]]);
   });
 
@@ -249,9 +256,9 @@ describe('saving', () => {
     const newer = JSON.stringify({ app: 'learn-and-play', version: VERSION + 1, progress: {} });
     storage.setItem(SAVE_KEY, newer);
     progress.follow(newer);
-    progress.solveTask([{ problem: sum, firstTry: true }]);
+    progress.solveTask([{ problem: sum, how: 'alone' }]);
     expect(storage.getItem(SAVE_KEY)).toBe(newer);
-    expect(progress.store.getState().kroner).toBe(START_KRONER + 9 + PAY.to20);
+    expect(progress.store.getState().kroner).toBe(START_KRONER + 4 + worthOf('plus20'));
   });
 
   it('keeps everything that is not damaged', () => {
@@ -260,12 +267,12 @@ describe('saving', () => {
       ...whole,
       levels: { rover: 3, bridge: -1 },
       switches: 'yes' as never,
-      memory: { solved: Number.NaN, facts: { ...whole.memory.facts, '2x3': { strength: 99, last: 1 } }, opened: ['plus100', 'gone' as never] },
+      memory: { ...whole.memory, solved: Number.NaN, facts: { ...whole.memory.facts, '2x3': { strength: 99, last: 1 } }, opened: ['plus100', 'gone' as never] },
     });
     const storage = memoryStorage({ [SAVE_KEY]: text });
     const after = createProgress(storage).store.getState();
     expect(after).toMatchObject({ kroner: whole.kroner, vehicles: whole.vehicles, levels: { rover: 3 }, switches: {}, sound: false });
-    expect(after.memory).toEqual({ solved: 2, facts: whole.memory.facts, opened: ['bonds20', 'plus20', 'minus20', 'plus100'] });
+    expect(after.memory).toEqual({ ...whole.memory, opened: [...emptyMemory().opened, 'plus100'] });
     expect(storage.saved.get(DAMAGED_KEY)).toBe(text);
   });
 
@@ -288,14 +295,145 @@ describe('saving', () => {
   it('takes over what another tab saved', () => {
     const storage = memoryStorage();
     const [here, there] = [createProgress(storage), createProgress(storage)];
-    there.solveTask([{ problem: sum, firstTry: true }]);
+    there.solveTask([{ problem: sum, how: 'alone' }]);
     here.follow(storage.getItem(SAVE_KEY));
-    here.solveTask([{ problem: sum, firstTry: true }]);
-    expect(here.store.getState().kroner).toBe(START_KRONER + 2 * PAY.to20);
+    here.solveTask([{ problem: sum, how: 'alone' }]);
+    expect(here.store.getState().kroner).toBe(START_KRONER + 2 * worthOf('plus20'));
     here.follow('broken');
     here.follow(null);
-    expect(here.store.getState().kroner).toBe(START_KRONER + 2 * PAY.to20);
+    expect(here.store.getState().kroner).toBe(START_KRONER + 2 * worthOf('plus20'));
   });
+});
+
+it('fills in everything that a save does not have', () => {
+  const empty = readProgress(JSON.stringify({ app: 'learn-and-play', version: VERSION, progress: {} }));
+  expect(empty).toEqual({ ok: true, whole: true, progress: { ...newProgress(), kroner: 0 } });
+});
+
+describe('a save from an earlier version', () => {
+  const text = JSON.stringify(wellUsed);
+  const old = wellUsed.progress;
+
+  it('opens with everything it had', () => {
+    const storage = memoryStorage({ [SAVE_KEY]: text });
+    const progress = createProgress(storage);
+    const now = progress.store.getState();
+    for (const field of ['kroner', 'vehicles', 'levels', 'switches', 'found', 'sound', 'language'] as const) expect(now[field], field).toEqual(old[field]);
+    expect(now.memory).toMatchObject({ solved: old.memory.solved, facts: old.memory.facts, tasks: 0, back: [], recent: {}, rushed: 0 });
+    expect(now.days).toEqual({});
+    expect(storage.saved.has(DAMAGED_KEY)).toBe(false);
+    // And it is saved and read again the same.
+    progress.setSound(now.sound);
+    expect(createProgress(storage).store.getState()).toEqual(now);
+  });
+
+  it('keeps open what was open', () => {
+    const progress = createProgress(memoryStorage({ [SAVE_KEY]: text }));
+    const { memory } = progress.store.getState();
+    const open = (ids: readonly string[]) => ids.filter((id) => (old.switches as Record<string, boolean>)[id] !== false);
+    expect(openSkills(memory, progress.course())).toEqual(expect.arrayContaining(open(old.memory.opened)));
+    expect(resting(memory, progress.course()).size).toBe(0);
+  });
+
+  it('lets what is too early rest once there are games for the other strands, and loses nothing', () => {
+    const progress = createProgress(memoryStorage({ [SAVE_KEY]: text }), { installed: new Set(SKILL_IDS) });
+    const { memory } = progress.store.getState();
+    const rests = resting(memory, progress.course());
+    expect(rests.get('table3')).toBe('early');
+    expect(rests.has('plus100')).toBe(false);
+    expect(memory.opened).toEqual(expect.arrayContaining(old.memory.opened));
+    progress.solveTask([{ problem: sum, how: 'alone' }]);
+    expect(progress.store.getState().memory.opened).toEqual(expect.arrayContaining(old.memory.opened));
+  });
+});
+
+describe('the days', () => {
+  const on = (date: string, storage: SaveStorage | null = null) => createProgress(storage, { today: () => date });
+
+  it('counts a task once, under its hardest topic, with how it ended', () => {
+    const progress = on('2027-01-31');
+    progress.solveTask([{ problem: product, how: 'alone' }, { problem: sum, how: 'helped' }]);
+    progress.solveTask([{ problem: sum, how: 'clicked' }]);
+    progress.solveTask([{ problem: sum, how: 'clicked' }]);
+    progress.spend(61);
+    progress.spend(9);
+    for (const seconds of [0, -5, 0.5, NaN]) progress.spend(seconds);
+    const day = progress.store.getState().days['2027-01-31'];
+    expect(day!.seconds).toBe(70);
+    expect(countOf(day, 'tables', 'alone')).toBe(1);
+    expect(countOf(day, 'to20', 'helped')).toBe(0);
+    expect(countOf(day, 'to20', 'clicked')).toBe(2);
+    expect(countOf(undefined, 'to20', 'clicked')).toBe(0);
+  });
+
+  it('counts a bill too', () => {
+    const progress = on('2027-01-31');
+    progress.buyPart({ vehicle: 'tugboat', part: 'hull', price: 2, solved: [{ problem: sum, how: 'helped' }] });
+    progress.buyPart({ vehicle: 'tugboat', part: 'mast', price: 2 });
+    expect(progress.store.getState().days['2027-01-31']!.tasks).toEqual({ to20: [0, 1, 0, 0] });
+  });
+
+  it('keeps the latest days, and is small', () => {
+    const storage = memoryStorage();
+    for (let i = 0; i < MOST_DAYS + 20; i += 1) {
+      const progress = on(dateOf(new Date(2027, 0, 1 + i)), storage);
+      progress.spend(3000);
+      for (const problem of [sum, product, problemOf('plus', 47, 8), problemOf('divide', 56, 7)]) progress.solveTask([{ problem, how: 'alone' }]);
+    }
+    const { days } = createProgress(storage).store.getState();
+    expect(Object.keys(days)).toHaveLength(MOST_DAYS);
+    expect(Object.keys(days)[0]).toBe('2027-01-21');
+    expect(JSON.stringify(days).length).toBeLessThan(10_000);
+  });
+
+  it('writes the time over nothing that was saved or deleted meanwhile', () => {
+    const storage = memoryStorage();
+    const here = on('2027-01-31', storage);
+    const there = on('2027-01-31', storage);
+    there.solveTask([{ problem: sum, how: 'alone' }]);
+    here.spend(60);
+    const { kroner, days } = createProgress(storage).store.getState();
+    expect(kroner).toBe(START_KRONER + worthOf('plus20'));
+    expect(days['2027-01-31']).toMatchObject({ seconds: 60, tasks: { to20: [1, 0, 0, 0] } });
+    storage.removeItem(SAVE_KEY);
+    here.spend(60);
+    expect(storage.saved.has(SAVE_KEY)).toBe(false);
+  });
+
+  it('uses the date of the device, not of Greenwich', () => {
+    expect(dateOf(new Date(2027, 0, 5, 0, 10))).toBe('2027-01-05');
+    expect(dateOf(new Date(2027, 11, 31, 23, 50))).toBe('2027-12-31');
+  });
+
+  it('leaves out a damaged day, and nothing else', () => {
+    const good = { seconds: 5, tasks: { to20: [1, 0, 0, 0] } };
+    const days = { '2027-01-02': good, '2027-01-01': { ...good, tasks: { to20: [1, 0, 0, 0], gone: [1, 0, 0, 0], tables: [1, -1] } }, yesterday: good, '2027-01-03': { seconds: -1, tasks: {} } };
+    const reading = readProgress(JSON.stringify({ app: 'learn-and-play', version: VERSION, progress: { ...newProgress(), days } }));
+    expect(reading).toMatchObject({ ok: true, whole: false });
+    expect(reading.ok && reading.progress.days).toEqual({ '2027-01-01': good, '2027-01-02': good });
+  });
+});
+
+it('reads what comes back and what rests, and leaves out what makes no sense', () => {
+  const memory = {
+    ...emptyMemory(), solved: 9, tasks: 9,
+    back: [{ skill: 'plus20', fact: '7+8', task: 4 }, { skill: 'plus20', fact: 'gone', task: 4 }, { skill: 'gone', fact: '7+8', task: 4 }, { skill: 'plus20', fact: '2+3', task: 99 }, 'x'],
+    recent: { plus20: { answers: '1101', until: 900 }, minus20: { answers: 'yes', until: 0 } },
+    rushed: 400,
+  };
+  const reading = readProgress(JSON.stringify({ app: 'learn-and-play', version: VERSION, progress: { ...newProgress(), memory } }));
+  expect(reading.ok && reading.progress.memory).toMatchObject({
+    back: [{ skill: 'plus20', fact: '7+8', task: 4 }, { skill: 'plus20', fact: '2+3', task: 9 }],
+    recent: { plus20: { answers: '1101', until: 39 } },
+    rushed: 10,
+  });
+  expect(reading).toMatchObject({ ok: true, whole: false });
+});
+
+it('practises nothing that no game has', () => {
+  const progress = createProgress(null);
+  expect(SKILL_IDS.filter((id) => !INSTALLED.has(id)).length).toBeGreaterThan(0);
+  for (const id of openSkills(progress.store.getState().memory, progress.course())) expect(INSTALLED.has(id), id).toBe(true);
 });
 
 describe('moving to another device', () => {

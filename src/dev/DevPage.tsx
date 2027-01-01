@@ -2,7 +2,7 @@ import { lazy, Suspense, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from '../app/router';
 import { useLanguage } from '../language/useLanguage';
-import { createRng, isSkillId, makeProblem, openSkills, problemSpeech, problemText, skillOf, skillProgress, SKILLS } from '../maths';
+import { createRng, hasEquations, isSkillId, makeProblem, openSkills, problemSpeech, problemText, skillOf, skillProgress, SKILLS } from '../maths';
 import type { SkillId } from '../maths';
 import { progress, useProgress } from '../progress';
 import { Button, buttonClass, Dialog, GroupRows, IconButton, Keypad, Kroner, NumberLine, PlaceBlocks, play, ReadAloud } from '../ui';
@@ -29,7 +29,7 @@ function Maths() {
     <>
       <div className={styles.row}>
         <select aria-label="Skill" value={skill} onChange={(event) => isSkillId(event.target.value) && setSkill(event.target.value)}>
-          {SKILLS.map(({ id, name }) => <option key={id} value={id}>{name[language]}</option>)}
+          {SKILLS.filter(({ id }) => hasEquations(id)).map(({ id, name }) => <option key={id} value={id}>{name[language]}</option>)}
         </select>
         <Button onClick={() => setSeed(seed + 1)}>Next seed</Button>
         <ReadAloud text={problemSpeech(problem, language)} />
@@ -42,10 +42,10 @@ function Maths() {
 function Player() {
   const language = useLanguage();
   const now = useProgress((p) => p);
-  const open = openSkills(now.memory, now.switches);
+  const open = openSkills(now.memory, progress.course());
   const solve = (count: number) => {
     for (let i = 0; i < count; i += 1) {
-      progress.solveTask(progress.chooseProblems(SKILLS.map(({ id }) => id), 1, `${now.memory.solved + i}`).map((problem) => ({ problem, firstTry: true })));
+      progress.solveTask(progress.chooseProblems(SKILLS.map(({ id }) => id), 1, `${now.memory.solved + i}`).map((problem) => ({ problem, how: 'alone' })));
     }
   };
   return (
