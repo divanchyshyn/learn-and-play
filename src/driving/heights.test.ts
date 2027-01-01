@@ -4,7 +4,7 @@ import { atBerth } from '../test/trips';
 import { drive } from '../vehicles/rocket/fly';
 import { DECK } from '../vehicles/rocket/parts';
 import rocket from '../vehicles/rocket/vehicle';
-import { alongLadder, kmAt, layerAt, LAYERS, MARKS, shownHeight } from './heights';
+import { alongLadder, kmAt, layerAt, LAYERS, MARKS, shownHeight, yAt } from './heights';
 import { advance, newTrip } from './trip';
 import { CLOUDS_AT, ORBIT, SPACE, SUMMIT } from './world';
 
@@ -22,6 +22,10 @@ it('is 0 on the pad and 100 km where space begins, and always rises', () => {
     expect(alongLadder(km(y + 7))).toBeGreaterThan(alongLadder(km(y)));
   }
   expect(alongLadder(km(SPACE + ORBIT + 4750))).toBe(1);
+});
+
+it.each([0, 20, 80, 100, 160, 300, 399, 400, 540, 900, 2000])('finds the place of %d km, and back', (at) => {
+  expect(kmAt(yAt(at), SPACE, 0)).toBeCloseTo(at, 6);
 });
 
 it('puts the landing pad on the mountain and the clouds where they could be', () => {

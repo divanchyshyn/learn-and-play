@@ -71,6 +71,10 @@ The price changes only when fuel is bought, never while the player saves for it.
   that keeps pace with whoever flies beside it. They are remembered, and pay nothing.
   Only those that this vehicle can find are shown.
 
+On the way up there is always something new, each thing at its own height and on its own way: shooting stars around
+90 km, northern lights from 100 to 250 km, low satellites, a long row of small ones at 300 km, the space station, and
+further out a space telescope, weather satellites and a tumbling rock.
+
 The rocket has a height gauge. It shows real kilometres, the five layers of the air, where space
 begins at 100 km, and what is found on the way, such as airliners, the ozone layer, northern lights and
 the space station. A line tells of each new layer, once in a flight. It pays nothing and is not saved.

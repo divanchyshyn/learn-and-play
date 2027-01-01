@@ -1,6 +1,6 @@
 /** How high the rocket is over the real Earth, and what it passes on the way. Pure numbers, without React or 3D. */
 
-import { ORBIT } from './world';
+import { ORBIT, SPACE } from './world';
 
 /** In km, where each layer of the air begins. */
 export const LAYERS = [
@@ -54,6 +54,15 @@ export function kmAt(y: number, space: number, rests: number): number {
   const out = y - space;
   if (out >= ORBIT) return through(BEYOND, out);
   return SPACE_KM + out * each + (STATION_KM - SPACE_KM - ORBIT * each) * (out / ORBIT) ** 2;
+}
+
+/** The other way: where something is in the game that is this many km above the real Earth. */
+export function yAt(km: number): number {
+  const each = SPACE_KM / SPACE;
+  if (km <= SPACE_KM) return km / each;
+  if (km >= STATION_KM) return SPACE + through(BEYOND.map(([out, at]) => [at, out] as const), km);
+  const bends = (STATION_KM - SPACE_KM - ORBIT * each) / ORBIT ** 2;
+  return SPACE + (Math.sqrt(each ** 2 + 4 * bends * (km - SPACE_KM)) - each) / (2 * bends);
 }
 
 /** From km to a place on the ladder, from 0 to 1. The low layers are thin, and would not be seen on an even one. */

@@ -175,7 +175,7 @@ function Fjord({ trip, others, building, found, towed, berth, ...sailing }: Prop
       {flies && <Summit />}
       {flies && <CloudSea />}
       {space !== undefined && <Space space={space} />}
-      {space !== undefined && <Orbit trip={trip} space={space} />}
+      {space !== undefined && <Orbit trip={trip} />}
       {dives && <UnderWater trip={trip} dry={dry} />}
       {model.dock && <InPose {...moored(berth, model.waterline)}><Model make={dock} /></InPose>}
       <Lamp lit={found.includes('lighthouse')} />

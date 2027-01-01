@@ -23,6 +23,14 @@ export const cameraUp = (way: number): { raise: number; wider: number } => {
 };
 /** How thick the air is, from 1 at the sea to 0. */
 export const airAt = (way: number): number => 1 - soft(way, 0.1, 0.75);
+/** The northern lights hang from so far below where space begins to so far above it, and so many metres away. */
+const [CURTAIN_FROM, CURTAIN_TO, CURTAIN_FAR] = [-100, 1750, 1000];
+/** How much of them is seen from here, from 0 to 1, and how steeply one looks up at their lower and upper edge. */
+export const curtain = (y: number, space: number): readonly [much: number, from: number, to: number] => [
+  soft(y - space, -6500, -2500) * (1 - soft(y - space, 3000, 4600)),
+  (space + CURTAIN_FROM - y) / CURTAIN_FAR,
+  (space + CURTAIN_TO - y) / CURTAIN_FAR,
+];
 /** Metres from here to something that way, as a heading in degrees, and so many degrees up. */
 export function toward(heading: number, up: number, far = 1): readonly [x: number, y: number, z: number] {
   const [a, b] = [(heading * Math.PI) / 180, (up * Math.PI) / 180];
