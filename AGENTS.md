@@ -70,9 +70,12 @@ when speed and readability pull apart, choose speed.
 1. The maths is the move, never a quiz that blocks the game.
 2. Guessing does not pay. Answers are placed, built or typed, never picked from
    four.
-3. A mistake shows its own result: the shot lands 8 m short, the bridge lacks
-   4 m. Then try again, free.
-4. Rewards come from solved tasks, never speed. Nothing earned is ever lost: fuel
+3. A mistake shows its own result in the scene: the shot lands short, the bridge has
+   a gap. Never how far off it was, and never the answer. A picture helps, and
+   there is one more try. After that the game shows how it is done and goes on. See
+   "Two tries" in `docs/ARCHITECTURE.md`.
+4. Rewards come from solved tasks, never speed: full for alone, half with help,
+   nothing when the game did it. Nothing earned is ever lost: fuel
    is used only by driving.
 5. A new maths decision at least every 20 seconds or so.
 6. Almost no text. Every line can be read aloud.
@@ -87,7 +90,7 @@ A trip with a finished vehicle (`src/driving/`) is a reward, not a game: rules 1
 - A game is a folder `src/games/<slug>/` with a `game.ts`. It is found
   automatically. A game changes only its own folder and its own
   `e2e/<slug>.spec.ts`.
-- `src/language/` has the two languages, `src/maths/` makes problems, `src/progress/` keeps and pays, `src/driving/` takes finished vehicles out, `src/ui/` has the
+- `src/language/` has the two languages, `src/maths/` makes problems, `src/teach/` draws the pictures that help, `src/progress/` keeps and pays, `src/driving/` takes finished vehicles out, `src/ui/` has the
   controls and `src/three/` the 3D scene. Reuse them. Change them only when the
   task says so, because every game depends on them.
 - Rules are pure functions in `rules.ts`, without React and without

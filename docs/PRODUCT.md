@@ -122,8 +122,11 @@ is always Norwegian, because the site has one manifest.
 1. **The maths is the move**, never a quiz that blocks the game.
 2. **Guessing does not pay.** Answers are placed, built or typed, never picked
    from four.
-3. **A mistake shows its own result**: the shot lands 8 m short, the bridge
-   lacks 4 m. Then try again, free.
+3. **A mistake shows its own result**: the shot lands short, the bridge has a gap.
+   Never the number it is off by. A picture helps with all but the last step, and there
+   is one more try. Then the game shows how it is done, and goes on. Why is in
+   [`LEARNING.md`](./LEARNING.md). The games get this one by one, as
+   [`PLAN.md`](./PLAN.md) says.
 4. Rewards come from solved tasks, never speed. Nothing earned is ever lost: fuel is
    used only by driving.
 5. A new maths decision at least every 20 seconds or so.

@@ -1,0 +1,46 @@
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: inherit;
+  width: 100%;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 26rem;
+  font-weight: 500;
+}
+
+.missed {
+  color: var(--missed);
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+@media (max-height: 700px) {
+  .controls {
+    gap: var(--space-2);
+  }
+}
+
+/* A phone on its side: the words and the picture beside each other, so that the controls keep their place. */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .helped {
+    grid-template-columns: minmax(0, 1fr) 14.5rem;
+    align-items: center;
+  }
+
+  .helped .line {
+    font-size: 0.875rem;
+    line-height: 1.3;
+  }
+}

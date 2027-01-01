@@ -5,7 +5,8 @@ import { useLanguage } from '../language/useLanguage';
 import { createRng, hasEquations, isSkillId, makeProblem, openSkills, problemSpeech, problemText, skillOf, skillProgress, SKILLS } from '../maths';
 import type { SkillId } from '../maths';
 import { progress, useProgress } from '../progress';
-import { Button, buttonClass, Dialog, GroupRows, IconButton, Keypad, Kroner, NumberLine, PlaceBlocks, play, ReadAloud } from '../ui';
+import { Button, buttonClass, Dialog, IconButton, Keypad, Kroner, NumberLine, play, ReadAloud } from '../ui';
+import { Lessons } from './Lessons';
 import styles from './DevPage.module.css';
 
 const TestScene = lazy(() => import('./TestScene'));
@@ -92,6 +93,9 @@ export function DevPage() {
           {!places && <Button onClick={() => setPlaces(true)}>Show</Button>}
         </div>
       </Part>
+      <Part name="Pictures that help: what help leaves, and what show does" wide>
+        <Lessons />
+      </Part>
       <Part name="Buttons and sounds">
         <div className={styles.row}>
           <Button look="primary" onClick={() => play('solved')}>Primary</Button>
@@ -114,13 +118,7 @@ export function DevPage() {
       </Part>
       <Part name="NumberLine">
         <NumberLine min={0} max={100} value={place} onChange={setPlace} />
-        <NumberLine min={0} max={20} jumps={[{ from: 8, to: 10 }, { from: 10, to: 15 }]} />
         <NumberLine min={0} max={1000} marks={500} labels={500} value={640} hideValue />
-      </Part>
-      <Part name="PlaceBlocks and GroupRows">
-        <PlaceBlocks value={place} />
-        <PlaceBlocks value={246} />
-        <GroupRows rows={7} columns={8} />
       </Part>
       <Part name="Problems">
         <Maths />
