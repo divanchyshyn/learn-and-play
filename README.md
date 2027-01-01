@@ -9,6 +9,9 @@ be installed, and works offline after one visit. See
 [`docs/PRODUCT.md`](./docs/PRODUCT.md) for what it is and
 [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) for how to build a game.
 
+Only AI maintains the code, so it puts performance before readability. The rules for
+that, and for everything else, are in [`AGENTS.md`](./AGENTS.md).
+
 ## Addresses
 
 | Address | What is there |

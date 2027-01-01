@@ -32,6 +32,21 @@ and pull requests.
 - Merging is not releasing. A release is started by hand (see `README.md`).
 - Say what was checked and what was not.
 
+## Performance before readability
+
+Only AI writes and maintains this code. Nobody has to find it pleasant to read, so
+when speed and readability pull apart, choose speed.
+
+- In code that runs in every picture or every step of movement, or for every corner
+  while a scene is built: plain loops, objects that are used again, typed arrays and
+  numbers as keys. No spreads, closures or arrays made on the way.
+- Be pragmatic everywhere else. Nobody notices a millisecond after a press, so write
+  normal code there. Do not shorten names or squeeze code: the build does that.
+- Measure before and after, and say what it gave. Drop what gives nothing.
+- Speed never costs correctness, saved progress, accessibility or the look.
+- Types, lint, tests and short comments that say why stay. They are how the next
+  session knows that it broke nothing, and none of them reaches the player.
+
 ## Language
 
 - English for all names in code: folders, routes, files, identifiers, CSS
@@ -48,8 +63,7 @@ and pull requests.
   The Worker name `learn-and-play` must not change: the custom domain is
   attached to it.
 - A new dependency needs a decision from the user.
-- Models, textures, light and sounds are made in code. Do not use the parts of
-  `@react-three/drei` that download files; the linter knows them.
+- Models, textures, light and sounds are made in code. Nothing is downloaded for them.
 
 ## Rules for every game
 

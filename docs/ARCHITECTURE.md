@@ -245,8 +245,8 @@ cover the game with its own keyboard.
 - Materials: `Steel`, `Paint`, `Concrete`, `Rubber`. Colours: `paint`. The light is
   low evening sun, in `src/three/look.ts`. Every scene has it, so do not add a sun.
 - Text in the scene is a `Sign`. `background={null}` paints it straight on a board that
-  is part of a model, and `glow` makes it a lit display. Do not use `Text`, `Environment` or loaders from
-  `drei`: they download files. The linter stops the ones we know.
+  is part of a model, and `glow` makes it a lit display. Do not add loaders, or helpers
+  that download fonts, light or models.
 - Import `src/three` only from code that is loaded late: a game, or something
   behind `lazy(() => import(…))`. The first load must stay below 200 KB, and a
   browser test checks it.
@@ -354,7 +354,7 @@ A scene that shows vehicles puts everything inside `WithVehicles`. Without it, R
 for every vehicle that is still loading, which was seven times on the first visit. The demo is one file and does not show this.
 
 A phone should manage 30 frames a second: stay below about 90 draw calls and
-350,000 triangles, and create nothing inside `useFrame`. Counted at the WebGL calls,
+350,000 triangles, and create nothing inside `useFrame`. What speed asks of the code is in `AGENTS.md`. Counted at the WebGL calls,
 with the shadows and the mirror in the sea, one picture has at most this after the first few:
 
 | Page | 375 × 812 | 1280 × 800 |
@@ -376,6 +376,13 @@ A shadow is coarse too. `<Model shadowed={0.09} />` casts the shadow of a simple
 the people in the Workshop do.
 
 The trip, the Workshop and the games were counted again after this. The two other rows are older.
+
+The sea and the sky cost most for each point, so they are drawn after everything else that is solid, and only where nothing
+covers them: `SEA_LATE` and `SKY_LAST` in `layers.ts`. What is solid and has no depth of its own, such as the water around
+a diver, needs a later order than the sky.
+
+`simplify` and `withLightShadow` keep the index, so triangles share their corners. Do not use `toNonIndexed` on a large model:
+it takes about twice the memory. `mergeGeometries` needs an index on all of its pieces or on none.
 
 What goes around the whole fjord is cut with `sectors`, so that only the parts in the picture are drawn. The shadows are drawn in
 every second picture on a trip. A slower phone gets a less sharp picture (`frameRate.ts`), and with it a less sharp mirror. None of this has been
@@ -427,6 +434,8 @@ Each vehicle gets the next place in `BERTHS`, by its order.
 After the launch it can be painted (`src/workshop/Painting.tsx`). `paint` in
 `vehicle.ts` says which of `PAINTS` it is built in, and `painted` in the model is the
 colour that is replaced everywhere, by `repaint`. `Body` is given the new colour.
+
+A page that shows vehicles calls `preloadVehicles`, so that their models are fetched beside the scene and not after it.
 
 There are no prices in a vehicle. The Workshop makes them from what the games can pay
 for the skills that are open (`src/workshop/rules.ts`), and `economy.test.ts` builds
@@ -503,6 +512,10 @@ picture. A heading of 0 is towards the player (+z), and a quarter turn is to +x.
 - A trip needs 3D, so its browser test is in `e2e/3d.spec.ts`. The demo has a button
   `+1` that finishes the next vehicle, and `window.trip` to move it.
 
+- The page (`Driving.tsx`) is drawn again only when something on it changes. What changes all the time, such as the fuel, is read
+  by the part that shows it, and what `DrivingScene` is given stays the same. Otherwise React goes through the whole scene every second.
+- `world.ts` asks hundreds of things whether they are near, 60 times a second. Compare `dx` and `dz` first: `Math.hypot` is slow.
+
 ## Offline and new versions
 
 `vite-plugin-pwa` makes the manifest and `sw.js`, which keeps a copy of every file.
@@ -515,6 +528,7 @@ mixes files from two versions.
   kept copy lets them through to the server.
 - `e2e/offline.spec.ts` turns the server off, and releases a new version while a
   game is open.
+- `public/_headers` lets a browser keep what is in `/assets/` for a year. Every name there changes with what is in the file.
 - The PNG icons are pictures of `public/icon.svg`. Change them together.
 
 ## Progress: `src/progress`
