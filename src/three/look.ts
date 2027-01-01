@@ -65,8 +65,8 @@ export const AIRS = {
     water: { deep: '#1a323d', ripple: 0.6, foam: 0, swell: 1 }, wet: 0.3, lamps: 1, rain: 0, snow: 1,
   },
   dark: {
-    sky: { zenith: '#101c33', horizon: '#56566b', ground: '#14171c', cloudLight: '#8a7480', cloudDark: '#1d2638', cover: 0.4 },
-    sun: { colour: '#b99bb0', strength: 0.5, disc: 0 }, skyLight: 1, haze: { colour: '#39415a', density: 0.0022 },
+    sky: { zenith: '#1b2b4a', horizon: '#6f6c82', ground: '#14171c', cloudLight: '#8a7480', cloudDark: '#1d2638', cover: 0.4 },
+    sun: { colour: '#b9a6c4', strength: 1.1, disc: 0 }, skyLight: 2.1, haze: { colour: '#4a526c', density: 0.0022 },
     water: { deep: '#0a1a26', ripple: 0.6, foam: 0, swell: 1 }, wet: 0.35, lamps: 0, rain: 0, snow: 0,
   },
 } as const satisfies Record<string, Air>;

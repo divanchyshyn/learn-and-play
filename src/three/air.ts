@@ -25,6 +25,7 @@ const sunDirection = new Vector3(...look.sunDirection).normalize();
 const uniformsOf = (mix: Mix) => ({
   uZenith: { value: mix.zenith }, uHorizon: { value: mix.horizon }, uGround: { value: mix.ground }, uCloudLight: { value: mix.cloudLight }, uCloudDark: { value: mix.cloudDark },
   uCover: { value: mix.cover }, uSunColour: { value: mix.sun }, uSunDirection: { value: sunDirection }, uDisc: { value: mix.disc },
+  uHaze: { value: mix.haze }, uHazeDensity: { value: mix.density },
 });
 /** For the sky that the light comes from: what it will be, and not what it is now. The sun itself is left out. */
 export const skyOf = (weather: Weather) => ({ ...uniformsOf(MIXES[weather]), uDisc: { value: 0 } });
@@ -44,7 +45,7 @@ export const air = {
   panes,
   uniforms: {
     ...uniformsOf(now),
-    uHaze: { value: now.haze }, uHazeDensity: { value: now.density }, uDeep: { value: now.deep }, uRipple: { value: now.ripple }, uFoam: { value: now.foam },
+    uDeep: { value: now.deep }, uRipple: { value: now.ripple }, uFoam: { value: now.foam },
     uWet: { value: now.wet }, uLamps: { value: now.lamps }, uGlint: { value: glint }, uSmoke: { value: smoke }, uRain: { value: now.rain }, uSnow: { value: now.snow },
   },
 };

@@ -3,13 +3,14 @@ import type { ThreeEvent } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLanguage, useWords } from '../language/useLanguage';
 import { PassingBy, Porpoises } from '../driving/AfloatScene';
-import { AdditiveBlending } from 'three';
+import { AdditiveBlending, BufferAttribute, RingGeometry } from 'three';
+import type { BufferGeometry } from 'three';
 import { WORDS as SHIFT } from '../shift/words';
 import { Crane, CRANE_AT, FitCamera, Glow, Harbour, Model, moored, QUAY, Sign, Stage, StillShadows } from '../three';
 import type { Weather } from '../three';
+import type { Extra } from '../three/surface';
 import type { Lamp } from '../three/harbour/Lamps';
 import { UNMIRRORED } from '../three/layers';
-import { glowTexture } from '../three/textures';
 import { useReducedMotion } from '../ui';
 import { Afloat, Building } from '../vehicles/HarbourScene';
 import type { InBuild, InHarbour } from '../vehicles/inHarbour';
@@ -85,7 +86,8 @@ function wayTo(slugs: readonly string[], [x, z]: readonly [number, number]): { h
   if (slugs.length === 0) return { home: 0, wide: 21 };
   const along = placesFor(slugs).map(({ at, sign }) => (at[0] + sign[0] - x) * right[0] + (at[2] + sign[2] - z) * right[1]);
   const [least, most] = [Math.min(...along), Math.max(...along)];
-  return { home: (least + most) / 2, wide: Math.max(21, Math.min(31, most - least + 9)) };
+  // The ones to the right stand nearer, and so further out in the picture than they are.
+  return { home: (least + most) / 2 + 2, wide: Math.max(21, Math.min(36, most - least + 13)) };
 }
 
 function View({ lit }: { lit: readonly string[] }) {
@@ -136,12 +138,36 @@ function Waiting({ entry, onTrip }: { entry: InHarbour; onTrip: (slug: string) =
   );
 }
 
-/** The light under the lamps, as it falls on the ground. Real lights would cost in every point of the picture. */
+/** What stands in the light of its own lamps. */
+const LAMPLIGHT: Extra = {
+  key: 'lamplight',
+  apply: (shader) => {
+    shader.fragmentShader = shader.fragmentShader
+      // Somebody has cleared the snow here.
+      .replace('float lies = uSnow', 'float lies = 0.0 * uSnow')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.74, 0.44) * (0.3 + 0.35 * max(vFacing.y, 0.0) + 0.25 * max(vFacing.z, 0.0));');
+  },
+};
+
+/** The light under a lamp, strongest in the middle. */
+function pool(): BufferGeometry {
+  const geometry = new RingGeometry(0.01, 6.5, 36, 8).rotateX(-Math.PI / 2);
+  const { position } = geometry.attributes;
+  const colours = new Float32Array(position!.count * 3);
+  for (let i = 0; i < position!.count; i += 1) {
+    const light = Math.max(0, 1 - Math.hypot(position!.getX(i), position!.getZ(i)) / 6.5) ** 2;
+    colours.set([0.62 * light, 0.38 * light, 0.17 * light], i * 3);
+  }
+  return geometry.setAttribute('color', new BufferAttribute(colours, 3));
+}
+
+/** The light that the lamps throw on the ground. Real lights would cost in every point of the picture. */
 function Pools({ lamps }: { lamps: readonly Lamp[] }) {
+  const geometry = useMemo(() => pool(), []);
+  useEffect(() => () => geometry.dispose(), [geometry]);
   return lamps.map(({ at: [x, , z] }) => (
-    <mesh key={`${x} ${z}`} position={[x, QUAY + 0.05, z + 0.4]} rotation-x={-Math.PI / 2} layers={UNMIRRORED}>
-      <planeGeometry args={[11, 11]} />
-      <meshBasicMaterial map={glowTexture()} color="#ffb765" transparent opacity={0.5} blending={AdditiveBlending} depthWrite={false} fog={false} />
+    <mesh key={`${x} ${z}`} geometry={geometry} position={[x, QUAY + 0.05, z]} layers={UNMIRRORED}>
+      <meshBasicMaterial vertexColors transparent blending={AdditiveBlending} depthWrite={false} fog={false} />
     </mesh>
   ));
 }
@@ -158,7 +184,8 @@ function Places({ activities, pointed, onOpen }: Pick<Props, 'activities' | 'poi
       lamps: all.filter(({ lit }) => lit).map(({ at, sign }): Lamp => ({ at: [at[0] + sign[0], at[1] + sign[1] + LIT_SIGN.middle + 1.6, at[2] + sign[2]], colour: '#ffcf8c' })),
     };
   }, [key]);
-  const make = useCallback(() => buildPlaces(places), [places]);
+  const make = useCallback(() => buildPlaces(places.filter(({ lit }) => !lit)), [places]);
+  const makeLit = useCallback(() => buildPlaces(places.filter(({ lit }) => lit)), [places]);
   useEffect(() => {
     document.body.style.cursor = hovered ? 'pointer' : '';
     return () => {
@@ -169,6 +196,7 @@ function Places({ activities, pointed, onOpen }: Pick<Props, 'activities' | 'poi
   return (
     <>
       <Model make={make} />
+      {lamps.length > 0 && <Model make={makeLit} extra={LAMPLIGHT} />}
       {lamps.length > 0 && <Glow key={key} lamps={lamps} size={6} />}
       {lamps.length > 0 && <Pools lamps={lamps} />}
       {places.map(({ slug, at, sign, press }, i) => {
@@ -199,7 +227,7 @@ function Places({ activities, pointed, onOpen }: Pick<Props, 'activities' | 'poi
               height={size.height}
               {...colours}
               background={marked && state !== 'closed' ? '#a8641c' : colours.background}
-              glow={state === 'lit' ? 0.9 : 0}
+              glow={state === 'lit' ? 0.9 : slug === 'workshop' && lamps.length > 0 ? 0.35 : 0}
               position={[sign[0], sign[1] + size.middle, sign[2]]}
               rotation={[0, (SIGN_TURN * Math.PI) / 180, 0]}
               {...events}

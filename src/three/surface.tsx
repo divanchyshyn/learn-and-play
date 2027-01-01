@@ -27,6 +27,7 @@ vFacing = mat3(modelMatrix) * normal;
 const FRAGMENT_HEAD = /* glsl */ `
 uniform sampler2D uNoise;
 uniform float uWet;
+uniform float uSnow;
 uniform float uScale;
 varying vec3 vAt;
 varying vec3 vFacing;
@@ -62,6 +63,9 @@ float dirt = wear * (0.55 * smoothstep(0.45, 0.8, broad.r) + 0.5 * upright * smo
 diffuseColor.rgb *= 1.0 - 0.6 * dirt;
 float rust = smoothstep(0.985, 1.12, wear * 0.62 + broad.g * 0.42 + fine.r * 0.2);
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.19, 0.075, 0.03) * (0.6 + fine.b), rust);
+// A thin layer of snow on what faces up.
+float lies = uSnow * smoothstep(0.55, 0.9, vFacing.y) * smoothstep(0.2, 0.5, broad.r * 0.5 + fine.r * 0.5);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.66, 0.71), lies * 0.85);
 float worn = clamp(vFinish.x + (fine.r - 0.5) * 0.45 * wear + dirt * 0.25 + rust * 0.4, 0.03, 1.0);
 float relief = (fine.r * 0.004 + fine.b * 0.0015) * wear / uScale;
 `;
@@ -92,6 +96,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.022, 0.027, 0.014) * (0.6 + fine
 float damp = uWet * smoothstep(0.3, 0.75, broad.r * 0.7 + middle.a * 0.45);
 float puddle = level * smoothstep(0.58, 0.64, uWet * (broad.a * 0.75 + middle.r * 0.3)) * (1.0 - tide);
 diffuseColor.rgb *= 1.0 - 0.32 * damp - 0.3 * puddle;
+// Snow that lies in patches, and is trodden away between them.
+float lies = uSnow * level * smoothstep(0.34, 0.56, broad.r * 0.55 + middle.r * 0.3 + fine.r * 0.15);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.66, 0.71), lies * 0.9);
 float worn = mix(0.93 - 0.35 * damp * level, 0.04, puddle);
 worn = mix(worn, 0.5, tide);
 float relief = (fine.r * 0.007 + fine.b * 0.003 + middle.r * 0.006 - joint * 0.008 * step(thin, 0.0451)) * (1.0 - puddle);
@@ -123,7 +130,7 @@ function dress(material: MeshStandardMaterial, colour: string, defines: Record<s
 export function Surface({ scale = 1, extra, ...rest }: { scale?: number; /** From outside the component. */ extra?: Extra } & MeshStandardMaterialParameters) {
   const material = useMemo(() => {
     const made = new MeshStandardMaterial({ vertexColors: true, ...rest });
-    dress(made, WORN, { OWN_FINISH: '' }, { uNoise: { value: noiseTexture() }, uWet: air.uniforms.uWet, uScale: { value: scale } }, true, extra);
+    dress(made, WORN, { OWN_FINISH: '' }, { uNoise: { value: noiseTexture() }, uWet: air.uniforms.uWet, uSnow: air.uniforms.uSnow, uScale: { value: scale } }, true, extra);
     return made;
     // Made once per use: its settings do not change while it is shown.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -136,7 +143,7 @@ export function Surface({ scale = 1, extra, ...rest }: { scale?: number; /** Fro
 export function CastConcrete({ colour = '#a3a29a' }: { colour?: string }) {
   const material = useMemo(() => {
     const made = new MeshStandardMaterial({ color: colour });
-    dress(made, CAST, { IN_WORLD: '' }, { uNoise: { value: noiseTexture() }, uWet: air.uniforms.uWet, uScale: { value: 1 } }, false);
+    dress(made, CAST, { IN_WORLD: '' }, { uNoise: { value: noiseTexture() }, uWet: air.uniforms.uWet, uSnow: air.uniforms.uSnow, uScale: { value: 1 } }, false);
     return made;
   }, [colour]);
   useEffect(() => () => material.dispose(), [material]);

@@ -31,6 +31,8 @@ uniform float uCover;
 uniform vec3 uSunColour;
 uniform vec3 uSunDirection;
 uniform float uDisc;
+uniform vec3 uHaze;
+uniform float uHazeDensity;
 varying vec3 vDirection;
 void main() {
   vec3 d = normalize(vDirection);
@@ -52,6 +54,8 @@ void main() {
   colour = mix(colour, mix(uCloudDark, uCloudLight, light), body * 0.92);
 
   colour += uSunColour * uDisc * smoothstep(0.99955, 0.9998, sun) * (1.0 - body);
+  // In thick weather the sky goes down into the haze, which hides the mountains too.
+  colour = mix(colour, uHaze, smoothstep(${look.haze.density.toFixed(5)}, 0.0048, uHazeDensity) * exp(-6.0 * up * up * up));
   colour = mix(colour, uGround, smoothstep(0.0, -0.05, d.y));
   gl_FragColor = vec4(colour, 1.0);
   #include <tonemapping_fragment>

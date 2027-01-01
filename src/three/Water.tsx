@@ -66,8 +66,12 @@ void main() {
   colour += uSunColour * glint;
 
   // In a storm the tops of the waves break, in streaks along the wind.
-  float crest = smoothstep(0.5, 0.68, wave.b * 0.78 + little.b * 0.34 * (0.5 + gust) - 0.16);
-  colour = mix(colour, uHaze * 1.5, crest * uFoam * 0.75);
+  if (uFoam > 0.0) {
+    vec2 wind = vec2(p.x * 0.94 + p.y * 0.34, p.y * 0.94 - p.x * 0.34);
+    float streak = texture2D(uRipples, wind * vec2(0.018, 0.085) + slow * 0.1 + uTime * vec2(-0.011, 0.0)).b;
+    float crest = smoothstep(0.52, 0.8, wave.b) * smoothstep(0.5, 0.75, streak) * (0.35 + 0.9 * little.b);
+    colour = mix(colour, uHaze * 1.45, min(crest * uFoam, 0.8));
+  }
 
   float haze = 1.0 - exp(-uHazeDensity * uHazeDensity * far * far);
   colour = mix(colour, uHaze, haze);
