@@ -320,7 +320,8 @@ Draw it with `<Model make={barrel} />`. The shapes are in `src/three/shapes.ts`:
 boxes, beams, rods, pipes, lathe work, plates, girders. Finishes are `painted(colour,
 wear)`, `steel`, `darkSteel`, `bronze`, `rubber`, `glass`, `timber` and `rope`. Put
 things that stand still together with `mergeGeometries` and `placed`, and keep
-apart only what moves. A game can add to the material of `Surface` with `extra`, as the
+apart only what moves. A pane or a sign on a wall must stand at least 10 cm out from it if it is seen from across the fjord,
+or it flickers, and it must be put on after `simplify`, as in `distantBoat`. A game can add to the material of `Surface` with `extra`, as the
 light through the waves in `src/games/fishing/sea.ts`. For many equal things that move, use an instanced mesh.
 
 What is the same in nearly every scene and takes long to build, such as the mountains and the town, is made
