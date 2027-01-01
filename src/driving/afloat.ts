@@ -56,17 +56,18 @@ export function ferry(): { solid: BufferGeometry; panes: BufferGeometry; lamps: 
   solid.add(box(4.6, 2.1, 5.2, 0.12).translate(0, DECK + 7.4, 0), white).add(bar(5.2, 0.14, 5.9).translate(0, DECK + 8.5, 0), navy);
   solid.add(turned([[0, 0.55], [1.7, 0.46], [1.75, 0]], 12).translate(-4.4, DECK + 6.3, 1.9), navy).add(turned([[0, 0.55], [1.7, 0.46], [1.75, 0]], 12).translate(4.4, DECK + 6.3, -1.9), navy);
   solid.add(rod([0, DECK + 8.5, 0], [0, DECK + 11.2, 0], 0.07, 6), white).add(bar(0.12, 0.12, 1.7).translate(0, DECK + 9.6, 0), white);
+  // The panes are so far out from the walls that they do not flicker when seen from across the fjord.
   for (const way of [1, -1]) {
     const pane = (x: number, y: number, z: number, w: number, h: number, light: number) => {
       const s = way;
       panes.shine([[x - (s * w) / 2, y - h / 2, z * s], [x + (s * w) / 2, y - h / 2, z * s], [x + (s * w) / 2, y + h / 2, z * s], [x - (s * w) / 2, y + h / 2, z * s]], light);
     };
-    for (let i = 0; i < 7; i += 1) pane(-4.8 + i * 1.6, DECK + 5.25, 3.33, 1.15, 0.95, 1.05 + (i % 3) * 0.12);
-    for (let i = 0; i < 3; i += 1) pane(-1.4 + i * 1.4, DECK + 7.7, 2.63, 1.15, 0.85, 0.5);
+    for (let i = 0; i < 7; i += 1) pane(-4.8 + i * 1.6, DECK + 5.25, 3.42, 1.15, 0.95, 1.05 + (i % 3) * 0.12);
+    for (let i = 0; i < 3; i += 1) pane(-1.4 + i * 1.4, DECK + 7.7, 2.72, 1.15, 0.85, 0.5);
     // Seen from ahead.
     const front = (x: number, y: number, z: number, w: number, h: number, light: number) => panes.shine([[x * way, y - h / 2, z + (way * w) / 2], [x * way, y - h / 2, z - (way * w) / 2], [x * way, y + h / 2, z - (way * w) / 2], [x * way, y + h / 2, z + (way * w) / 2]], light);
-    for (const z of [-2, -0.7, 0.7, 2]) front(2.33, DECK + 7.7, z, 1.1, 0.9, 0.5);
-    for (const z of [-2.2, 0, 2.2]) front(6.03, DECK + 5.25, z, 1.5, 0.95, 1.1);
+    for (const z of [-2, -0.7, 0.7, 2]) front(2.42, DECK + 7.7, z, 1.1, 0.9, 0.5);
+    for (const z of [-2.2, 0, 2.2]) front(6.12, DECK + 5.25, z, 1.5, 0.95, 1.1);
   }
   // Cars on their way over.
   const cars = [['#8e2f22', -9, 1.4], ['#c9c8c0', -3.6, 1.6], ['#2b4a66', 2, 1.4], ['#5d6b64', 8, 1.5], ['#b9862c', -6, -1.5], ['#3a3f42', 5, -1.5]] as const;

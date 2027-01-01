@@ -2,12 +2,11 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { Euler, InstancedMesh, MathUtils, Matrix4, MeshBasicMaterial, Quaternion, Vector3 } from 'three';
 import type { BufferGeometry, Object3D } from 'three';
-import { fishingBoat, Glow, Model, Wake } from '../three';
+import { distantBoat, Glow, Model, Wake } from '../three';
 import { Gulls } from '../three/island/Movers';
 import type { Lamp } from '../three/harbour/Lamps';
 import { yacht } from '../three/island/things';
 import { skin } from '../three/shapes';
-import { simplify } from '../three/simplify';
 import { finish, Solid } from '../three/solid';
 import { Surface } from '../three/surface';
 import { useReducedMotion } from '../ui';
@@ -43,7 +42,7 @@ function Standing({ make, dark = false }: { make: () => Made; /** Nobody has put
   );
 }
 
-const trawler = (): BufferGeometry => simplify(fishingBoat(), 0.17).scale(2, 2, 2);
+const trawler = (): BufferGeometry => distantBoat(0.17).scale(2, 2, 2);
 /** Under sail: the yacht with its cloth up. */
 const sailing = (): Made => {
   const cloth = { ...finish.painted('#e6e0d0', 0.1), roughness: 1 };
