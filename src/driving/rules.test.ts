@@ -46,7 +46,7 @@ const levels = [0, 60, 90, 150, 300];
 describe.each(levels)('for a player who has solved %i problems', (solved) => {
   const players = Array.from({ length: 2 }, (_, seed) => playerWith(solved, seed));
 
-  it('costs about a minute of play for a minute at full speed', () => {
+  it('gives more than a minute at full speed for a minute of play', () => {
     for (const progress of players) {
       const minute = games.map(({ slug, skills, paid }) => {
         const rng = createRng(slug);
@@ -57,8 +57,8 @@ describe.each(levels)('for a player who has solved %i problems', (solved) => {
       const earned = minute.reduce((sum, pay) => sum + pay, 0) / minute.length;
       const { litres, offer } = fuelOffers(skillsOf(progress)).at(-1)!;
       const bought = (earned / (offer.price / litres)) * LITRE / burnt(1, 60);
-      expect(bought, `${earned.toFixed(1)} kr a minute, ${litres} for ${offer.price} kr`).toBeGreaterThan(0.7);
-      expect(bought, `${earned.toFixed(1)} kr a minute, ${litres} for ${offer.price} kr`).toBeLessThan(1.25);
+      expect(bought, `${earned.toFixed(1)} kr a minute, ${litres} for ${offer.price} kr`).toBeGreaterThan(1);
+      expect(bought, `${earned.toFixed(1)} kr a minute, ${litres} for ${offer.price} kr`).toBeLessThan(1.9);
     }
   });
 
@@ -88,6 +88,13 @@ describe.each(levels)('for a player who has solved %i problems', (solved) => {
       }
     }
   });
+});
+
+it('becomes only a little dearer as the player learns more', () => {
+  const full = (skills: Parameters<typeof fuelOffers>[0]) => fuelOffers(skills).at(-1)!.offer.price;
+  const first = full(skillsOf(createProgress(null)));
+  expect(full(SKILL_IDS)).toBeGreaterThan(first);
+  expect(full(SKILL_IDS)).toBeLessThanOrEqual(first * 1.6);
 });
 
 it('keeps its price until fuel is bought', () => {
