@@ -1,5 +1,6 @@
 import { Matrix4 } from 'three';
 import type { Material, Mesh } from 'three';
+import { swapForShadow } from './lightShadow';
 
 /** The picture in which the shadows were last drawn. */
 let latest = -1;
@@ -40,6 +41,7 @@ export function ownShadow(mesh: Mesh | null): void {
     drawn = latest = renderer.info.render.frame;
     whenDrawn.copy(mesh.matrixWorld);
   };
+  swapForShadow(mesh);
   mesh.onBeforeRender = () => {
     // It casts none, or was outside the shadows.
     if (drawn !== latest || !mesh.castShadow) whenDrawn.copy(mesh.matrixWorld);

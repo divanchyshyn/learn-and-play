@@ -15,6 +15,9 @@ const FAR_GRID = 0.11;
 /** The waves blur everything smaller than this when it is mirrored. */
 const IN_MIRROR = 0.16;
 
+/** In the Workshop its shadow falls a few metres away, and is drawn with about 3 cm to a point. */
+const IN_SHADOW = 0.09;
+
 const loaded = new Map<string, Promise<{ default: VehicleModel }>>();
 
 function load(vehicle: VehicleEntry): Promise<{ default: VehicleModel }> {
@@ -67,7 +70,7 @@ export function VehicleBody({ model, parts, colour, time, trip, far = false, gri
   return (
     <>
       <model.Body colour={colour} far={far} />
-      {names && <Model make={make} mirrored={trip && IN_MIRROR} />}
+      {names && <Model make={make} mirrored={far ? undefined : IN_MIRROR} shadowed={far || trip ? undefined : IN_SHADOW} />}
       {lamps.length > 0 && <Glow lamps={lamps} size={1.3} />}
       {running && time && <running.Look time={time} />}
       {running?.Live && trip && <running.Live trip={trip} />}

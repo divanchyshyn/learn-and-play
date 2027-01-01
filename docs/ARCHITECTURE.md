@@ -360,7 +360,7 @@ with the shadows and the mirror in the sea, one picture has at most this after t
 | Page | 375 × 812 | 1280 × 800 |
 | --- | --- | --- |
 | A trip with the tugboat, off the town | 342,000 triangles | 354,000 triangles |
-| The Workshop with the tugboat | 341,000 triangles | not counted |
+| The Workshop with a tugboat that lacks one part | 350,000 triangles | 371,000 triangles |
 | Brua, the heaviest of the other games | 209,000 triangles | 214,000 triangles |
 | The base with all the vehicles | 415,000 triangles | not counted |
 | Under water, at the gate of the fortress | 310,000 triangles | not counted |
@@ -371,6 +371,9 @@ which is seen best on what is far away. So save on what is in it, never on how o
 - `UNMIRRORED`: in the picture, not in the mirror. Small things, foam, and what has a stand-in. A press does not find it.
 - `STAND_IN`: only in the mirror, a simpler shape of something large. `<Model mirrored={0.16} />` makes one by itself.
 - `DETAIL`: in the mirror only until the device gets slow.
+
+A shadow is coarse too. `<Model shadowed={0.09} />` casts the shadow of a simpler shape (`lightShadow.ts`), as the vehicle and
+the people in the Workshop do.
 
 The trip, the Workshop and the games were counted again after this. The two other rows are older.
 

@@ -4,6 +4,7 @@ import { MeshBasicMaterial } from 'three';
 import type { BufferGeometry, Mesh } from 'three';
 import { Glow } from '../harbour/Lamps';
 import { STAND_IN, UNMIRRORED } from '../layers';
+import { swapForShadow, withLightShadow } from '../lightShadow';
 import { once } from '../once';
 import { Quality } from '../quality';
 import { simplify } from '../simplify';
@@ -18,6 +19,7 @@ interface Seen { x: number; z: number; far: number; shadows: boolean }
 interface Both extends Built { simpler: BufferGeometry }
 function Standing({ make, seen }: { make: () => Both; seen: Seen }) {
   const small = useRef<Mesh>(null);
+  useEffect(() => swapForShadow(small.current!), []);
   const slower = useContext(Quality);
   useFrame(({ camera: { position } }) => {
     small.current!.visible = Math.hypot(position.x - seen.x, position.z - seen.z) < Math.max(70, seen.far / (1 + slower));
@@ -43,11 +45,11 @@ function Standing({ make, seen }: { make: () => Both; seen: Seen }) {
 }
 
 /** With a simpler shape for the mirror in the sea. */
-const both = (make: () => Built) => once((): Both => {
+const both = (make: () => Built, lightly = false) => once((): Both => {
   const built = make();
-  return { ...built, simpler: simplify(built.solid, 0.2) };
+  return { ...built, small: lightly ? withLightShadow(built.small, 0.06) : built.small, simpler: simplify(built.solid, 0.2) };
 });
-const [yardOnce, yardNear, quarterOnce] = [both(yardLife), both(() => yardLife(true)), both(quarter)];
+const [yardOnce, yardNear, quarterOnce] = [both(yardLife), both(() => yardLife(true), true), both(quarter)];
 const YARD: Seen = { x: 12, z: -2, far: 130, shadows: true };
 const SQUARE: Seen = { x: 50, z: 66, far: 140, shadows: false };
 const AROUND_YARD = { x: 22, z: -24, y: 17, wide: 21 } as const;
