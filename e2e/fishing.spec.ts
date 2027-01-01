@@ -1,38 +1,32 @@
 import { expect, test } from '@playwright/test';
 import { expectGoodLayout, watch } from './checks';
+import { fill, rightFish, wrongFish } from './scale';
 
-test('delivers a wrong catch, then one that weighs exactly enough', async ({ page, baseURL }) => {
+test('gives help after a wrong catch, and does it itself after the second', async ({ page, baseURL }) => {
   const problems = watch(page, baseURL!);
   await page.goto('/');
   await page.getByRole('link', { name: 'Tallfiske' }).click();
-  const question = page.getByText(/^Havna vil ha akkurat/);
-  await expect(question).toBeVisible();
+  const first = await rightFish(page);
   await expectGoodLayout(page);
-  const goal = Number((await question.innerText()).match(/\d+/)![0]);
-  const fish = page.getByRole('group', { name: 'Fisk' }).getByRole('button');
-  const weights = (await fish.allInnerTexts()).map((text) => parseInt(text, 10));
-  const aboard = await fish.evaluateAll((all) => all.map((button) => button.getAttribute('aria-pressed') === 'true'));
-
-  const sets = Array.from({ length: 2 ** weights.length }, (_, set) => weights.map((_, i) => (set & (1 << i)) !== 0));
-  const weigh = (set: readonly boolean[]): number => weights.reduce((sum, n, i) => sum + (set[i] ? n : 0), 0);
-  const right = sets.find((set) => weigh(set) === goal)!;
-  const wrong = sets.find((set) => weigh(set) > 0 && weigh(set) < goal)!;
-  let now = aboard;
-  const catchOnly = async (set: boolean[]) => {
-    for (const [i, wanted] of set.entries()) if (wanted !== now[i]) await fish.nth(i).click();
-    now = set;
-  };
-
-  await catchOnly(wrong);
-  await page.getByRole('button', { name: 'Lever fangsten' }).click();
-  await expect(page.getByText(`Fangsten veier ${weigh(wrong)} kg. ${goal - weigh(wrong)} kg for lite.`)).toBeVisible();
+  await fill(page, wrongFish(first));
+  await expect(page.getByText(/^For (lite|mye)\.$/)).toBeVisible();
+  await expect(page.getByRole('img', { name: /\?|er på plass|i alt|er \d+\./ }).first()).toBeVisible();
   await expectGoodLayout(page);
-
-  await catchOnly(right);
-  await page.getByRole('button', { name: 'Lever fangsten' }).click();
+  await fill(page, first);
   await expect(page.getByText(/^Akkurat!/)).toBeVisible();
-  await expect(page.getByRole('banner')).not.toContainText(/\b20 kr/);
+  await expect(page.getByRole('banner')).toContainText('23 kr');
   await page.keyboard.press('Enter');
-  await expect(page.getByText('fangst 2 av 4')).toBeVisible();
+
+  await expect(page.getByText('fangst 2 av 4')).toBeAttached();
+  const second = await rightFish(page);
+  await fill(page, wrongFish(second));
+  await expect(page.getByText(/^For (lite|mye)\.$/)).toBeVisible();
+  await fill(page, wrongFish(second));
+  await expect(page.getByText('Slik gjør du det.')).toBeVisible();
+  await expectGoodLayout(page);
+  await expect(page.getByRole('button', { name: 'Videre' })).toHaveAttribute('aria-disabled', 'false');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('fangst 3 av 4')).toBeAttached();
+  await expect(page.getByRole('banner')).toContainText('23 kr');
   expect(problems).toEqual([]);
 });
