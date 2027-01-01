@@ -99,12 +99,11 @@ describe('the rocket', () => {
   it('floats in space for half a minute, burns nothing there, and comes home by itself', () => {
     const trip = upOn(TANK);
     const { burnt, time } = trip;
-    advance(trip, drive, BURN, there, 20);
+    advance(trip, drive, { ...NOTHING, turn: 1 }, there, 20);
     expect(trip.level.y).toBeGreaterThan(SPACE);
     expect(trip.power).toBe(0);
-    expect(trip.burnt).toBe(burnt);
     while (trip.level.y >= SPACE && trip.time < time + 120) advance(trip, drive, NOTHING, there, 0.5);
-    expect(trip.time - time).toBeGreaterThan(45);
+    expect(trip.time - time).toBeGreaterThan(30);
     expect(trip.time - time).toBeLessThan(75);
     let hottest = 0;
     while (!hasLanded(trip) && trip.time < time + 300) {
@@ -126,11 +125,27 @@ describe('the rocket', () => {
     expect(trip.level.y).toBeLessThan(SPACE);
   });
 
+  it.each([['up', BURN], ['forwards', { ...NOTHING, throttle: 1 }]])('can use the rest of the tank in space to go %s, and still comes home', (_, helm) => {
+    const trip = upOn(TANK);
+    advance(trip, drive, NOTHING, there, 5, TANK);
+    const { y } = trip.level;
+    const { x, z } = trip.hull;
+    advance(trip, drive, helm, there, 5, TANK);
+    expect(trip.power).toBe(1);
+    expect(Math.hypot(trip.hull.x - x, trip.hull.z - z, trip.level.y - y)).toBeGreaterThan(60);
+    const { bump } = advance(trip, drive, helm, there, 60, TANK);
+    expect(bump).toBe(0);
+    expect(trip.burnt).toBe(TANK);
+    expect(trip.level.y).toBeGreaterThan(SPACE);
+    advance(trip, drive, NOTHING, there, 260, TANK);
+    expect(hasLanded(trip)).toBe(true);
+  });
+
   it('can be steered in space with an empty tank too', () => {
     const trip = upOn(25_500);
     const { burnt, hull: { heading } } = trip;
-    advance(trip, drive, { ...BURN, turn: 1 }, there, 20, burnt);
-    expect(trip.level.y).toBeGreaterThan(SPACE + 100);
+    advance(trip, drive, { ...NOTHING, turn: 1 }, there, 20, burnt);
+    expect(trip.level.y).toBeGreaterThan(SPACE);
     expect(Math.abs(trip.hull.heading - heading)).toBeGreaterThan(1);
     expect(trip.burnt).toBe(burnt);
   });

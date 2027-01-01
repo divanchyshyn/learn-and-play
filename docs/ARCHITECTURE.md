@@ -446,7 +446,7 @@ picture. A heading of 0 is towards the player (+z), and a quarter turn is to +x.
 | `whale.ts` | Where the whale is, by time |
 | `HighScene.tsx` | High up, for all that flies: the pad on the mountain, and the clouds, which come into sight on the way up |
 | `SpaceScene.tsx`, `space.ts` | The Earth, the Moon, a comet, the stars and the black sky. They are painted in one draw call on a sphere around the camera, which fades in over the fjord from 420 to 1,100 m. The fjord is then too far down to be drawn |
-| `OrbitScene.tsx`, `orbit.ts` | The space station, satellites and a row of small ones, around where the rocket floats |
+| `OrbitScene.tsx`, `orbit.ts`, `passes.ts` | The space station, satellites and a row of small ones, and when and where they pass the rocket in space |
 | `floating.ts` | Gliding, bumping into what stands still, and two hulls that push each other |
 | `trip.ts` | One trip: the boat, the barge, the traffic, time, and fuel that is used |
 | `traffic.ts` | The ferry and the other boats: their courses, and how they wait for what is ahead. The base shows them too |

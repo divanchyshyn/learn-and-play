@@ -148,7 +148,7 @@ export function advance(trip: Trip, drive: Drive, helm: Helm, there: readonly Ro
   while (trip.rest >= STEP - 1e-9) {
     trip.rest -= STEP;
     trip.time += STEP;
-    // Where nothing is burnt, an empty tank does not matter.
+    // What burns nothing can be done with an empty tank too.
     const fuelled = trip.burnt < fuel || flies?.burns?.(trip.level, helm) === 0;
     const asked: Helm = fuelled ? helm : flies?.alone(trip) ?? { ...STILL, turn: helm.turn };
     const now = flies?.guides?.(trip, asked) ?? asked;
@@ -180,7 +180,8 @@ export function advance(trip: Trip, drive: Drive, helm: Helm, there: readonly Ro
     const own = kept(hull, drive.shape, around, y, y === undefined ? undefined : inland);
     const from = trip.hull;
     trip.hull = own.hull;
-    bump = Math.max(bump, own.bump);
+    // There is nothing to hit in space, only an end to how far it goes.
+    if (trip.level.y < (flies?.space ?? Infinity)) bump = Math.max(bump, own.bump);
     if (flies) {
       const widest = Math.max(...drive.shape.fenders.map(({ radius }) => radius));
       let below = flies.land === 'stops' ? belowAt(trip.hull.x, trip.hull.z, widest, trip.level.y) : null;

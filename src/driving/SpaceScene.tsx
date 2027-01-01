@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
-import { BackSide, Color, DirectionalLight, Mesh, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
+import { BackSide, Color, DirectionalLight, Mesh, ShaderMaterial, SphereGeometry, Vector2, Vector3 } from 'three';
 import type { Scene } from 'three';
 import { look } from '../three';
 import { noiseTexture } from '../three/textures';
@@ -15,6 +15,8 @@ const AROUND = 160;
 const FURTHER = { from: 3000, times: 8 } as const;
 /** Larger than it is, so that its craters can be seen. In radians from its middle to its edge. */
 const MOON = { at: toward(50, -33), size: 0.052 } as const;
+/** How far the Earth moves below for each metre sideways, in radians. */
+const OVER = 0.0006;
 const COMET = toward(350, -20);
 const VERTEX = /* glsl */ `
 uniform float uFar;
@@ -39,6 +41,8 @@ uniform vec3 uZenith;
 uniform vec3 uHaze;
 uniform vec3 uSunColour;
 uniform vec3 uMoon;
+/** How far it has flown over the Earth. */
+uniform vec2 uOver;
 uniform float uMoonSize;
 uniform vec3 uComet;
 varying vec3 vWay;
@@ -117,7 +121,7 @@ vec4 moon(vec3 d, float pixel) {
 }
 vec3 ground(vec3 n, vec3 d, float far) {
   // Flat around the point right below, and it turns slowly.
-  vec2 p = n.xz * (acos(clamp(n.y, -1.0, 1.0)) / max(length(n.xz), 1e-5)) + vec2(uTime * 0.0006, 0.37);
+  vec2 p = n.xz * (acos(clamp(n.y, -1.0, 1.0)) / max(length(n.xz), 1e-5)) + vec2(uTime * 0.0006, 0.37) + uOver;
   float broad = texture2D(uNoise, p * 0.42 + 0.13).a * 0.66 + texture2D(uNoise, p * 1.9).r * 0.26 + texture2D(uNoise, p * 9.0).r * 0.08;
   float land = smoothstep(0.515, 0.53, broad);
   float dry = texture2D(uNoise, p * 1.3 + 0.5).r;
@@ -205,7 +209,7 @@ function earth(): Mesh<SphereGeometry, ShaderMaterial> {
       uSun: { value: sun }, uDay: { value: new Vector3(sun.x, 1.05, sun.z).normalize() },
       uHorizon: { value: new Color(look.sky.horizon) }, uZenith: { value: new Color(look.sky.zenith) }, uHaze: { value: new Color(look.haze.colour) },
       uSunColour: { value: new Color(look.sun.colour) },
-      uFar: { value: 1 }, uMoon: { value: new Vector3(...MOON.at) }, uMoonSize: { value: MOON.size }, uComet: { value: new Vector3(...COMET) },
+      uFar: { value: 1 }, uOver: { value: new Vector2() }, uMoon: { value: new Vector3(...MOON.at) }, uMoonSize: { value: MOON.size }, uComet: { value: new Vector3(...COMET) },
     },
   }));
   mesh.frustumCulled = false;
@@ -237,12 +241,13 @@ export function Space({ space }: { space: number }) {
     const show = isGone(y);
     if (show === 0 && !made.visible) return;
     const way = wayUp(y, space);
-    const { uShow, uHigh, uAir, uFar } = made.material.uniforms;
+    const { uShow, uHigh, uAir, uFar, uOver } = made.material.uniforms;
     made.visible = show > 0;
     uShow!.value = show;
     uHigh!.value = heightOver(way);
     uAir!.value = airAt(way);
     uFar!.value = y > FURTHER.from ? FURTHER.times : 1;
+    (uOver!.value as Vector2).set(camera.position.x, camera.position.z).multiplyScalar(OVER);
     sun.current ??= scene.getObjectsByProperty('isDirectionalLight', true).find((one): one is DirectionalLight => one instanceof DirectionalLight && one.castShadow);
     light(scene, sun.current, airAt(way));
   });

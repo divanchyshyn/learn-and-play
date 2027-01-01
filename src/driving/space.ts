@@ -12,8 +12,8 @@ const soft = (value: number, from: number, to: number): number => {
 
 /** How much of the fjord is gone, from 0 to 1. */
 export const isGone = (y: number): number => soft(y, ...TAKES_OVER);
-/** How much of the way to space this is, from 0 to 1. */
-export const wayUp = (y: number, space: number): number => Math.min(1, Math.max(0, (y - TAKES_OVER[0]) / (space - TAKES_OVER[0])));
+/** How much of the way to space this is, from 0 to 1, and a little more further out. */
+export const wayUp = (y: number, space: number): number => Math.min(1.4, Math.max(0, (y - TAKES_OVER[0]) / (space - TAKES_OVER[0])));
 /** How high above the Earth the picture is drawn from, in radii of it. */
 export const heightOver = (way: number): number => 0.0006 + LOOKS_LIKE * way ** 1.7;
 /** The camera looks further down and sees more, the higher it is: radians and degrees to add. */

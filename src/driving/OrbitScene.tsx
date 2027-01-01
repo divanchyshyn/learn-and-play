@@ -1,77 +1,94 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import type { RefObject } from 'react';
-import { InstancedMesh, Matrix4, MeshStandardMaterial } from 'three';
-import type { Group } from 'three';
+import { InstancedMesh, MathUtils, Matrix4, MeshStandardMaterial } from 'three';
+import type { Group, Object3D } from 'three';
 import { Model } from '../three';
-import { clock } from '../three/sea';
 import { flatSatellite, satellite, station } from './orbit';
-import { toward } from './space';
+import { alongOf, ROW, SATELLITES, sizeAt, STATION } from './passes';
+import type { Pass } from './passes';
 import type { Trip } from './trip';
 
-/** What the rocket meets in space. It is all around where the rocket floats, and seen only from near there. */
+/** What the rocket meets in space, on its way past it. */
 
 /** The rocket floats about so high above where space begins. */
 const FLOATS = 250;
 /** Metres below that from where it can be seen: it comes down into the picture from above. */
 const SEEN = 1400;
+/** How they lie, in radians, and how they turn in a second. */
+const TURNS = [[0.95, 0.5, 0.25, 0.05], [0.8, 0.3, 0.5, -0.07], [-0.9, 1.9, -0.3, 0.04]] as const;
 
-/** Which way, how far down and how far away, and how it turns. The berth of the rocket looks at 58 degrees. */
-const STATION = { at: toward(67, -31, 300), turn: [0.35, 0.5, 0.16] } as const;
-const SATELLITES = [
-  { at: toward(20, -24, 85), turn: [0.95, 0.5, 0.25], spin: 0.05 },
-  { at: toward(165, -14, 70), turn: [0.8, 0.3, 0.5], spin: -0.07 },
-  { at: toward(265, 12, 95), turn: [-0.9, 1.9, -0.3], spin: 0.04 },
-] as const;
-
-/** A row of equal satellites, like pearls on a string. They pass slowly, one place at a time, so the row never ends. */
-const ROW = { many: 26, apart: 26, speed: 3 } as const;
-const PASSES = { at: toward(108, -12, 330), heading: 2.1 } as const;
 function row(): InstancedMesh {
   const mesh = new InstancedMesh(flatSatellite(), new MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.2, emissive: '#aab4c4', emissiveIntensity: 0.25 }), ROW.many);
   mesh.frustumCulled = false;
   return mesh;
 }
-const one = new Matrix4();
-function pass(mesh: InstancedMesh): void {
-  const on = (clock.value * ROW.speed) % ROW.apart;
+/** `time` is null for those who prefer less movement: then it stands still half-way. */
+function put(one: Object3D, pass: Pass, time: number | null): void {
+  const along = time === null ? 0 : alongOf(pass, time);
+  const size = along === null ? 0 : sizeAt(pass, along);
+  one.visible = size > 0;
+  if (!one.visible) return;
+  const { near: [x, y, z], way } = pass;
+  one.position.set(x + way[0] * along!, y + way[1] * along!, z + way[2] * along!);
+  one.scale.setScalar(size);
+}
+const place = new Matrix4();
+function putRow(mesh: InstancedMesh, time: number | null): void {
+  const first = time === null ? (ROW.many * ROW.apart) / 2 : alongOf(ROW, time);
+  mesh.visible = first !== null;
+  if (first === null) return;
+  const { near: [x, y, z], way } = ROW;
   for (let i = 0; i < ROW.many; i += 1) {
-    const along = (i - ROW.many / 2) * ROW.apart + on;
-    // They come and go by growing and shrinking at the ends. The row bends with the Earth.
-    const size = Math.min(1, (ROW.many / 2 - Math.abs(along / ROW.apart)) / 2);
-    mesh.setMatrixAt(i, one.makeScale(size, size, size).setPosition(along, -(along ** 2) / 2600, 0));
+    const along = first - i * ROW.apart;
+    const size = sizeAt(ROW, along);
+    mesh.setMatrixAt(i, place.makeScale(size, size, size).setPosition(x + way[0] * along, y + way[1] * along, z + way[2] * along));
   }
   mesh.instanceMatrix.needsUpdate = true;
 }
 
 export function Orbit({ trip, space }: { trip: RefObject<Trip>; space: number }) {
   const all = useRef<Group>(null);
-  const turning = useRef<Group>(null);
+  const large = useRef<Group>(null);
+  const small = useRef<Group>(null);
+  /** When it came up here. */
+  const began = useRef(0);
+  /** How high they pass. It follows the rocket while that is in space, and stays there when it falls. */
+  const high = useRef(0);
   const pearls = useMemo(() => row(), []);
   useEffect(() => () => {
     pearls.geometry.dispose();
     (pearls.material as MeshStandardMaterial).dispose();
     pearls.dispose();
   }, [pearls]);
-  useFrame(() => {
-    const { hull, level } = trip.current;
+  useFrame((_, delta) => {
+    const { hull, level, time, calm } = trip.current;
     const group = all.current!;
-    group.visible = level.y > space + FLOATS - SEEN;
-    if (!group.visible) return;
-    group.position.set(hull.x, space + FLOATS, hull.z);
-    turning.current!.children.forEach((child, i) => {
-      const { turn: [x, y, z], spin } = SATELLITES[i]!;
-      child.rotation.set(x, y + clock.value * spin, z);
+    const isThere = level.y > space + FLOATS - SEEN;
+    if (isThere && !group.visible) {
+      began.current = time;
+      high.current = Math.max(space + FLOATS, level.y);
+    }
+    if (level.y > space) high.current = MathUtils.damp(high.current, level.y, 0.9, Math.min(delta, 0.1));
+    group.visible = isThere;
+    if (!isThere) return;
+    group.position.set(hull.x, high.current, hull.z);
+    const since = calm ? null : time - began.current;
+    put(large.current!, STATION, since);
+    small.current!.children.forEach((child, i) => {
+      put(child, SATELLITES[i]!, since);
+      const [x, y, z, spin] = TURNS[i]!;
+      child.rotation.set(x, y + (since ?? 0) * spin, z);
     });
-    pass(pearls);
+    putRow(pearls, since);
   });
   return (
     <group ref={all} visible={false}>
-      <Model make={station} position={[...STATION.at]} rotation={[...STATION.turn]} castShadow={false} receiveShadow={false} />
-      <group ref={turning}>
-        {SATELLITES.map(({ at }) => <Model key={at[0]} make={satellite} position={[...at]} castShadow={false} receiveShadow={false} />)}
+      <group ref={large}><Model make={station} rotation={[0.35, 0.5, 0.16]} castShadow={false} receiveShadow={false} /></group>
+      <group ref={small}>
+        {SATELLITES.map(({ first }) => <group key={first}><Model make={satellite} castShadow={false} receiveShadow={false} /></group>)}
       </group>
-      <group position={[...PASSES.at]} rotation={[0, PASSES.heading, 0]}><primitive object={pearls} /></group>
+      <primitive object={pearls} />
     </group>
   );
 }
