@@ -49,13 +49,14 @@ it('fills an empty tank in one go for a new player', async () => {
   await user.click(button('Fyll helt opp'));
   expect(button('Fyll helt opp')).toBeDisabled();
   expect(button('Mer')).toBeDisabled();
-  expect(screen.getByText('30 liter for 90 kr')).toBeVisible();
+  expect(screen.getByText('30 liter for 75 kr')).toBeVisible();
   await user.click(button('Kjøp'));
-  for (let i = 0; i < 4; i += 1) await user.click(button('Legg 20 kr'));
+  for (let i = 0; i < 3; i += 1) await user.click(button('Legg 20 kr'));
   await user.click(button('Legg 10 kr'));
+  await user.click(button('Legg 5 kr'));
   await user.click(button('Betal'));
   expect(fuelIn(state().vehicles.tugboat)).toBe(30_000);
-  expect(state().kroner).toBe(10);
+  expect(state().kroner).toBe(25);
 });
 
 it('shows the way to the games when there is too little, and the way back', async () => {
