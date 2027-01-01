@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from '../app/router';
 import { newSeed } from '../app/seed';
-import { useLanguage, useWords } from '../language/useLanguage';
+import { useWords } from '../language/useLanguage';
 import { fuelIn, progress, useProgress } from '../progress';
 import { Button, buttonClass, play, ReadAloud } from '../ui';
 import type { PartDefinition } from '../vehicles/contract';
@@ -16,16 +16,12 @@ import styles from './Driving.module.css';
 
 interface Props {
   vehicle: VehicleEntry;
-  /** Closes it. Left out when the tank is empty. */
-  onBack?: () => void;
-  /** Left out when it is home already. */
-  onTow?: () => void;
+  onBack: () => void;
   onFilled: () => void;
 }
 
 /** Buying fuel: choose how much, and work out what it costs. */
-export function Pump({ vehicle, onBack, onTow, onFilled }: Props) {
-  const language = useLanguage();
+export function Pump({ vehicle, onBack, onFilled }: Props) {
   const t = useWords(WORDS);
   const energy = vehicle.drives!;
   const amountOf = useAmount(energy);
@@ -61,11 +57,10 @@ export function Pump({ vehicle, onBack, onTow, onFilled }: Props) {
 
   const cheapest = offers[0]?.offer.price ?? 0;
   const poor = offers.length > 0 && cheapest > kroner;
-  const says = !now ? t.full
+  const text = !now ? t.full
     : poor ? t.earnMore(amountOf(offers[0]!.litres), cheapest, cheapest - kroner)
     : short ? t.tooDear
     : t.howMuch;
-  const text = onBack ? says : `${energy.empty[language]} ${says}`;
   const price = now && t.whole(amount, now.offer.price);
   const choose = (next: number) => {
     setChosen(next);
@@ -95,8 +90,7 @@ export function Pump({ vehicle, onBack, onTow, onFilled }: Props) {
         </div>
       )}
       <div className={styles.row}>
-        {onBack && <Button onClick={onBack}>{t.back}</Button>}
-        {!onBack && onTow && <Button onClick={onTow}>{energy.home[language]}</Button>}
+        <Button onClick={onBack}>{t.back}</Button>
         {now && !poor && <Button disabled={at === offers.length - 1} onClick={() => choose(offers.length - 1)}>{t.fill}</Button>}
         {poor && <Link to={{ page: 'home' }} className={buttonClass('primary')}>{t.earn}</Link>}
         {now && !poor && <Button look="primary" onClick={buy}>{t.buy}</Button>}

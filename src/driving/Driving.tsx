@@ -10,6 +10,7 @@ import type { Helm } from '../vehicles/contract';
 import type { VehicleEntry } from '../vehicles/registry';
 import { inHarbour } from '../vehicles/inHarbour';
 import { Controls, GEARS, STOP } from './Controls';
+import { Empty } from './Empty';
 import type { Hull } from './floating';
 import { Found } from './Found';
 import { Gauge } from './Gauge';
@@ -141,8 +142,13 @@ export default function Driving({ vehicle }: { vehicle: VehicleEntry }) {
     return () => clearTimeout(home);
   }, [dark, berth, drives]);
 
-  // In space nothing is burnt, so the view stays until it falls back.
-  const pumping = ready && (buying || (empty && !inSpace));
+  const pumping = ready && buying;
+  // In space it can be steered without fuel too.
+  const steers = !empty || inSpace;
+  const open = () => {
+    stop();
+    setBuying(true);
+  };
   return (
     <div className={styles.trip}>
       <h1 className="visually-hidden">{t.title}: {vehicle.title[language]}</h1>
@@ -169,7 +175,7 @@ export default function Driving({ vehicle }: { vehicle: VehicleEntry }) {
       </div>
       {ready && (
         <div className={styles.top}>
-          {!pumping && <Gauge energy={drives} ml={ml} onOpen={() => { stop(); setBuying(true); }} />}
+          {!pumping && <Gauge energy={drives} ml={ml} onOpen={open} />}
           <Found places={drives.places} found={found} />
         </div>
       )}
@@ -185,10 +191,11 @@ export default function Driving({ vehicle }: { vehicle: VehicleEntry }) {
           <Button aria-label={t.next} onClick={() => turnTo(1)}>→</Button>
         </div>
       )}
-      {ready && !pumping && <Controls gear={gear} onGear={shift} onTurn={(turn) => { helm.current.turn = turn; }} onLift={drives.lever ? lift : undefined} lever={drives.lever} />}
+      {ready && !pumping && steers && <Controls gear={gear} onGear={shift} onTurn={(turn) => { helm.current.turn = turn; }} onLift={drives.lever ? lift : undefined} lever={drives.lever} />}
+      {ready && !pumping && !steers && <Empty energy={drives} onFill={open} onTow={away && !dark ? () => setDark(true) : undefined} />}
       {pumping && (
         <div className={styles.pump}>
-          <Pump vehicle={vehicle} onBack={empty ? undefined : () => setBuying(false)} onTow={away && !dark ? () => setDark(true) : undefined} onFilled={() => setBuying(false)} />
+          <Pump vehicle={vehicle} onBack={() => setBuying(false)} onFilled={() => setBuying(false)} />
         </div>
       )}
     </div>
