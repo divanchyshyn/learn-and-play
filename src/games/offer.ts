@@ -1,4 +1,5 @@
-import type { Rng } from '../maths';
+import { problemOf } from '../maths';
+import type { Problem, Rng } from '../maths';
 
 /**
  * What a player chooses among when several numbers make a sum: fish on a scale, beams in an opening. Wrong ones come from
@@ -6,6 +7,12 @@ import type { Rng } from '../maths';
  */
 
 export const sumOf = (numbers: readonly number[]): number => numbers.reduce((total, n) => total + n, 0);
+
+/** The sums one makes who adds these one after another. */
+export function sumsAlong(numbers: readonly number[]): Problem[] {
+  let at = numbers[0] ?? 0;
+  return numbers.slice(1).map((n) => problemOf('plus', (at += n) - n, n));
+}
 
 /** Too easy to see, so it is never offered. */
 export const TOO_EASY = 10;
@@ -55,6 +62,9 @@ export function isFair(offered: readonly number[], goal: number): boolean {
 
 const swapped = (n: number): number => (n > 10 && n < 100 ? (n % 10) * 10 + Math.floor(n / 10) : n);
 
+/** What makes `whole`: itself, or two pieces when that is asked for or it is 10. */
+export const pieces = (rng: Rng, whole: number, parted: boolean): number[] => (whole !== TOO_EASY && !(parted && whole >= 6) ? [whole] : splitIn(rng, whole));
+
 /** Two parts of a whole, neither of them 10. The whole is at least 2. */
 export function splitIn(rng: Rng, whole: number): [number, number] {
   for (;;) {
@@ -62,6 +72,9 @@ export function splitIn(rng: Rng, whole: number): [number, number] {
     if (part !== TOO_EASY && whole - part !== TOO_EASY) return [part, whole - part];
   }
 }
+
+/** The largest number that fits with these, so that nothing is above what the player has learned. */
+export const limit = (n: number): number => (n <= 20 ? 20 : n <= 100 ? 100 : 1000);
 
 interface Wanted {
   /** What makes the sum. */

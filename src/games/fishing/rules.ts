@@ -1,6 +1,6 @@
 import { hasEquations, makeProblem, problemOf } from '../../maths';
 import type { Practice, Problem, Rng, SkillId } from '../../maths';
-import { isFair, nearestWay, offer, splitIn, staysOf, sumOf, TOO_EASY } from '../offer';
+import { isFair, limit, nearestWay, offer, pieces, splitIn, staysOf, sumOf, sumsAlong, TOO_EASY } from '../offer';
 
 /** Orders from the harbour in each level. */
 export const ORDERS_PER_LEVEL = 4;
@@ -81,15 +81,6 @@ const fishIn = (level: number): number => (level >= 6 ? 8 : level >= 3 ? 7 : 6);
 /** One that is alone in being right needs more around it. */
 const FOR_ONE = 8;
 
-/** The largest number that fits with these, so that nothing is above what the player has learned. */
-const limit = (n: number): number => (n <= 20 ? 20 : n <= 100 ? 100 : 1000);
-
-/** What makes `whole`: itself, or two pieces when that is asked for or it is 10. Null when it cannot be parted. */
-function pieces(rng: Rng, whole: number, parted: boolean): number[] | null {
-  if (whole !== TOO_EASY && !(parted && whole >= 6)) return [whole];
-  return splitIn(rng, whole);
-}
-
 function toCatch(rng: Rng, level: number, needed: readonly number[], more: Partial<Catch> = {}): Catch | null {
   const { crate = 0 } = more;
   const sum = sumOf(needed);
@@ -122,7 +113,7 @@ function toTakeOff(rng: Rng, level: number, problem: Problem, has: number, goal:
   const much = has - goal;
   const size = level >= 5 ? 7 : 6;
   for (let tries = 0; tries < 200; tries += 1) {
-    const taken = pieces(rng, much, much >= 6 && rng.chance(0.8))!;
+    const taken = pieces(rng, much, much >= 6 && rng.chance(0.8));
     // One of those that stay is nearly right.
     const near = rng.pick([much - 1, much + 1, much - 10, much + 10, taken[0]! - 1, taken[0]! + 1]);
     const rest = near > 0 && near < goal ? parted(rng, goal - near, size - taken.length - 1) : null;
@@ -197,7 +188,7 @@ export function toOrder(problem: Problem, level: number, rng: Rng): Order | null
       ? toTakeOff(rng, level, problem, a, goal)
         // Too little would be left, so that little is taken off instead. The same numbers, with another one of them to find.
         ?? (other > 0 ? toTakeOff(rng, level, { ...problem, missing: missing === 'c' ? 'b' : 'c', answer: goal }, a, other) : null)
-      : null) ?? toCatch(rng, level, pieces(rng, a - goal, false)!, { crate: goal, problem });
+      : null) ?? toCatch(rng, level, pieces(rng, a - goal, false), { crate: goal, problem });
   }
   const parts = operation === 'plus' ? [a, b] as const : [b, c] as const;
   if (parts[0] < 1 || parts[1] < 1) return null;
@@ -205,15 +196,15 @@ export function toOrder(problem: Problem, level: number, rng: Rng): Order | null
   if (operation === 'plus' && missing !== 'c') {
     // One part is in a crate that cannot be opened.
     const [crate, rest] = missing === 'a' ? [b, a] : [a, b];
-    const needed = pieces(rng, rest, later)!;
+    const needed = pieces(rng, rest, later);
     return toCatch(rng, level, needed, { crate, problem, most: needed.length - 1 });
   }
   const told = operation === 'minus' ? problem : null;
   // 10 is never a fish, but it can be in the crate.
   const [crate, rest] = parts[0] === TOO_EASY ? parts : parts[1] === TOO_EASY ? [parts[1], parts[0]] : [0, 0];
-  if (crate > 0) return toCatch(rng, level, pieces(rng, rest, later)!, { crate, problem, most: 0 });
+  if (crate > 0) return toCatch(rng, level, pieces(rng, rest, later), { crate, problem, most: 0 });
   const [first, second] = rng.shuffle(parts) as [number, number];
-  const needed = [first, ...pieces(rng, second, later)!];
+  const needed = [first, ...pieces(rng, second, later)];
   return toCatch(rng, level, needed, { problem: told, most: told ? 0 : needed.length - 1 });
 }
 
@@ -278,10 +269,5 @@ export function practisedIn(order: Order, answer: Answer): Practice[] {
   if (order.kind === 'balance') return [order.practice];
   const weights = answer.map((i) => order.fish[i]!);
   if (order.kind === 'cut') return weights.map((n) => (order.as === 'times' ? problemOf('times', n / order.each, order.each) : problemOf('divide', n, order.each)));
-  let at = weights[0]!;
-  const sums = weights.slice(1).map((n) => {
-    at += n;
-    return problemOf('plus', at - n, n);
-  });
-  return [...(order.problem ? [order.problem] : []), ...(order.most > 0 ? sums.slice(-order.most) : [])];
+  return [...(order.problem ? [order.problem] : []), ...(order.most > 0 ? sumsAlong(weights).slice(-order.most) : [])];
 }
