@@ -10,7 +10,7 @@ import { Pay } from '../workshop/Pay';
 import { makeBill } from '../workshop/rules';
 import type { Bill } from '../workshop/rules';
 import { Tank, useAmount } from './Gauge';
-import { fuelOffers, fuelPricedFor, LITRE, thatFit } from './rules';
+import { fuelOffers, fuelSkills, LITRE, thatFit } from './rules';
 import { WORDS } from './words';
 import styles from './Driving.module.css';
 
@@ -29,8 +29,8 @@ export function Pump({ vehicle, onBack, onFilled }: Props) {
   const { kroner } = state;
   const built = state.vehicles[vehicle.slug];
   const ml = fuelIn(built);
-  const skills = fuelPricedFor(state, built);
-  const offers = thatFit(fuelOffers(skills), ml);
+  const skills = fuelSkills(state, built);
+  const offers = thatFit(fuelOffers(), ml);
   const [chosen, setChosen] = useState(() => Math.max(0, Math.min(2, offers.filter(({ offer }) => offer.price <= kroner).length - 1)));
   const [short, setShort] = useState(false);
   const [bill, setBill] = useState<Bill | null>(null);

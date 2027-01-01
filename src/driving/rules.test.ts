@@ -5,7 +5,7 @@ import { FIRST_TANK, payFor, TANK } from '../progress/pay';
 import { createProgress } from '../progress/store';
 import { TASKS } from '../test/tasks';
 import { contents, COUNTER, makeBill, moneyFor } from '../workshop/rules';
-import { burnt, fuelOffers, fuelPricedFor, LITRE, litresIn, thatFit } from './rules';
+import { burnt, fuelOffers, LITRE, litresIn, thatFit } from './rules';
 
 /** Progress after so many solved problems, one in five with a mistake. */
 function playerWith(solved: number, seed: number) {
@@ -36,7 +36,7 @@ describe('fuel', () => {
   });
 
   it('is sold in amounts there is room for', () => {
-    const offers = fuelOffers(['plus20', 'bonds20']);
+    const offers = fuelOffers();
     expect(thatFit(offers, TANK - 3 * LITRE).map(({ litres }) => litres)).toEqual([2, 3]);
     expect(thatFit(offers, TANK - LITRE)).toEqual([]);
   });
@@ -55,17 +55,18 @@ describe.each(levels)('for a player who has solved %i problems', (solved) => {
         return (tasks.reduce((sum, { problems }) => sum + payFor(problems, paid), 0) / tasks.reduce((sum, { seconds }) => sum + seconds, 0)) * 60;
       });
       const earned = minute.reduce((sum, pay) => sum + pay, 0) / minute.length;
-      const { litres, offer } = fuelOffers(skillsOf(progress)).at(-1)!;
+      const { litres, offer } = fuelOffers().at(-1)!;
       const bought = (earned / (offer.price / litres)) * LITRE / burnt(1, 60);
       expect(bought, `${earned.toFixed(1)} kr a minute, ${litres} for ${offer.price} kr`).toBeGreaterThan(1);
-      expect(bought, `${earned.toFixed(1)} kr a minute, ${litres} for ${offer.price} kr`).toBeLessThan(1.9);
+      // The price is the same for everyone, so it lasts longer for the player whose problems pay more.
+      expect(bought, `${earned.toFixed(1)} kr a minute, ${litres} for ${offer.price} kr`).toBeLessThan(2.4);
     }
   });
 
   it('sells up to a full tank, with plus and minus the player knows', () => {
     for (const progress of players) {
       const skills = skillsOf(progress);
-      const offers = fuelOffers(skills);
+      const offers = fuelOffers();
       expect(offers.map(({ litres }) => litres)).toEqual(Array.from({ length: 29 }, (_, i) => i + 2));
       expect(thatFit(offers, 0).at(-1)!.litres * LITRE).toBe(TANK);
       // The smallest is less than a round or two of any game.
@@ -90,25 +91,8 @@ describe.each(levels)('for a player who has solved %i problems', (solved) => {
   });
 });
 
-it('becomes only a little dearer as the player learns more', () => {
-  const full = (skills: Parameters<typeof fuelOffers>[0]) => fuelOffers(skills).at(-1)!.offer.price;
-  const first = full(skillsOf(createProgress(null)));
-  // 3 kr a litre.
-  expect(first).toBe(90);
-  expect(full(SKILL_IDS)).toBeGreaterThan(first);
-  expect(full(SKILL_IDS)).toBeLessThanOrEqual(first * 1.6);
-});
-
-it('keeps its price until fuel is bought', () => {
-  const progress = playerWith(0, 1);
-  progress.launchVehicle('tugboat');
-  const price = () => {
-    const state = progress.store.getState();
-    return fuelOffers(fuelPricedFor(state, state.vehicles.tugboat));
-  };
-  const before = price();
-  for (let i = 0; i < 300; i += 1) progress.solveTask(progress.chooseProblems(SKILL_IDS, 1, i).map((problem) => ({ problem, firstTry: true })));
-  expect(price()).toEqual(before);
-  expect(progress.buyFuel({ vehicle: 'tugboat', ml: 2000, price: before[0]!.offer.price })).toBe(true);
-  expect(price()).not.toEqual(before);
+it('costs 3 kr a litre, and 90 kr for a full tank', () => {
+  const offers = fuelOffers();
+  expect(offers.every(({ litres, offer }) => offer.price === 3 * litres)).toBe(true);
+  expect(offers.at(-1)!.offer.price).toBe(90);
 });

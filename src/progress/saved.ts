@@ -34,7 +34,7 @@ export interface Vehicle {
 
 export interface Fuel {
   ml: number;
-  /** Skills that were open when it was bought. The next litre is priced from them. */
+  /** Skills that were open when it was bought. The sums in the next bill are made from them. */
   pricedFor?: readonly SkillId[];
 }
 
