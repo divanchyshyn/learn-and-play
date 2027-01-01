@@ -4,6 +4,7 @@ import type { BufferGeometry, Vector3 } from 'three';
 import { BackSide, Color, DoubleSide, Group, Mesh, PlaneGeometry, ShaderMaterial, SphereGeometry, Vector2 } from 'three';
 import { finish, Glow, look, Model, Solid } from '../three';
 import type { Point } from '../three';
+import { UNMIRRORED } from '../three/layers';
 import { bar, box, cable, rod, turned } from '../three/shapes';
 import { clock, tick } from '../three/sea';
 import { noiseTexture } from '../three/textures';
@@ -134,7 +135,7 @@ function haze(): Mesh<SphereGeometry, ShaderMaterial> {
   }));
   mesh.frustumCulled = false;
   mesh.renderOrder = 1;
-  mesh.layers.set(1);
+  mesh.layers.set(UNMIRRORED);
   return mesh;
 }
 
@@ -155,7 +156,7 @@ function layers(): { all: Group; show: { value: number }; dispose: () => void } 
     const layer = new Mesh(shape, material);
     layer.position.y = CLOUDS_AT + i * APART;
     // Not in the mirror of the sea, and drawn from below.
-    layer.layers.set(1);
+    layer.layers.set(UNMIRRORED);
     layer.renderOrder = 5 + i;
     all.add(layer);
   });

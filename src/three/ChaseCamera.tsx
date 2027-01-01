@@ -107,11 +107,6 @@ export function ChaseCamera({ follow, back, up, ahead, stiff = false }: Props) {
   const heading = useRef<number | null>(null);
   const target = useRef(new Vector3());
   const above = Math.atan2(up, back);
-  // What the mirror of the sea leaves out: foam, beams of light and clouds.
-  useEffect(() => {
-    camera.layers.enable(1);
-    return () => camera.layers.disable(1);
-  }, [camera]);
   useEffect(() => {
     if (!(camera instanceof PerspectiveCamera)) return;
     const { near } = camera;

@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import { BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Mesh, ShaderMaterial } from 'three';
+import { UNMIRRORED } from './layers';
 import { look } from './look';
 import { noiseTexture } from './textures';
 
@@ -88,7 +89,7 @@ export function Wake({ follow, wide }: { follow: () => Trail; /** Half its width
     const made = new Mesh(geometry, material);
     made.frustumCulled = false;
     // The mirror in the water does not need it.
-    made.layers.set(1);
+    made.layers.set(UNMIRRORED);
     return { mesh: made, trail: { places: Array.from({ length: PLACES }, () => ({ x: 0, z: 0, heading: 0, speed: 0, born: -LASTS })), latest: 0, clock: 0, begun: false } };
   }, []);
   useEffect(() => () => {
@@ -96,8 +97,7 @@ export function Wake({ follow, wide }: { follow: () => Trail; /** Half its width
     (mesh.material as ShaderMaterial).dispose();
   }, [mesh]);
 
-  useFrame(({ camera }, delta) => {
-    camera.layers.enable(1);
+  useFrame((_, delta) => {
     trail.clock += Math.min(delta, 0.1);
     const { places, clock } = trail;
     if (clock - places[trail.latest]!.born >= EVERY) trail.latest = (trail.latest + 1) % PLACES;

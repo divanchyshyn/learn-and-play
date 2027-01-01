@@ -4,6 +4,7 @@ import type { RefObject } from 'react';
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DoubleSide, MathUtils, Mesh, MeshBasicMaterial } from 'three';
 import type { Group } from 'three';
 import { Glow, Model } from '../three';
+import { UNMIRRORED } from '../three/layers';
 import { sealShape } from '../three/life/animals';
 import { useReducedMotion } from '../ui';
 import { balloon, barge, eagle, LAMP, LIGHTHOUSE, NEST, sealRock, topOf, wreck } from './models';
@@ -188,7 +189,7 @@ export function Lamp({ lit }: { lit: boolean }) {
     const mesh = new Mesh(beams(), new MeshBasicMaterial({ vertexColors: true, transparent: true, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, fog: false }));
     mesh.position.set(...AT);
     // The sea does not mirror it.
-    mesh.layers.set(1);
+    mesh.layers.set(UNMIRRORED);
     return mesh;
   }, []);
   useEffect(() => () => {
