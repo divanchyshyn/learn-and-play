@@ -19,6 +19,7 @@ import { InPose, useVehicle, VehicleBody, WithVehicles } from '../vehicles/Vehic
 import { Moorings, Porpoises, Vessels } from './AfloatScene';
 import { bedAt } from './bed';
 import { along } from './floating';
+import { cameraOver, cameraUnder } from './overland';
 import { ROCKS, yard } from './models';
 import { Balloon, Barge, Eagle, Lamp, Seals, Wreck } from './PlacesScene';
 import { advance } from './trip';
@@ -118,13 +119,16 @@ function Fjord({ trip, others, building, found, towed, berth, ...sailing }: Prop
     const moves = Math.abs(along(hull)) > 0.6;
     // Behind it there may be a mountain.
     if (drive.flies?.over) return { x: hull.x, y: level.y, z: hull.z, heading: hull.heading, moves, leastAt: (x: number, z: number) => Math.max(landAt(x, z), builtAt(x, z)) + 5 };
-    if (!dives) return { x: hull.x, y: level.y, z: hull.z, heading: hull.heading, moves, leastAt: overHill };
+    const most = cameraUnder(hull.x, hull.z, level.y);
+    const leastAt = (x: number, z: number) => Math.max(overHill(x, z), cameraOver(x, z));
+    if (!dives) return { x: hull.x, y: level.y, z: hull.z, heading: hull.heading, moves, most, leastAt };
     // The camera follows it down before all of it is under water, so that it never disappears.
-    return { x: hull.x, y: level.y, z: hull.z, heading: hull.heading, moves, most: MathUtils.lerp(20, -0.8, MathUtils.smoothstep(-level.y, 0.4, 3)), leastAt: (x: number, z: number) => Math.max(overHill(x, z), bedAt(x, z) + 1.4) };
+    return { x: hull.x, y: level.y, z: hull.z, heading: hull.heading, moves, most: Math.min(most, MathUtils.lerp(20, -0.8, MathUtils.smoothstep(-level.y, 0.4, 3))), leastAt: (x: number, z: number) => Math.max(level.y > -0.4 ? leastAt(x, z) : overHill(x, z), bedAt(x, z) + 1.4) };
   };
   const dry = useRef<Group>(null);
   const { wake, view } = drive;
   const dives = drive.flies?.keel !== undefined;
+  const flies = drive.flies !== undefined && !dives;
   const stern = () => {
     const { hull, level } = trip.current;
     const back = wake!.stern;
@@ -151,8 +155,8 @@ function Fjord({ trip, others, building, found, towed, berth, ...sailing }: Prop
       <Moorings lit={found.includes('cabin')} />
       <Porpoises />
       {sailing.vehicle.drives!.places.includes('nest') && <Eagle trip={trip} />}
-      {sailing.vehicle.drives!.places.includes('summit') && <Summit />}
-      {sailing.vehicle.drives!.places.includes('clouds') && <CloudSea />}
+      {flies && <Summit />}
+      {flies && <CloudSea />}
       {dives && <UnderWater trip={trip} dry={dry} />}
       {model.dock && <InPose {...moored(berth, model.waterline)}><Model make={dock} /></InPose>}
       <Lamp lit={found.includes('lighthouse')} />

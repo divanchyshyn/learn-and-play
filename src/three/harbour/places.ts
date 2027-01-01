@@ -19,6 +19,22 @@ export const CRADLE = 1.24;
 /** How far the mountains are from the middle of the harbour. The angle is in radians: 0 is to the right (+x), and a quarter turn is straight out (−z). */
 export const shore = (angle: number): number => 330 + 90 * Math.sin(angle * 3 + 1) + 40 * Math.sin(angle * 7);
 
+/** The way out under the road bridge and into the bay behind it: points along its middle, with how far to each side a boat can go. */
+const FAIRWAY = [{ x: -126, z: -320, wide: 31 }, { x: -152, z: -366, wide: 31 }, { x: -168, z: -425, wide: 48 }, { x: -192, z: -490, wide: 60 }, { x: -203, z: -518, wide: 58 }] as const;
+/** How far a place is inside the fairway, in metres from its side. Below 0 it is outside. `x` and `z` are the point on its middle that is nearest, and `wide` its width there. */
+export function inFairway(x: number, z: number): { inside: number; x: number; z: number; wide: number } {
+  let best = { inside: -Infinity, x: 0, z: 0, wide: 0 };
+  for (let i = 1; i < FAIRWAY.length; i += 1) {
+    const [a, b] = [FAIRWAY[i - 1]!, FAIRWAY[i]!];
+    const [dx, dz] = [b.x - a.x, b.z - a.z];
+    const t = Math.min(1, Math.max(0, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz)));
+    const one = { x: a.x + dx * t, z: a.z + dz * t, wide: a.wide + (b.wide - a.wide) * t };
+    const inside = one.wide - Math.hypot(x - one.x, z - one.z);
+    if (inside > best.inside) best = { inside, ...one };
+  }
+  return best;
+}
+
 /** The quays that rise from the sea, seen from above. */
 export const QUAYS: readonly { x: readonly [number, number]; z: readonly [number, number] }[] = [
   { x: [5, 90], z: [-20, 90] },

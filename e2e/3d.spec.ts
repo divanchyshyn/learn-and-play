@@ -334,10 +334,12 @@ for (const { locale, says } of [
 
       await put({ x: -110, z: -80 }, 72);
       await expect(page.getByText(says.found)).toBeVisible({ timeout: 20_000 });
-      // Away from the harbour: it would climb over the vehicles there first.
-      await put({ x: -60, z: -110, heading: 2.6, vx: 0, vz: 0 }, 5);
+      // Away from the harbour, and empty at once: with something in the way it takes the long way down.
       await page.evaluate(() => {
-        (window as unknown as Out).trip.current.burnt = 12_000;
+        const { current } = (window as unknown as Out).trip;
+        Object.assign(current.hull, { x: -60, z: -110, heading: 2.6, vx: 0, vz: 0, spin: 0 });
+        Object.assign(current.level, { y: 5, vy: 0, needs: 0 });
+        current.burnt = 12_000;
       });
       await expect(page.getByText(says.empty)).toBeVisible({ timeout: 20_000 });
       await expect.poll(async () => (await trip()).level.y, { timeout: 45_000 }).toBeLessThan(0.3);

@@ -1,5 +1,5 @@
 import { tilingNoise } from '../textures';
-import { shore } from './places';
+import { inFairway, shore } from './places';
 
 /** The shape of the mountains around the fjord, for what draws them and what flies over them. */
 
@@ -37,7 +37,19 @@ export function mountainAt(angle: number, v: number): number {
   // Ridges and side valleys. They bend with the mountain, and are deepest high up.
   const bend = mountain * 24;
   const gullies = (sharp(x * 0.17 + bend, z * 0.17 - bend) - 0.55) * (10 + 70 * mountain);
-  return -2 + rise * (14 + 165 * mountain + gullies * Math.min(1, v * 6)) * opening;
+  return byBay(x, z, -2 + rise * (14 + 165 * mountain + gullies * Math.min(1, v * 6)) * opening);
+}
+
+/** Metres of water between the fairway and the beach, and how far from the water the land is lower than it would be. */
+const [BEACH, BANKS] = [14, 70];
+/** The bay behind the bridge, cut into the land. */
+function byBay(x: number, z: number, high: number): number {
+  if (x > 0 || z > -250) return high;
+  const away = -inFairway(x, z).inside - BEACH;
+  if (away >= BANKS) return high;
+  const t = Math.max(0, away / BANKS);
+  const keeps = t * t * (3 - 2 * t);
+  return high * keeps + Math.min(high, -2 + Math.max(0, away) * 0.12) * (1 - keeps);
 }
 
 /** The height of the land here, and 0 where there is sea. */

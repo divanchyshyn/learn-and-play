@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { along } from '../../driving/floating';
 import { advance, newTrip } from '../../driving/trip';
-import { BALLOON, edge, placeAt } from '../../driving/world';
+import { BALLOON, edge, inland, placeAt } from '../../driving/world';
 import { createRng } from '../../maths';
+import { landAt } from '../../three/harbour/land';
+import { builtAt } from '../../three/shore/sites';
 import { atBerth, depthIn, othersThan, outAt, somewhere, whereIs } from '../../test/trips';
 import type { Helm } from '../contract';
 import { drive as plane, LIFTS_OFF } from './fly';
@@ -57,10 +59,12 @@ describe('the seaplane', () => {
     expect(slow.level.y).toBeCloseTo(fast.level.y, 6);
   });
 
-  it.each([0, 500])('never flies into anything, turns back at the mountains, and always gets down without petrol, from seed %i', (first) => {
-    for (let seed = first; seed < first + 500; seed += 1) {
+  it.each([0, 250, 500, 750])('never flies into anything, turns back at the end of the map, and always gets down without petrol, from seed %i', (first) => {
+    for (let seed = first; seed < first + 250; seed += 1) {
       const rng = createRng(`plane ${seed}`);
       const trip = somewhere(rng, 3, plane, there, 0, seed % 3 === 0 ? 0 : 80, 62);
+      // Every other time it begins high over the mountains.
+      if (seed % 2 === 1) Object.assign(trip, somewhere(rng, 3, plane, there, 185, 198, -260));
       if (trip.level.y > 1) Object.assign(trip.hull, { vx: Math.sin(trip.hull.heading) * 17, vz: Math.cos(trip.hull.heading) * 17 });
       const says = (what: string) => new Error(`Seed ${seed}: ${what} at ${whereIs(trip)}`);
       let helm: Helm = STILL;
@@ -73,7 +77,11 @@ describe('the seaplane', () => {
           const { hull: { x, z }, level: { y } } = trip;
           if (Math.hypot(x - before.x, z - before.z, y - before.y) > 10) throw says('a jump');
           before = { ...trip.hull, y };
-          if (y > 5 && Math.hypot(x, z) > edge(Math.atan2(-z, x)) - 6.7) throw says('at the mountains');
+          const out = Math.hypot(x, z);
+          if (out > inland(Math.atan2(-z, x)) - 6.7) throw says('at the end of the map');
+          const top = Math.max(landAt(x, z), builtAt(x, z, 6.6));
+          if (y > 1 && top > 0 && y < top + 3) throw says(`only ${(y - top).toFixed(1)} m above land or roofs`);
+          if (y < 1 && out > edge(Math.atan2(-z, x))) throw says('down on land');
         }
       };
       for (let i = 0; i < 6; i += 1) {
@@ -82,10 +90,22 @@ describe('the seaplane', () => {
       }
       // Most of them with the nose down, which is sooner over.
       helm = seed % 5 === 0 ? STILL : { ...STILL, lift: -1 };
-      for (let i = 0; i < 30 && trip.level.y > 0.1; i += 1) goes(4, 0);
+      for (let i = 0; i < 45 && trip.level.y > 0.1; i += 1) goes(4, 0);
       if (trip.level.y > 0.1) throw says('still in the air');
     }
   }, 90_000);
+
+  it('flies in over the town and the mountains without being turned back, and home again', () => {
+    const [angle, up] = [(46 * Math.PI) / 180, { ...STILL, throttle: 1 }];
+    const trip = outAt(3, Math.cos(angle) * 160, -Math.sin(angle) * 160, 30, Math.atan2(Math.cos(angle), -Math.sin(angle)));
+    let high = 0;
+    for (let i = 0; i < 80 && Math.hypot(trip.hull.x, trip.hull.z) < edge(angle) + 230; i += 1) {
+      advance(trip, plane, up, there, 0.25);
+      high = Math.max(high, trip.level.y);
+    }
+    expect(Math.hypot(trip.hull.x, trip.hull.z)).toBeGreaterThan(edge(angle) + 230);
+    expect(high).toBeGreaterThan(50);
+  });
 
   it('finds the balloon from the air only', () => {
     expect(placeAt(BALLOON.x + 20, BALLOON.z)).toBeNull();
