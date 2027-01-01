@@ -496,6 +496,7 @@ picture. A heading of 0 is towards the player (+z), and a quarter turn is to +x.
 | `geese.ts`, `GeeseScene.tsx` | The geese: their way round the fjord, how they keep pace with who flies beside them, and what they look like |
 | `HighScene.tsx` | High up, for all that flies: the pad on the mountain, and the clouds, which come into sight on the way up |
 | `SpaceScene.tsx`, `space.ts` | The Earth, the Moon, a comet, the stars and the black sky. They are painted in one draw call on a sphere around the camera, which fades in over the fjord from 420 to 1,100 m. The fjord is then too far down to be drawn |
+| `Altimeter.tsx`, `heights.ts` | The height gauge of the rocket, and the real km it shows for the metres of the game. `SPACE` is always 100 km. Further out the scale is squeezed, so that it floats up to the space station at 400 km. It reads the trip by itself, outside the 3D scene |
 | `OrbitScene.tsx`, `orbit.ts`, `passes.ts` | The space station, satellites and a row of small ones, and when and where they pass the rocket in space |
 | `floating.ts` | Gliding, bumping into what stands still, and two hulls that push each other |
 | `trip.ts` | One trip: the boat, the barge, the traffic, time, and fuel that is used |

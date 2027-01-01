@@ -10,11 +10,13 @@ import type { Helm } from '../vehicles/contract';
 import type { VehicleEntry } from '../vehicles/registry';
 import { preloadVehicles } from '../vehicles/registry';
 import { inHarbour } from '../vehicles/inHarbour';
+import { Altimeter } from './Altimeter';
 import { Controls, GEARS, STOP } from './Controls';
 import { Empty } from './Empty';
 import type { Hull } from './floating';
 import { Found } from './Found';
 import { Gauge } from './Gauge';
+import type { Reached } from './heights';
 import { Pump } from './Pump';
 import { ANSWERS, horn } from './sounds';
 import { newTrip, towHome } from './trip';
@@ -111,7 +113,8 @@ export default function Driving({ vehicle }: { vehicle: VehicleEntry }) {
     if (fuelIn(progress.store.getState().vehicles[slug]) === 0) stop();
   }, [slug, stop]);
 
-  const [news, setNews] = useState<Place | null>(null);
+  /** A place, or a new height. Space is both, and says the same. */
+  const [news, setNews] = useState<{ place: Place } | { reached: Reached } | null>(null);
   useEffect(() => {
     if (!news) return undefined;
     const old = setTimeout(() => setNews(null), NEWS_MS);
@@ -119,10 +122,13 @@ export default function Driving({ vehicle }: { vehicle: VehicleEntry }) {
   }, [news]);
   const arrive = useCallback((place: Place) => {
     if (!progress.find(place)) return;
-    setNews(place);
+    setNews({ place });
     play('solved');
     ANSWERS[place]?.();
   }, []);
+  // What is found for the first time is not taken away by something that is told on every flight.
+  const reach = useCallback((reached: Reached) => setNews((now) => (now && 'place' in now ? now : { reached })), []);
+  const told = news && ('place' in news ? t.found[news.place] : t.reached[news.reached]);
 
   const quietUntil = useRef(0);
   const bump = useCallback((speed: number) => {
@@ -183,10 +189,10 @@ export default function Driving({ vehicle }: { vehicle: VehicleEntry }) {
           <Found places={drives.places} found={found} />
         </div>
       )}
-      {ready && news && !pumping && (
+      {ready && told && !pumping && (
         <p className={styles.news}>
-          <span role="status">{t.found[news]}</span>
-          <ReadAloud text={t.found[news]} />
+          <span role="status">{told}</span>
+          <ReadAloud text={told} />
         </p>
       )}
       {ready && !pumping && gear === STOP && !news && fleet.length > 1 && (
@@ -195,6 +201,7 @@ export default function Driving({ vehicle }: { vehicle: VehicleEntry }) {
           <Button aria-label={t.next} onClick={() => turnTo(1)}>→</Button>
         </div>
       )}
+      {ready && !pumping && drives.places.includes('space') && <Altimeter trip={trip} rests={drives.rests} onReach={reach} />}
       {ready && !pumping && steers && <Controls gear={gear} onGear={shift} onTurn={(turn) => { helm.current.turn = turn; }} onLift={drives.lever ? lift : undefined} lever={drives.lever} />}
       {ready && !pumping && !steers && <Empty energy={drives} onFill={open} onTow={away && !dark ? () => setDark(true) : undefined} />}
       {pumping && (
