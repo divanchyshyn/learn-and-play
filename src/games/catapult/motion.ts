@@ -31,15 +31,15 @@ export function inCup(angle: number): [number, number] {
   ];
 }
 
-/** The ball, `time` seconds after the press, for a shot that lands `at` metres out. It comes down steeply, so that it lands where the numbers say. */
+/** The ball, `time` seconds after the press, for a shot that lands `at` metres out. It leaves low, the way the arm throws it, and comes down steeply, so that it lands where the numbers say. */
 export function ballAt(time: number, at: number): [number, number] {
   if (time <= SWING) return inCup(armAngle(time));
   const t = part(time, SWING, LANDS);
   const s = 1 - t;
   const [x, y] = inCup(ARM.letGo);
-  const high = 11 + at * 0.22;
+  const high = y + at * 0.08;
   const [k0, k1, k2, k3] = [s ** 3, 3 * s * s * t, 3 * s * t * t, t ** 3];
-  return [k0 * x + k1 * (x + (at - x) * 0.3) + (k2 + k3) * at, k0 * y + (k1 + k2) * high];
+  return [k0 * x + k1 * (x + (at - x) * 0.4) + (k2 + k3) * at, k0 * y + (k1 + k2) * high];
 }
 
 export interface Tumble {
