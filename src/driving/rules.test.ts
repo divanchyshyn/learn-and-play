@@ -27,7 +27,7 @@ describe('fuel', () => {
     expect(burnt(-1, 10)).toBe(LITRE);
     // Half the speed for twice as long is as far, for half the fuel.
     expect(burnt(0.5, 20)).toBe(LITRE / 2);
-    expect(FIRST_TANK / burnt(1, 60)).toBe(2);
+    expect(FIRST_TANK / burnt(1, 60)).toBe(2.5);
     expect(TANK / burnt(1, 60)).toBe(5);
   });
 

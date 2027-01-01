@@ -50,7 +50,7 @@ vehicle.
 | Seaplane | Petrol | A boat until it is fast, and then it takes off. Never stalls, climbs over the villages and mountains by itself, and turns back at the end of the map. Finds a hot-air balloon | Turns out over the fjord, glides down to the sea, and is towed home |
 | Rocket | Rocket fuel | Burns upwards, coasts, and always brakes and lands by itself on the nearest pad, to 300 m. Finds a landing pad on a mountain top, and the clouds seen from above | Lands on its reserve |
 
-**Fuel is what limits it.** The first tank is free and lasts two minutes at full speed.
+**Fuel is what limits it.** A new vehicle has half a tank, free: two and a half minutes at full speed.
 After that fuel is bought, and a minute at full speed costs about what a minute of
 the games pays. The player chooses how many litres, up to a full tank whatever numbers they
 know, and sees the whole price: `18 liter for 54 kr`. Who finds that too much buys less at a time.

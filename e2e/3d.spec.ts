@@ -227,9 +227,9 @@ for (const { locale, says } of [
       await expect(page.getByText(says.found)).toBeVisible({ timeout: 20_000 });
       await expectGoodLayout(page);
 
-      // As if it had gone on for two minutes.
+      // As if it had gone on for two and a half minutes.
       await page.evaluate(() => {
-        (window as unknown as Out).trip.current.burnt = 12_000;
+        (window as unknown as Out).trip.current.burnt = 15_000;
       });
       await expect(page.getByText(says.empty)).toBeVisible({ timeout: 20_000 });
       await expectGoodLayout(page);
@@ -283,7 +283,7 @@ for (const { locale, says } of [
       });
       await expect(page.getByText(says.found)).toBeVisible({ timeout: 20_000 });
       await page.evaluate(() => {
-        (window as unknown as Out).trip.current.burnt = 12_000;
+        (window as unknown as Out).trip.current.burnt = 15_000;
       });
       await expect(page.getByText(says.empty)).toBeVisible({ timeout: 20_000 });
       await expect(page.getByRole('button', { name: says.buy, exact: true })).toBeVisible();
@@ -339,7 +339,7 @@ for (const { locale, says } of [
         const { current } = (window as unknown as Out).trip;
         Object.assign(current.hull, { x: -60, z: -110, heading: 2.6, vx: 0, vz: 0, spin: 0 });
         Object.assign(current.level, { y: 5, vy: 0, needs: 0 });
-        current.burnt = 12_000;
+        current.burnt = 15_000;
       });
       await expect(page.getByText(says.empty)).toBeVisible({ timeout: 20_000 });
       await expect.poll(async () => (await trip()).level.y, { timeout: 45_000 }).toBeLessThan(0.3);
@@ -388,7 +388,7 @@ for (const { locale, says } of [
       await expect(page.getByText(says.fortress)).toBeVisible({ timeout: 20_000 });
       await page.evaluate(() => {
         const { current } = (window as unknown as Out).trip;
-        current.burnt = 12_000;
+        current.burnt = 15_000;
         current.level.y = -1.5;
       });
       await expect(page.getByText(says.empty)).toBeVisible({ timeout: 20_000 });
@@ -434,7 +434,7 @@ for (const { locale, says } of [
       await put({ x: 40, z: -330 }, 240, 0);
       await expect(page.getByText(says.clouds)).toBeVisible({ timeout: 20_000 });
       // Right above the pad with an empty tank: the rest it does by itself.
-      await put({ x: 60, z: -445, vx: 0, vz: 0 }, 119, 12_000);
+      await put({ x: 60, z: -445, vx: 0, vz: 0 }, 119, 15_000);
       await expect(page.getByText(says.empty)).toBeVisible({ timeout: 20_000 });
       await expectGoodLayout(page);
       await expect.poll(async () => { const { level } = await trip(); return level.y - level.floor; }, { timeout: 60_000 }).toBeLessThan(0.05);

@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { fuelIn, newProgress, progress } from '../progress';
+import { FIRST_TANK, fuelIn, newProgress, progress } from '../progress';
 import { vehicles } from '../vehicles/registry';
 import { Pump } from './Pump';
 
@@ -43,7 +43,7 @@ it('tells the whole price to a player who has the tables too', () => {
 
 it('fills an empty tank in one go for a new player', async () => {
   const user = userEvent.setup();
-  progress.burnFuel('tugboat', 12_000);
+  progress.burnFuel('tugboat', FIRST_TANK);
   progress.store.setState({ kroner: 100 });
   render(<Pump vehicle={tugboat} onTow={() => undefined} onFilled={() => undefined} />);
   await user.click(button('Fyll helt opp'));
@@ -60,7 +60,7 @@ it('fills an empty tank in one go for a new player', async () => {
 
 it('shows the way to the games when there is too little, and tows home for free', async () => {
   const user = userEvent.setup();
-  progress.burnFuel('tugboat', 12_000);
+  progress.burnFuel('tugboat', FIRST_TANK);
   progress.store.setState({ kroner: 1 });
   const tow = vi.fn();
   render(<Pump vehicle={tugboat} onTow={tow} onFilled={() => undefined} />);
