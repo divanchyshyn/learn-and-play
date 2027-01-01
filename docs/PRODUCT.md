@@ -60,7 +60,7 @@ learned is not asked for: then the price is just laid.
 The price changes only when fuel is bought, never while the player saves for it.
 
 - Fuel falls with the throttle, never with the clock. Lying still, hovering and gliding are free,
-  going up costs as much as slow (for the rocket as much as full, and three times that above the clouds, where it goes faster and faster), and slow goes further. Floating in space is free; the engine works there too, down to the last drop. What is left is kept.
+  going up costs as much as slow (for the rocket as much as full, and three times that above the clouds, where it goes faster and faster), and slow goes further. Floating in space is free, for as long as the player likes: the rocket coasts up to the space station and stays there until the lever is pulled down. The engine works there too, down to the last drop. What is left is kept.
 - With nothing left, a small bar takes the place of the controls, and nothing is asked. The player can
   stay and look around for as long as they like, buys more on the spot, goes home for free, or goes to
   the games to earn. Nobody gets stuck.

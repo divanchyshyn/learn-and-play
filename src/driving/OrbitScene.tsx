@@ -8,12 +8,11 @@ import { flatSatellite, satellite, station } from './orbit';
 import { alongOf, ROW, SATELLITES, sizeAt, STATION } from './passes';
 import type { Pass } from './passes';
 import type { Trip } from './trip';
+import { ORBIT } from './world';
 
 /** What the rocket meets in space, on its way past it. */
 
-/** The rocket floats about so high above where space begins. */
-const FLOATS = 250;
-/** Metres below that from where it can be seen: it comes down into the picture from above. */
+/** Metres below the station from where it can be seen: it comes down into the picture from above. */
 const SEEN = 1400;
 /** How they lie, in radians, and how they turn in a second. */
 const TURNS = [[0.95, 0.5, 0.25, 0.05], [0.8, 0.3, 0.5, -0.07], [-0.9, 1.9, -0.3, 0.04]] as const;
@@ -53,7 +52,7 @@ export function Orbit({ trip, space }: { trip: RefObject<Trip>; space: number })
   const small = useRef<Group>(null);
   /** When it came up here. */
   const began = useRef(0);
-  /** How high they pass. It follows the rocket while that is in space, and stays there when it falls. */
+  /** How high they pass. It follows the rocket further out, and never comes lower than the station. */
   const high = useRef(0);
   const pearls = useMemo(() => row(), []);
   useEffect(() => () => {
@@ -64,12 +63,13 @@ export function Orbit({ trip, space }: { trip: RefObject<Trip>; space: number })
   useFrame((_, delta) => {
     const { hull, level, time, calm } = trip.current;
     const group = all.current!;
-    const isThere = level.y > space + FLOATS - SEEN;
+    const passes = Math.max(space + ORBIT, level.y);
+    const isThere = level.y > space + ORBIT - SEEN;
     if (isThere && !group.visible) {
       began.current = time;
-      high.current = Math.max(space + FLOATS, level.y);
+      high.current = passes;
     }
-    if (level.y > space) high.current = MathUtils.damp(high.current, level.y, 0.9, Math.min(delta, 0.1));
+    high.current = MathUtils.damp(high.current, passes, 0.9, Math.min(delta, 0.1));
     group.visible = isThere;
     if (!isThere) return;
     group.position.set(hull.x, high.current, hull.z);

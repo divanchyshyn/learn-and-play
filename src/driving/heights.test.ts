@@ -6,7 +6,7 @@ import { DECK } from '../vehicles/rocket/parts';
 import rocket from '../vehicles/rocket/vehicle';
 import { alongLadder, kmAt, layerAt, LAYERS, MARKS, shownHeight } from './heights';
 import { advance, newTrip } from './trip';
-import { CLOUDS_AT, SPACE, SUMMIT } from './world';
+import { CLOUDS_AT, ORBIT, SPACE, SUMMIT } from './world';
 
 const km = (y: number): number => kmAt(y, SPACE, DECK);
 
@@ -15,12 +15,13 @@ it('is 0 on the pad and 100 km where space begins, and always rises', () => {
   expect(km(DECK)).toBe(0);
   expect(km(0)).toBe(0);
   expect(km(SPACE)).toBe(100);
+  expect(km(SPACE + ORBIT)).toBe(400);
   expect(shownHeight(km(SPACE - 0.01), 'nb')).toBe('99 km');
-  for (let y = DECK; y < SPACE + 4990; y += 7) {
+  for (let y = DECK; y < SPACE + ORBIT + 4740; y += 7) {
     expect(km(y + 7)).toBeGreaterThan(km(y));
     expect(alongLadder(km(y + 7))).toBeGreaterThan(alongLadder(km(y)));
   }
-  expect(alongLadder(km(SPACE + 5000))).toBe(1);
+  expect(alongLadder(km(SPACE + ORBIT + 4750))).toBe(1);
 });
 
 it('puts the landing pad on the mountain and the clouds where they could be', () => {

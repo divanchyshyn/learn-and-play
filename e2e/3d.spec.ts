@@ -464,7 +464,7 @@ for (const { locale, says } of [
       expect((await trip()).burnt).toBe(0);
       // The first time in space stays on the screen for a while. Then it goes further out.
       await expect(page.getByText(says.space)).toBeHidden({ timeout: 20_000 });
-      await put({}, 15_200, 0);
+      await put({}, 17_300, 0);
       await expect(page.getByText(says.exo)).toBeVisible({ timeout: 20_000 });
       await expect(meter).toHaveText(says.inExo);
       // With an empty tank too: it can still be steered there.
