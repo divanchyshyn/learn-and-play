@@ -4,6 +4,7 @@ const nb = {
   /** Signs as words, for the voice. */
   signs: { '+': 'pluss', '−': 'minus', '×': 'ganger', ':': 'delt på', '=': 'er', '≈': 'er omtrent', '?': 'hva' } as Readonly<Record<string, string>>,
   whatIs: (sum: string): string => `Hva er ${sum}?`,
+  same: 'er like mye som',
   rest: 'Så kommer resten.',
   takeRest: 'Så tar du bort resten.',
   jumps: (from: number, to: number): string => `Hopp fra ${from} til ${to}.`,
@@ -15,6 +16,7 @@ const nb = {
   middle: (middle: number): string => `Midt imellom er ${middle}.`,
   nearest: (number: number, ten: boolean): string => `Hvilken hele ${ten ? 'tier' : 'hundrer'} er nærmest ${number}?`,
   up: 'Midt imellom går oppover.',
+  where: (number: number): string => `Hvor er ${number}?`,
   partOf: (whole: number, parts: string): string => `Hele lengden er ${whole}. ${parts} er på plass. Hva mangler?`,
   whole: (whole: number): string => `Hele lengden er ${whole}.`,
 };
@@ -22,6 +24,7 @@ const nb = {
 const en: typeof nb = {
   signs: { '+': 'plus', '−': 'minus', '×': 'times', ':': 'divided by', '=': 'is', '≈': 'is about', '?': 'what' },
   whatIs: (sum) => `What is ${sum}?`,
+  same: 'is the same as',
   rest: 'Then comes the rest.',
   takeRest: 'Then take away the rest.',
   jumps: (from, to) => `Jump from ${from} to ${to}.`,
@@ -33,6 +36,7 @@ const en: typeof nb = {
   middle: (middle) => `Halfway is ${middle}.`,
   nearest: (number, ten) => `Which whole ${ten ? 'ten' : 'hundred'} is nearest to ${number}?`,
   up: 'Halfway goes up.',
+  where: (number) => `Where is ${number}?`,
   partOf: (whole, parts) => `The whole length is ${whole}. ${parts} is in place. What is missing?`,
   whole: (whole) => `The whole length is ${whole}.`,
 };
@@ -41,10 +45,10 @@ export const WORDS = { nb, en };
 
 /** An equation as it is said: `8 + 2 = 10` is "8 pluss 2 er 10." */
 export function sayLine(written: string, language: Language): string {
-  const { signs, whatIs } = WORDS[language];
+  const { signs, whatIs, same } = WORDS[language];
   const words = (part: string): string => part.replace(/[+−×:=≈?]/g, (sign) => signs[sign]!);
   const asks = written.match(/^([^?]*) = \?$/);
   if (asks) return whatIs(words(asks[1]!));
-  const said = words(written).replace(/ kr$/, ' kroner');
+  const said = words(written.replace(/=(?= \d+ \+)/, same)).replace(/ kr$/, ' kroner');
   return `${said.charAt(0).toUpperCase()}${said.slice(1)}${written.includes('?') ? '?' : '.'}`;
 }

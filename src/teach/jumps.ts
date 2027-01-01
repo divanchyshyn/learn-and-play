@@ -167,3 +167,27 @@ export function nearest(number: number, unit: number, answer: number, asks: stri
     ],
   };
 }
+
+/** Where a number is on a line that shows only its two ends. The help marks the middle and the steps between. */
+export function placeOn(number: number, max: number): Draft {
+  const at = (n: number): number => 26 + (n / max) * LONG;
+  const unit = max > 20 ? max / 10 : 5;
+  const ends = [rail, line(at(0), Y - 9, at(0), Y + 9, true), line(at(max), Y - 9, at(max), Y + 9, true), text(at(0), Y + 25, 0), text(at(max), Y + 25, max)];
+  const middle = number === max / 2 ? [] : [line(at(max / 2), Y - 8, at(max / 2), Y + 8, true), text(at(max / 2), Y + 25, max / 2)];
+  const ticks = range(1, max / unit).map((i) => line(at(i * unit), Y - 5, at(i * unit), Y + 5));
+  const tens = number - (number % 10);
+  const jump = (from: number, to: number, label: number): Mark[] => {
+    const high = Math.min(30, 10 + (at(to) - at(from)) * 0.16);
+    return [{ kind: 'jump', x: at(from), toX: at(to), y: Y - 5, high, look: 'full' }, ...(at(to) - at(from) > 40 ? [text((at(from) + at(to)) / 2, Y - 11 - high, `+${label}`, 'second')] : [])];
+  };
+  return {
+    help: { marks: [...ends, ...ticks, ...middle], lines: [String(number)], words: [...(middle.length > 0 ? [['middle', max / 2] as const] : []), ['where', number]] },
+    steps: [
+      { marks: [...ends, ...ticks, ...middle], line: String(number) },
+      ...(tens > 0 && tens < number
+        ? [{ marks: jump(0, tens, tens), line: String(tens) }, { marks: jump(tens, number, number - tens), line: `${tens} + ${number - tens} = ${number}` }]
+        : number > 0 ? [{ marks: jump(0, number, number), line: String(number) }] : []),
+      { marks: [{ kind: 'dot', x: at(number), y: Y, r: 6, tone: 'first', look: 'full' }], line: String(number) },
+    ],
+  };
+}

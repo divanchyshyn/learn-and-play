@@ -4,7 +4,7 @@ import type { Language } from '../language';
 import { useLanguage } from '../language/useLanguage';
 import { createRng, isSkillId, makeProblem, problemOf, problemText, SKILLS } from '../maths';
 import type { Problem, SkillId } from '../maths';
-import { lessonOf, partsLesson, Picture } from '../teach';
+import { balanceLesson, lessonOf, lineLesson, partsLesson, Picture } from '../teach';
 import type { Lesson } from '../teach';
 import { Button } from '../ui';
 import styles from './Lessons.module.css';
@@ -61,6 +61,9 @@ export function Lessons() {
       <div className={styles.pairs}>
         <Pair key={`${skill} ${seed}`} name={problemText(any)} make={(at) => lessonOf(any, at)} />
         {all && PROBLEMS.map((problem, i) => <Pair key={i} name={problemText(problem)} make={(at) => lessonOf(problem, at)} />)}
+        {all && <Pair name="8 + ? = 5 + 6" make={(at) => balanceLesson(8, 5, 6, at)} />}
+        {all && <Pair name="13 on a line to 20" make={(at) => lineLesson(13, 20, at)} />}
+        {all && <Pair name="37 on a line to 100" make={(at) => lineLesson(37, 100, at)} />}
         {all && <Pair name="15 from 8 and more" make={(at) => partsLesson(15, [8], [4, 3], at)} />}
         {all && <Pair name="20 from several" make={(at) => partsLesson(20, [], [9, 6, 5], at)} />}
       </div>

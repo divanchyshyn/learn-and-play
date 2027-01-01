@@ -1,9 +1,9 @@
 import type { Language } from '../language';
 import { problemText } from '../maths';
 import type { Problem } from '../maths';
-import { bar, halves, rowsIn, timesField } from './fields';
+import { bar, equalBars, halves, rowsIn, timesField } from './fields';
 import { empty, fill } from './frames';
-import { jumpBy, jumpTo, nearest } from './jumps';
+import { jumpBy, jumpTo, nearest, placeOn } from './jumps';
 import { holds, tells } from './lesson';
 import type { Lesson, Mark, Step } from './lesson';
 import { sayLine, WORDS } from './words';
@@ -38,7 +38,7 @@ function sentence(said: Sentence, language: Language): string {
 function finish({ help, steps }: Draft, language: Language, secret: (words: string) => boolean): Lesson {
   const chosen = help.lines.find((line) => !secret(line)) ?? '';
   // A picture that asks in words needs no equation said after it.
-  const last = chosen === '' || (chosen.endsWith('≈ ?') && help.words.length > 0) ? '' : sayLine(chosen, language);
+  const last = /^\d*$/.test(chosen) || (chosen.endsWith('≈ ?') && help.words.length > 0) ? '' : sayLine(chosen, language);
   const words = help.words
     // "Then the rest" says nothing when the first part could not be shown.
     .filter((said) => typeof said !== 'string' || !['rest', 'takeRest'].includes(said) || chosen === help.lines[0])
@@ -113,6 +113,30 @@ function draft(problem: Problem): Draft {
 /** The picture for any problem from `src/maths`, wherever its missing number is. */
 export function lessonOf(problem: Problem, language: Language): Lesson {
   return finish(draft(problem), language, (words) => tells(problem, words));
+}
+
+/** Two sides that are equal, with one number missing: `known + ? = x + y`. */
+export function balanceLesson(known: number, x: number, y: number, language: Language): Lesson {
+  const whole = x + y;
+  const rest = whole - known;
+  const bars = equalBars(x, y, known, rest);
+  const asks = `${known} + ? = ${x} + ${y}`;
+  return finish({
+    help: { marks: [...bars.above, ...bars.known, ...bars.rest('open')], lines: [`${known} + ? = ${whole}`, asks], says: [`${x} + ${y} = ${whole}`], words: [] },
+    steps: [
+      { marks: bars.above, line: `${x} + ${y} = ${whole}` },
+      { marks: bars.known, line: `${known} + ? = ${whole}` },
+      { marks: bars.rest('full'), line: `${known} + ${rest} = ${whole}` },
+      { marks: [], line: `${known} + ${rest} = ${x} + ${y}` },
+    ],
+  }, language, (said) => holds([known, x, y].includes(rest) ? [] : [rest], said));
+}
+
+/** Where a number is on a line from 0 to `max` that shows only its two ends. */
+export function lineLesson(number: number, max: number, language: Language): Lesson {
+  const lesson = finish(placeOn(number, max), language, () => false);
+  // One jump alone has no equation to say.
+  return lesson.show.says === '' ? { ...lesson, show: { ...lesson.show, says: sentence(['jump', number], language) } } : lesson;
 }
 
 /**

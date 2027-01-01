@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LANGUAGES } from '../language';
 import { createRng, isRight, makeProblem, problemOf, problemText, SKILLS } from '../maths';
 import type { Place, Problem } from '../maths';
-import { lessonOf, partsLesson } from './lessons';
+import { balanceLesson, lessonOf, lineLesson, partsLesson } from './lessons';
 import { HIGH, WIDE } from './lesson';
 import type { Lesson, Mark } from './lesson';
 
@@ -155,4 +155,39 @@ it('shows parts of one length, and never what is missing', () => {
     }
   }
   expect(found.slice(0, 10)).toEqual([]);
+});
+
+it('shows two equal sides, and never what is missing', () => {
+  const found: string[] = [];
+  for (let x = 1; x <= 19; x += 1) {
+    for (let y = 1; x + y <= 20; y += 1) {
+      for (let known = 0; known < x + y; known += 1) {
+        for (const language of LANGUAGES) {
+          const name = `${known} + ? = ${x} + ${y}`;
+          const { help, show } = balanceLesson(known, x, y, language);
+          const rest = x + y - known;
+          if (![known, x, y].includes(rest) && numbers(`${written(help.marks)} ${help.line} ${help.says}`).includes(rest)) found.push(`${name} tells`);
+          if (help.line === '' || show.steps.at(-1)!.line !== `${known} + ${rest} = ${x} + ${y}`) found.push(`${name} ends wrong`);
+          for (const marks of [help.marks, show.steps.flatMap((step) => step.marks)]) if (marks.some(outside) || collide(marks)) found.push(`${name} drawn wrong: ${written(marks)}`);
+        }
+      }
+    }
+  }
+  expect(found.slice(0, 10)).toEqual([]);
+  expect(balanceLesson(8, 5, 6, 'nb').show.says).toBe('5 pluss 6 er 11. 8 pluss 3 er 11. 8 pluss 3 er like mye som 5 pluss 6.');
+});
+
+it('shows where a number is on a line with two ends, and the help has no mark at that place', () => {
+  const found: string[] = [];
+  for (const max of [20, 100]) {
+    for (let number = 1; number < max; number += 1) {
+      const { help, show } = lineLesson(number, max, 'nb');
+      const at = show.steps.at(-1)!.marks[0]!;
+      if (at.kind !== 'dot' || help.marks.some((mark) => mark.kind === 'dot' || mark.kind === 'jump')) found.push(`${number} is given`);
+      if (written(help.marks).split(' ').includes(String(number)) || show.says === '') found.push(`${number} is written`);
+      for (const marks of [help.marks, show.steps.flatMap((step) => step.marks)]) if (marks.some(outside) || collide(marks)) found.push(`${number} of ${max} drawn wrong: ${written(marks)}`);
+    }
+  }
+  expect(found.slice(0, 10)).toEqual([]);
+  expect(lineLesson(37, 100, 'en').help.says).toBe('Halfway is 50. Where is 37?');
 });

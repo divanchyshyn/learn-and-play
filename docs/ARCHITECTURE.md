@@ -219,6 +219,8 @@ how far off it was.
 | --- | --- |
 | `lessonOf(problem, language)` | For any `Problem`, wherever its missing number is |
 | `partsLesson(whole, known, rest, language)` | Several parts in one length. `known` are there already, `rest` is one way to fill what is left. If nothing is there, the help gives the first part |
+| `balanceLesson(known, x, y, language)` | `known + ? = x + y` |
+| `lineLesson(number, max, language)` | Where a number is on a line that shows only its two ends |
 | `{ help: { picture, says }, show: { picture, says } }` | For what is not an equation. Draw on a `Plate`, which has room for `WIDE` × `HIGH`. `help` leaves the last step, and your test proves that neither its marks nor `says` hold the answer |
 
 Each picture is data (`src/teach/lesson.ts`), and `teach.test.ts` goes through every fact of every skill and proves that

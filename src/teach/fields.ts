@@ -189,3 +189,17 @@ export function bar(whole: number, parts: readonly { size: number; known: boolea
     }),
   };
 }
+
+/** Two lengths that are equal, one above the other: `x + y` above, and `known` with something more below. */
+export function equalBars(x: number, y: number, known: number, rest: number): { above: Mark[]; known: Mark[]; rest: (look: 'full' | 'open') => Mark[] } {
+  const unit = BAR / (x + y);
+  const piece = (row: number, from: number, size: number, label: string | number, tone: Tone, look: Look = 'full'): Mark[] => (size === 0 ? [] : [
+    box(20 + from * unit + 1, row ? 52 : 22, size * unit - 2, 26, tone, look),
+    text(20 + (from + size / 2) * unit, row ? 95 : 16, label, tone),
+  ]);
+  return {
+    above: [...piece(0, 0, x, x, 'first'), ...piece(0, x, y, y, 'first')],
+    known: piece(1, 0, known, known, 'first'),
+    rest: (look) => piece(1, known, rest, look === 'full' ? rest : '?', 'second', look),
+  };
+}
