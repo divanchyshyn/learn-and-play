@@ -1,5 +1,6 @@
 import type { BufferGeometry } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { simplify } from '../simplify';
 import { finish, Solid } from '../solid';
 import { bar, box, cable, outline, panel, propeller, rod, skin, turned, walls } from '../shapes';
 import type { Point } from '../shapes';
@@ -124,11 +125,8 @@ export function boatWindows(): BufferGeometry {
   return solid.build();
 }
 
-function wheelhouse(solid: Solid): void {
-  solid.add(walls([
-    { y: DECK - 0.02, line: outline(0.12, 1.78, 0.6, 0.34, 0.08) },
-    { y: 2, line: outline(0.17, 1.65, 0.54, 0.32, 0.08) },
-  ]), WHITE);
+/** What lies close against the walls of the wheelhouse. */
+function trim(solid: Solid): void {
   // A blue band below the windows, and dark frames around them.
   solid.add(walls([
     { y: 1.14, line: outline(0.13, 1.735, 0.585, 0.33, 0.08) },
@@ -138,14 +136,22 @@ function wheelhouse(solid: Solid): void {
     for (const [x, wide] of WINDOWS) solid.add(box(wide + 0.07, 0.47, 0.03, 0.015).rotateX(-side * 0.035).translate(x, SILL + 0.22, side * (wall(SILL + 0.22) + 0.004)), finish.rubber);
     solid.add(box(0.03, 0.47, 0.44, 0.015).rotateZ(0.09).translate(1.688, SILL + 0.22, side * 0.215), finish.rubber);
   }
+  // A door at the back.
+  solid.add(box(0.03, 1.4, 0.56, 0.02).translate(0.125, 1.04, 0.1), VARNISH).add(box(0.035, 0.34, 0.34, 0.02).translate(0.12, 1.45, 0.1), finish.glass);
+}
+
+function wheelhouse(solid: Solid): void {
+  solid.add(walls([
+    { y: DECK - 0.02, line: outline(0.12, 1.78, 0.6, 0.34, 0.08) },
+    { y: 2, line: outline(0.17, 1.65, 0.54, 0.32, 0.08) },
+  ]), WHITE);
   // The roof reaches out over the windows.
   solid.add(walls([
     { y: 1.99, line: outline(0.02, 1.86, 0.68, 0.36, 0.12) },
     { y: 2.06, line: outline(0.02, 1.86, 0.68, 0.36, 0.12) },
     { y: 2.09, line: outline(0.06, 1.8, 0.64, 0.34, 0.12) },
   ]), BLUE);
-  // A door at the back, a handrail, and the exhaust.
-  solid.add(box(0.03, 1.4, 0.56, 0.02).translate(0.125, 1.04, 0.1), VARNISH).add(box(0.035, 0.34, 0.34, 0.02).translate(0.12, 1.45, 0.1), finish.glass);
+  // A handrail, and the exhaust.
   for (const side of [1, -1]) solid.add(rod([0.3, 2.2, side * 0.5], [1.4, 2.2, side * 0.5], 0.015, 6), finish.steel).add(rod([0.3, 2.06, side * 0.5], [0.3, 2.2, side * 0.5], 0.012, 5), finish.steel).add(rod([1.4, 2.06, side * 0.5], [1.4, 2.2, side * 0.5], 0.012, 5), finish.steel);
   solid.add(rod([0.02, 0.4, -0.45], [0.02, 2.5, -0.45], 0.045, 10), dark);
   // A lifebuoy with its white bands.
@@ -210,6 +216,7 @@ function overTheSide(solid: Solid): void {
 export function onDeck(): BufferGeometry {
   const solid = new Solid();
   wheelhouse(solid);
+  trim(solid);
   gear(solid);
   return solid.build();
 }
@@ -222,4 +229,23 @@ export function fishingBoat(lit = false): BufferGeometry {
   overTheSide(solid);
   if (!lit) panes(solid);
   return mergeGeometries([solid.build(), onDeck()]);
+}
+
+/**
+ * The boat to be seen from far away, with corners within `grid` metres of each other made into one. That would press the
+ * windows and the door into the walls, where they flicker, so they are put on afterwards and stand well out.
+ */
+export function distantBoat(grid: number): BufferGeometry {
+  const [whole, close] = [new Solid(), new Solid()];
+  hull(whole);
+  rigging(whole);
+  overTheSide(whole);
+  wheelhouse(whole);
+  gear(whole);
+  for (const side of [1, -1]) {
+    for (const [x, wide] of WINDOWS) close.add(bar(wide, 0.4, 0.16).translate(x, SILL + 0.22, side * wall(SILL + 0.22)), finish.glass);
+    close.add(bar(0.16, 0.4, 0.4).rotateZ(0.09).translate(1.69, SILL + 0.22, side * 0.215), finish.glass);
+  }
+  close.add(bar(0.12, 1.4, 0.56).translate(0.125, 1.04, 0.1), VARNISH).add(bar(0.24, 0.34, 0.34).translate(0.125, 1.45, 0.1), finish.glass);
+  return mergeGeometries([simplify(whole.build(), grid), close.build().toNonIndexed()]);
 }

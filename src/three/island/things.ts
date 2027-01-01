@@ -165,13 +165,13 @@ export function yacht(long: number, colour: string, sails: boolean): BufferGeome
   solid.add(skin((u, v, out) => out.set((u - 0.5) * long, high(u) - 0.08, (v * 2 - 1) * wide(u) * 0.97), 10, 1), deck);
   solid.add(skin((u, v, out) => out.set(-long / 2, -0.5 + (high(0) + 0.5) * v, (u * 2 - 1) * wide(0) * (0.45 + 0.55 * Math.sqrt(v))), 4, 3).rotateY(0), paint);
   solid.add(box(long * 0.4, 0.5, half * 1.15, 0.1).translate(long * 0.06, 1, 0), white);
-  for (const side of [1, -1]) solid.add(bar(long * 0.28, 0.17, 0.03).translate(long * 0.06, 1.06, side * half * 0.58), finish.glass);
+  for (const side of [1, -1]) solid.add(bar(long * 0.28, 0.17, long * 0.02).translate(long * 0.06, 1.06, side * half * 0.58), finish.glass);
   if (sails) {
     const top = long * 1.22;
     solid.add(rod([long * 0.1, 0.8, 0], [long * 0.1, top, 0], 0.055, 6), white).add(rod([long * 0.1, 1.75, 0], [-long * 0.36, 1.65, 0], 0.13, 7), finish.painted('#2b4a66', 0.1));
     for (const to of [[long * 0.49, 1.1, 0], [-long * 0.48, 0.8, 0], [long * 0.06, 0.8, half * 0.9], [long * 0.06, 0.8, -half * 0.9]] as const) solid.add(rod([long * 0.1, top - 0.1, 0], to, 0.012, 3), iron);
   } else {
-    solid.add(box(long * 0.22, 1.05, half * 1.05, 0.09).translate(0, 1.7, 0), white).add(box(long * 0.23, 0.5, half * 1.08, 0.05).translate(0, 1.85, 0), finish.glass).add(box(long * 0.27, 0.09, half * 1.25, 0.03).translate(0, 2.26, 0), white);
+    solid.add(box(long * 0.22, 1.05, half * 1.05, 0.09).translate(0, 1.7, 0), white).add(box(long * 0.24, 0.5, half * 1.16, 0.05).translate(0, 1.85, 0), finish.glass).add(box(long * 0.27, 0.09, half * 1.25, 0.03).translate(0, 2.26, 0), white);
   }
   return solid.build();
 }
