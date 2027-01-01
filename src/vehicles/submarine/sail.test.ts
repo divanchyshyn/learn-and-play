@@ -8,19 +8,19 @@ import { atBerth, depthIn, othersThan, outAt, somewhere, whereIs } from '../../t
 import type { Helm } from '../contract';
 import { drive as sub } from './sail';
 
-const there = othersThan(3);
+const there = othersThan(2);
 const STILL: Helm = { throttle: 0, turn: 0, lift: 0 };
 const KEEL = sub.flies!.keel!;
 
 describe('the submarine', () => {
   it('lies clear at its berth, with water under it', () => {
-    const trip = newTrip(atBerth(3));
+    const trip = newTrip(atBerth(2));
     expect(depthIn(trip, sub, there)).toBe(0);
     expect(bedAt(trip.hull.x, trip.hull.z) + KEEL).toBeLessThan(-6);
   });
 
   it('dives, holds its depth when it is let go, and floats up the last bit', () => {
-    const trip = outAt(3, 0, -130, 0, Math.PI / 2);
+    const trip = outAt(2, 0, -130, 0, Math.PI / 2);
     advance(trip, sub, { ...STILL, lift: -1 }, there, 6);
     expect(trip.level.y).toBeLessThan(-8);
     advance(trip, sub, STILL, there, 4);
@@ -34,7 +34,7 @@ describe('the submarine', () => {
   });
 
   it('uses power to come up, and none to lie still in the deep', () => {
-    const trip = outAt(3, 0, -130, -12);
+    const trip = outAt(2, 0, -130, -12);
     advance(trip, sub, STILL, there, 20);
     advance(trip, sub, { ...STILL, lift: -1 }, there, 1);
     expect(trip.burnt).toBe(0);
@@ -43,7 +43,7 @@ describe('the submarine', () => {
   });
 
   it('goes the same way at 30 and at 60 pictures a second', () => {
-    const [fast, slow] = [outAt(3, 0, -130, -5), outAt(3, 0, -130, -5)];
+    const [fast, slow] = [outAt(2, 0, -130, -5), outAt(2, 0, -130, -5)];
     for (let i = 0; i < 900; i += 1) {
       const helm = { throttle: 1, turn: Math.sin(Math.floor(i / 60)), lift: Math.cos(Math.floor(i / 90)) };
       if (i % 2 === 0) advance(slow, sub, helm, there, 1 / 30);
@@ -56,7 +56,7 @@ describe('the submarine', () => {
   it('never goes into anything or the bed, is never stuck, and always comes up without power', () => {
     for (let seed = 0; seed < 1000; seed += 1) {
       const rng = createRng(`sub ${seed}`);
-      const trip = somewhere(rng, 3, sub, there, -3, 0, 12);
+      const trip = somewhere(rng, 2, sub, there, -3, 0, 12);
       const says = (what: string) => new Error(`Seed ${seed}: ${what} at ${whereIs(trip)}`);
       let helm: Helm = STILL;
       let before = { ...trip.hull, y: trip.level.y };

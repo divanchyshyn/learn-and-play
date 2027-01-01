@@ -23,7 +23,7 @@ problems, so that a minute pays about the same in every game. A new player has
 - Every vehicle is a little more work than the one before.
 
 In simulations of all the games the tugboat, with its 12 parts, takes about 35 solved
-problems for a new player, and the drone, the seaplane, the submarine and the rocket
+problems for a new player, and the drone, the submarine, the seaplane and the rocket
 about 70, 85, 100 and 115: 8, 16, 20, 23 and 25 minutes. The minutes are assumptions, and
 a child can well take two or three times as long. No part took more than 8 tasks. When an
 adult turns on any topic for a new player, no vehicle takes more than 30 minutes and
@@ -46,8 +46,8 @@ vehicle.
 | --- | --- | --- | --- |
 | Tugboat | Diesel | Pushes the loose barge, and sails under the bridge into the bay behind it, as every boat can | Drifts, and is towed home |
 | Drone | Battery | Hovers, and lands on rocks, on the ground and on the island’s roofs. Flies over the villages and mountains, and under the bridge. Finds an eagle's nest on a sea stack | The autopilot flies it home |
-| Seaplane | Petrol | A boat until it is fast, and then it takes off. Never stalls, climbs over the villages and mountains by itself, and turns back at the end of the map. Finds a hot-air balloon | Turns out over the fjord, glides down to the sea, and is towed home |
 | Submarine | Battery | Dives to the bed of the fjord: kelp, shoals, seals under water, and the undersides of the quays. Finds an old sailing ship that broke in two, a sunken fortress with a gate to sail through, a plane and a chest, by the bubbles that rise from them, and meets a humpback whale that sings | Comes up by itself, and is towed home |
+| Seaplane | Petrol | A boat until it is fast, and then it takes off. Never stalls, climbs over the villages and mountains by itself, and turns back at the end of the map. Finds a hot-air balloon | Turns out over the fjord, glides down to the sea, and is towed home |
 | Rocket | Rocket fuel | Burns upwards, coasts, and always brakes and lands by itself on the nearest pad, to 300 m. Finds a landing pad on a mountain top, and the clouds seen from above | Lands on its reserve |
 
 **Fuel is what limits it.** The first tank is free and lasts two minutes at full speed.
@@ -104,7 +104,7 @@ is always Norwegian, because the site has one manifest.
 
 | Activity | What you do | Maths, growing by level |
 | --- | --- | --- |
-| **Verkstedet** `workshop` | Buy parts and pay with notes and coins; the part is mounted in 3D. Tugboat first, then drone, seaplane, submarine, rocket | Exact amounts, then several parts (6 × 8 kr), a discount (91 − 40 kr), change and what is left, to 1000 |
+| **Verkstedet** `workshop` | Buy parts and pay with notes and coins; the part is mounted in 3D. Tugboat first, then drone, submarine, seaplane, rocket | Exact amounts, then several parts (6 × 8 kr), a discount (91 − 40 kr), change and what is left, to 1000 |
 | **Katapulten** `catapult` | Each crank turn adds 4 m, the container wall is at 28 m. The shot lands exactly where the maths says | Tables and division, then tens and ones on two cranks, then estimating on a ruler with few marks |
 | **Brua** `bridge` | Fill the gap exactly with beams from stock, then a truck drives over | Splitting numbers to 20 and 100, then equal beams (7 × 8 m), then weight limits |
 | **Roveren** `rover` | Drive across a grid where tiles use or charge the battery. Reach the station with exactly the right charge | Plus and minus to 20, 100 and 1000, with doubling and halving tiles |

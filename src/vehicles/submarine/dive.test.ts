@@ -4,7 +4,7 @@ import { bubblesAt, dive, turnedAt } from './dive';
 import { PERISCOPE_TOP, WATERLINE } from './parts';
 
 it('slides out, dives until nothing is seen, and comes up at its berth without a jump', () => {
-  const berth = moored(3, WATERLINE);
+  const berth = moored(2, WATERLINE);
   const poses = Array.from({ length: 961 }, (_, i) => dive(i / 960, berth));
   expect(poses[0]).toEqual(onSlip);
   const last = poses.at(-1)!;

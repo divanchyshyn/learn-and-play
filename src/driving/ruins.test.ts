@@ -22,7 +22,7 @@ const at = (site: Site, x: number, z: number) => {
 /** The submarine beside a site, so many metres above the bed there, turned `face` from its directions. */
 const by = (site: Site, x: number, z: number, high: number, face = 0) => {
   const place = at(site, x, z);
-  return outAt(3, place.x, place.z, bedAt(SUNK[site].x, SUNK[site].z) + high, SUNK[site].heading + face);
+  return outAt(2, place.x, place.z, bedAt(SUNK[site].x, SUNK[site].z) + high, SUNK[site].heading + face);
 };
 const through = ({ hull }: { hull: { x: number; z: number } }): number => {
   const { x, z, heading } = SUNK.fortress;
