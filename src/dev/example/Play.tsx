@@ -1,65 +1,75 @@
 import { useState } from 'react';
 import type { GameProps } from '../../games/contract';
-import { useWords } from '../../language/useLanguage';
-import { Button, Keypad, play, PlayArea, ReadAloud } from '../../ui';
-import { offBy, PIPES_PER_LEVEL, toPipe } from './rules';
+import { MISSES } from '../../games/misses';
+import { TaskPanel } from '../../games/TaskPanel';
+import { useTries } from '../../games/tries';
+import { useLanguage, useWords } from '../../language/useLanguage';
+import { lessonOf } from '../../teach';
+import { hasWebGL } from '../../three';
+import { Keypad, play, PlayArea, useReducedMotion } from '../../ui';
+import { offBy, PIPES_PER_LEVEL, READING, toPipe } from './rules';
 import type { Pipe } from './rules';
-import { Scene } from './Scene';
+import { LOWERED, Scene } from './Scene';
 import { WORDS } from './words';
-import styles from './Play.module.css';
 
-/** The smallest complete game: it shows every part of the contract. */
-export default function Play({ level, chooseProblems, solveTask, finishLevel }: GameProps) {
+/** The smallest complete game: it shows every part of the contract, and the two tries. */
+export default function Play({ level, chooseProblems, solveTask, finishLevel, nextTask }: GameProps) {
   const t = useWords(WORDS);
+  const misses = useWords(MISSES);
+  const language = useLanguage();
+  const calm = useReducedMotion() || !hasWebGL();
   const deal = (): Pipe[] => chooseProblems(PIPES_PER_LEVEL).map(toPipe);
   const [pipes, setPipes] = useState(deal);
   const [at, setAt] = useState(0);
   const [typed, setTyped] = useState<number | null>(null);
   const [placed, setPlaced] = useState<number | null>(null);
-  const [missed, setMissed] = useState(false);
 
   const pipe = pipes[at]!;
-  const off = placed === null ? null : offBy(pipe, placed);
+  const { problem } = pipe;
+  const tries = useTries({
+    reading: READING,
+    // Once for each task, when its end is seen.
+    tell: (how) => {
+      solveTask([{ problem, how }]);
+      if (how === 'alone' || how === 'helped') play('coins');
+    },
+  });
 
   const place = (piece: number) => {
     setPlaced(piece);
-    if (offBy(pipe, piece) !== 0) {
-      setMissed(true);
-      setTyped(null);
-      play('missed');
-      return;
-    }
-    play('clank');
-    solveTask([{ problem: pipe.problem, firstTry: !missed }]);
-    play('coins');
+    setTyped(null);
+    // The crane needs a moment to lower the piece. Only then is it seen whether it fits.
+    tries.answer(offBy(pipe, piece) === 0, calm ? 0 : LOWERED);
   };
 
-  const next = () => {
+  const next = () => tries.goOn(() => {
+    if (!nextTask()) return false;
     if (at + 1 < pipes.length) setAt(at + 1);
     else {
       finishLevel();
       setPipes(deal());
       setAt(0);
     }
-    setTyped(null);
     setPlaced(null);
-    setMissed(false);
-  };
-
-  const says = off === null ? t.task(pipe.gap, pipe.laid) : t.result(off);
+    return true;
+  });
 
   return (
-    <PlayArea scene={<Scene gap={pipe.gap} laid={pipe.laid} piece={placed} label={t.scene(pipe.gap, pipe.laid)} />}>
-      <p className={styles.line}>
-        <span role="status">{says}</span>
-        <ReadAloud text={t.spoken(says)} />
-      </p>
-      {off === 0 ? (
-        <Button look="primary" onClick={next} autoFocus>{t.next}</Button>
-      ) : (
-        <Keypad value={typed} onChange={setTyped} onSubmit={place} maxDigits={3} unit="m" />
-      )}
-      <p className={styles.level}>{t.level(level)}</p>
+    <PlayArea
+      foot={t.level(level)}
+      scene={<Scene gap={pipe.gap} laid={pipe.laid} piece={placed} shown={tries.phase === 'showing' ? problem.answer : null} calm={calm} label={t.scene(pipe.gap, pipe.laid)} />}
+    >
+      <TaskPanel
+        tries={tries}
+        question={t.task(pipe.gap, pipe.laid)}
+        missed={placed !== null && offBy(pipe, placed) < 0 ? misses.short : misses.long}
+        solved={t.solved}
+        spoken={t.spoken}
+        lesson={lessonOf(problem, language)}
+        onNext={next}
+      >
+        <Keypad value={typed} onChange={setTyped} onSubmit={place} maxDigits={3} unit="m" disabled={!tries.open} />
+      </TaskPanel>
     </PlayArea>
   );
 }

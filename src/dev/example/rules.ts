@@ -4,6 +4,9 @@ import type { Problem } from '../../maths';
 /** Pipes to lay in each level. */
 export const PIPES_PER_LEVEL = 3;
 
+/** Seconds it takes to read the task and type an answer. A wrong answer that is quicker was not thought about. */
+export const READING = 3;
+
 export interface Pipe {
   /** Metres from end to end, metres that are laid already, and the problem of finding the rest. */
   gap: number;
