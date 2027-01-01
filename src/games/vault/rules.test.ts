@@ -38,7 +38,7 @@ it('gives a new player a full level inside 20, for 1,000 seeds', () => {
   for (let seed = 0; seed < 1000; seed += 1) {
     const rng = createRng(seed);
     const level = 1 + (seed % 6);
-    const vaults = vaultsFor((count) => chooseProblems({ memory: emptyMemory(), skills: SKILLS_USED, count, rng }), level, rng);
+    const vaults = vaultsFor((count) => chooseProblems({ memory: emptyMemory(), course: { installed: new Set(SKILLS_USED) }, skills: SKILLS_USED, count, rng }), level, rng);
     expect(vaults).toHaveLength(VAULTS_PER_LEVEL);
     expect(vaults.every(({ clues, problems }) => clues.every(({ kind }) => kind !== 'product' && kind !== 'number') && problems.every(({ a, c }) => a <= 20 && c <= 20)), String(seed)).toBe(true);
   }

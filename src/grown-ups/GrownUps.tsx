@@ -3,8 +3,10 @@ import type { ChangeEvent } from 'react';
 import { Link } from '../app/router';
 import { useTitle } from '../app/useTitle';
 import { WORDS as APP } from '../app/words';
+import { INSTALLED } from '../games/installed';
 import type { Language } from '../language';
 import { useLanguage, useWords } from '../language/useLanguage';
+import { skillOf } from '../maths';
 import { progress, readProgress, useProgress } from '../progress';
 import type { Progress } from '../progress';
 import { Button, buttonClass, Dialog } from '../ui';
@@ -13,6 +15,8 @@ import { topicsOf } from './topics';
 import type { Choice, TopicView } from './topics';
 import { WORDS } from './words';
 import styles from './GrownUps.module.css';
+
+const STRANDS_HERE = new Set([...INSTALLED].map((id) => skillOf(id).strand)).size;
 
 const CHOICES = [
   { choice: 'auto', on: null },
@@ -144,14 +148,16 @@ export default function GrownUps() {
   const { toBase } = useWords(APP);
   useTitle(t.title);
   const memory = useProgress((p) => p.memory);
-  const switches = useProgress((p) => p.switches);
-  const topics = topicsOf(memory, switches, language);
+  // Chosen again when an adult turns something on or off.
+  useProgress((p) => p.switches);
+  const topics = topicsOf(memory, progress.course(), language);
   return (
     <div className={styles.page}>
       <h1>{t.title}</h1>
       <section className={styles.section}>
         <h2>{t.practised}</h2>
         <p>{t.practisedText}</p>
+        {STRANDS_HERE > 1 && <p>{t.together}</p>}
         {topics.every(({ choice }) => choice === 'off') && <p role="status">{t.allOff}</p>}
         <ul className={styles.topics}>
           {topics.map((topic) => <Topic key={topic.id} topic={topic} />)}

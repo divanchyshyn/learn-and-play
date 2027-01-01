@@ -3,6 +3,7 @@ import { Link } from '../app/router';
 import { newSeed } from '../app/seed';
 import { WORDS as APP } from '../app/words';
 import { useLanguage, useWords } from '../language/useLanguage';
+import type { How } from '../maths';
 import { progress } from '../progress';
 import type { Progress } from '../progress';
 import { Button, buttonClass, Icon, play, ReadAloud } from '../ui';
@@ -55,10 +56,10 @@ export function Painting({ state, vehicles, vehicle, onTurnTo, building, onBuild
   // From now on these prices stay, whatever is bought or learned.
   useEffect(() => progress.keepOffers(slug, offers), [slug, offers]);
 
-  const paid = (firstTry: boolean) => {
+  const paid = (how: How) => {
     if (!bill) return;
     const { part, price, problems } = bill;
-    if (!progress.buyPaint({ vehicle: vehicle.slug, paint: part, price, solved: problems.map((problem) => ({ problem, firstTry })) })) return;
+    if (!progress.buyPaint({ vehicle: vehicle.slug, paint: part, price, solved: problems.map((problem) => ({ problem, how })) })) return;
     play('solved');
     setBill(null);
   };

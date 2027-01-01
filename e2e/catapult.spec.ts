@@ -23,7 +23,7 @@ test('shoots too short, then hits the containers', async ({ page, baseURL }) => 
   for (const digit of String(target - held)) await page.getByRole('button', { name: digit, exact: true }).click();
   await page.getByRole('button', { name: 'Skyt' }).click();
   await expect(page.getByText(`Treff! ${held} + ${target - held} = ${target}`)).toBeVisible();
-  await expect(page.getByRole('banner')).toContainText('25 kr');
+  await expect(page.getByRole('banner')).toContainText('23 kr');
   await page.keyboard.press('Enter');
   await expect(page.getByText('skudd 2 av 5')).toBeVisible();
   expect(problems).toEqual([]);

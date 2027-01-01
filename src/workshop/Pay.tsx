@@ -5,7 +5,7 @@ import type { PartDefinition } from '../vehicles/contract';
 import { Money } from './Money';
 import { COUNTER, isCoin, moneyFor, offBy, totalOf } from './rules';
 import type { Bill, Money as Value } from './rules';
-import type { SkillId } from '../maths';
+import type { How, SkillId } from '../maths';
 import { WORDS } from './words';
 import styles from './Workshop.module.css';
 
@@ -14,8 +14,8 @@ interface Props {
   bill: Bill;
   purse: number;
   skills: readonly SkillId[];
-  /** `firstTry` is false after a mistake. */
-  onPaid: (firstTry: boolean) => void;
+  /** `helped` after a mistake. */
+  onPaid: (how: How) => void;
   onBack: () => void;
 }
 
@@ -37,7 +37,7 @@ export function Pay({ part, bill, purse, skills, onPaid, onBack }: Props) {
   const pay = () => {
     const by = offBy(bill, laid);
     setOff(by);
-    if (by === 0) onPaid(!missed);
+    if (by === 0) onPaid(missed ? 'helped' : 'alone');
     else {
       setMissed(true);
       play('missed');

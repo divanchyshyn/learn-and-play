@@ -43,13 +43,11 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
   };
 
   const next = () => tries.goOn(() => {
+    const last = at + 1 === pipes.length;
+    if (last) finishLevel();
     if (!nextTask()) return false;
-    if (at + 1 < pipes.length) setAt(at + 1);
-    else {
-      finishLevel();
-      setPipes(deal());
-      setAt(0);
-    }
+    if (last) setPipes(deal());
+    setAt(last ? 0 : at + 1);
     setPlaced(null);
     return true;
   });

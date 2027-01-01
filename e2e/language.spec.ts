@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { expectGoodLayout, watch } from './checks';
+import { asksFirst, begin, GAMES } from './games';
 
-const GAMES = ['catapult', 'bridge', 'rover', 'vault', 'fishing', 'snakes-and-ladders'];
 const NORWEGIAN = /[æøåÆØÅ]|\b(og|er|på|til|av|en|et|det|som|ikke|velg|hjelp|neste|pluss|ganger|hvor|havna|bare|nivå)\b/i;
 
 /** Every word on the page, also those that are only for a screen reader. */
@@ -52,8 +52,8 @@ test.describe('on an English device', () => {
       const buttons = page.getByRole('main').getByRole('button');
       await expect(buttons.first()).toBeVisible();
       await expectEnglish(page);
-      if (game !== 'snakes-and-ladders') continue;
-      await page.getByRole('button', { name: 'Two players' }).click();
+      if (!asksFirst(game)) continue;
+      await begin(page, game);
       await expectEnglish(page);
     }
     expect(problems).toEqual([]);

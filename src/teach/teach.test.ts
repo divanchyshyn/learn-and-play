@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LANGUAGES } from '../language';
-import { createRng, isRight, makeProblem, problemOf, problemText, SKILLS } from '../maths';
+import { createRng, hasEquations, isRight, makeProblem, problemOf, problemText, SKILLS } from '../maths';
 import type { Place, Problem } from '../maths';
 import { balanceLesson, lessonOf, lineLesson, partsLesson } from './lessons';
 import { HIGH, WIDE } from './lesson';
@@ -70,7 +70,7 @@ function faults(problem: Problem, lesson: Lesson): string[] {
 const check = (problem: Problem): string[] =>
   LANGUAGES.flatMap((language) => faults(problem, lessonOf(problem, language)).map((fault) => `${problemText(problem)} [${language}] ${fault}`));
 
-describe.each(SKILLS.map((skill) => [skill.id, [...skill.facts.keys()]] as const))('%s', (id, facts) => {
+describe.each(SKILLS.filter(({ id }) => hasEquations(id)).map((skill) => [skill.id, [...skill.facts.keys()]] as const))('%s', (id, facts) => {
   it('has a picture for every fact, and the help never holds the answer', () => {
     const found = facts.flatMap((fact) => Array.from({ length: Math.ceil(1000 / facts.length) + 5 }, (_, seed) => check(makeProblem(id, createRng(`${fact} ${seed}`), fact))).flat());
     expect([...new Set(found)].slice(0, 12)).toEqual([]);

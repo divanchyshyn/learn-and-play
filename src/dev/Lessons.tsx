@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { LANGUAGES } from '../language';
 import type { Language } from '../language';
 import { useLanguage } from '../language/useLanguage';
-import { createRng, isSkillId, makeProblem, problemOf, problemText, SKILLS } from '../maths';
+import { createRng, hasEquations, isSkillId, makeProblem, problemOf, problemText, SKILLS } from '../maths';
 import type { Problem, SkillId } from '../maths';
 import { balanceLesson, lessonOf, lineLesson, partsLesson, Picture } from '../teach';
 import type { Lesson } from '../teach';
@@ -53,7 +53,7 @@ export function Lessons() {
     <>
       <div className={styles.row}>
         <select aria-label="Skill of the picture" value={skill} onChange={(event) => isSkillId(event.target.value) && setSkill(event.target.value)}>
-          {SKILLS.map(({ id, name }) => <option key={id} value={id}>{name[language]}</option>)}
+          {SKILLS.filter(({ id }) => hasEquations(id)).map(({ id, name }) => <option key={id} value={id}>{name[language]}</option>)}
         </select>
         <Button onClick={() => setSeed(seed + 1)}>Next picture</Button>
         <Button onClick={() => setAll(!all)}>{all ? 'Show one' : 'Show one of every kind'}</Button>

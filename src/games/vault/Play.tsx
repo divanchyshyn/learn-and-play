@@ -12,7 +12,7 @@ import styles from './Play.module.css';
 const closed = (vault: Vault): number[] => vault.code.map(() => 0);
 
 /** Find the one code that all the clues are true for. */
-export default function Play({ level, chooseProblems, solveTask, finishLevel, newSeed }: GameProps) {
+export default function Play({ level, chooseProblems, solveTask, finishLevel, nextTask, newSeed }: GameProps) {
   const t = useWords(WORDS);
   const deal = (at: number) => vaultsFor(chooseProblems, at, createRng(newSeed()));
   const [vaults, setVaults] = useState(() => deal(level));
@@ -45,13 +45,14 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     play('clank');
     tone({ frequency: 70, to: 55, delay: 0.7, duration: 1.4, shape: 'triangle', volume: 0.15 });
     play('solved');
-    solveTask(vault.problems.map((problem) => ({ problem, firstTry: tries === 0 })));
+    solveTask(vault.problems.map((problem) => ({ problem, how: tries === 0 ? 'alone' : 'helped' })));
   };
   const next = () => {
     let following = vaults[at + 1];
+    if (!following) finishLevel();
+    if (!nextTask()) return;
     if (following) setAt(at + 1);
     else {
-      finishLevel();
       const dealt = deal(level + 1);
       following = dealt[0]!;
       setVaults(dealt);

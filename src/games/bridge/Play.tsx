@@ -17,7 +17,7 @@ const nothing = (bridge: Bridge): Choice =>
 const isEmpty = (choice: Choice): boolean => ('beams' in choice ? choice.beams.length === 0 : choice.count === 0);
 
 /** Choose beams that fill the opening exactly. The crane lays them, and the lorry drives over. */
-export default function Play({ level, chooseProblems, solveTask, finishLevel, newSeed }: GameProps) {
+export default function Play({ level, chooseProblems, solveTask, finishLevel, nextTask, newSeed }: GameProps) {
   const t = useWords(WORDS);
   const calm = useReducedMotion() || !hasWebGL();
   const deal = (at: number) => bridgesFor((count) => chooseProblems(count), at, createRng(newSeed()));
@@ -42,7 +42,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     play('clank');
     play('solved');
     tone({ frequency: 62, to: 88, delay: 0.3, duration: 2.4, shape: 'sawtooth', volume: 0.05 });
-    solveTask(problemsIn(bridge, laid!.choice).map((problem) => ({ problem, firstTry: !missed })));
+    solveTask(problemsIn(bridge, laid!.choice).map((problem) => ({ problem, how: missed ? 'helped' : 'alone' })));
   });
   const id = laid?.id;
   useEffect(() => {
@@ -65,9 +65,10 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
 
   const next = () => {
     let following = bridges[at + 1];
+    if (!following) finishLevel();
+    if (!nextTask()) return;
     if (following) setAt(at + 1);
     else {
-      finishLevel();
       const dealt = deal(level + 1);
       following = dealt[0]!;
       setBridges(dealt);

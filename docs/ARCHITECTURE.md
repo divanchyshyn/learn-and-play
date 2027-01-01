@@ -23,50 +23,69 @@ is opened. Nothing is sent anywhere: progress is saved in the browser.
 Import from a folder's `index.ts`, not from the files behind it. For the
 contract, import from `src/games/contract.ts`.
 
-## A new game in five steps
+## How to add a game
 
-`src/dev/example/` is a small complete game. Copy it to `src/games/<slug>/` and
-change it. The folder name is the address: `/games/<slug>/`.
+A game brings everything itself, so that several can be built at the same time. `src/dev/example/` is a small complete
+game to copy, but for `place.ts` and `simulate.ts`. The folder name is the address: `src/games/sonar/` is at `/games/sonar/`.
 
-| File | What it is |
+| File in `src/games/<slug>/` | What it is |
 | --- | --- |
-| `game.ts` | What the game is called and which skills it uses |
+| `game.ts` | What the game is called and which skills it uses. It is found by itself, and **its skills are part of the app from then on** |
 | `rules.ts` | Every rule and the making of levels, as pure functions |
 | `words.ts` | Everything it says, in both languages |
-| `Play.tsx` | The screen: its state and the controls |
+| `Play.tsx` | The screen: its state and the controls. Its default export gets `GameProps` |
 | `Scene.tsx` | What is seen, drawn from props |
-| `rules.test.ts`, `Play.test.tsx` | Tests |
+| `place.ts` | What stands in the harbour. See below |
+| `simulate.ts` | How it is played, for the simulated players. See "Simulated players" |
+| `rules.test.ts`, `Play.test.tsx` | Tests. The second plays it through in both languages, and checks that it does nothing more when `nextTask` gives `false`. `openGame` in `src/test/host.tsx` gives it all its props |
 
-Do not name the component `Game.tsx`: Windows cannot tell it from `game.ts`.
+And `e2e/<slug>.spec.ts`. Do not name the component `Game.tsx`: Windows cannot tell it from `game.ts`.
 
-1. **Describe it** in `game.ts`. Nothing else has to be edited: the game appears
-   at the base by itself.
+```ts
+export default defineGame({
+  title: { nb: 'Katapulten', en: 'Catapult' },
+  goal: { nb: 'Treff containerne.', en: 'Hit the containers.' },
+  order: 10,
+  skills: ['table2', 'table5', 'table10'],
+  levels: 12,
+  load: () => import('./Play'),
+});
+```
 
-   ```ts
-   export default defineGame({
-     title: { nb: 'Katapulten', en: 'Catapult' },
-     goal: { nb: 'Treff containerne.', en: 'Hit the containers.' },
-     order: 10,
-     skills: ['table2', 'table5', 'table10'],
-     levels: 12,
-     load: () => import('./Play'),
-   });
-   ```
+Write the rules with their tests before anything is drawn, then the screen, then the scene. Then play it at 375 × 812,
+1024 × 768 and 1280 × 800, by touch and keyboard.
 
-2. **Write the rules** in `rules.ts`, with tests, before anything is drawn.
-3. **Write the screen** in `Play.tsx`. Its default export is a component that
-   gets `GameProps`.
-4. **Draw the scene** in `Scene.tsx`.
-5. **Play it** at 375 × 812, 1024 × 768 and 1280 × 800, by touch and keyboard.
+**Nothing else has to be edited.** Skills, topics and their words, pay and a place at the base are ready for the games that are
+planned. What else you may change is the facts of your own skills, in `src/maths/topics/<topic>.ts`. Each topic has a file of its own.
+
+**These tests find the game by themselves:**
+
+| Test | What it asks of the game |
+| --- | --- |
+| `src/test/players.test.ts` | One who only clicks earns at most a third of what a thinker does, opens nothing and weakens nothing. A blind first try is right at most 1 time in 6, at every level. The whole ladder still moves |
+| `src/games/pay.test.ts` | A minute pays about the same as in the other games |
+| `src/games/growth.test.ts` | Every skill is learned in the end, and one who knows everything gets few sums to 20 |
+| `src/workshop/economy.test.ts`, `src/driving/rules.test.ts` | Parts and fuel are still as much work as before |
+| `src/language/everything.test.ts`, `e2e/language.spec.ts` | Both languages, and no Norwegian word on an English page |
+| `e2e/layout.spec.ts` | The question and every control are seen on small screens |
+
+If the game asks something before it begins, say what to press in `e2e/games.ts`.
 
 ### Its place at the base
 
-The base shows every game twice: as a link, and as a place in the harbour with a
-sign. A game with one of these folder names has a place prepared, which is shown
-as soon as the game exists: `catapult`, `bridge`, `rover`, `vault`, `fishing`
-and `snakes-and-ladders`. Any other game gets a site office. So a new game
-changes nothing outside its own folder. All places can be seen at `/dev/`, and
-they are made in `src/base/places.tsx`.
+The base shows every game twice: as a link, and as a place in the harbour with a sign. `src/base/places.tsx` says where
+each place is and how much room it has. There is one for every game that is planned, and nothing is seen there until the game
+exists. What stands there is the game's own:
+
+```ts
+import { definePlace, steel } from '../../base/place';
+
+export default definePlace({ make: () => new Solid().add(box(2, 1, 2), steel).build() });
+```
+
+`make` gives one piece, measured from the spot. `sign` and `press` move the sign and the box that can be pressed. A game without
+a spot or without a `place.ts` gets a site office. `place.ts` is loaded with the base, so import only `src/base/place.ts` and
+`src/three` in it. All places can be seen at `/dev/`.
 
 ## What a game gets: `GameProps`
 
@@ -75,9 +94,11 @@ A game never touches the saved progress itself. It gets these props:
 | Prop | What it does |
 | --- | --- |
 | `level` | The level to play, from 1. It is saved |
-| `chooseProblems(count, skills?)` | Problems that suit the player now, for the game's skills or some of them |
-| `solveTask(solved)` | Call it once when a task is solved. It pays, and the memory learns |
+| `chooseProblems(count, skills?)` | Problems that suit the player now, for the game's skills that have equations or some of them |
+| `choosePractice(count, skills?)` | The same for any skill, as `{ skill, fact }`. The game makes the task from the `fact` |
+| `solveTask(solved)` | Call it once when a task has ended, with how it went. It pays, and the memory learns |
 | `finishLevel()` | Opens the next level. `level` changes at once |
+| `nextTask()` | Call it when the player presses on to the next task, after `finishLevel` if that was the last one of a level. `false` means that the app takes over: then do nothing more. It is always `true` until there are shifts |
 | `newSeed()` | A new seed for `createRng`, for levels you make yourself |
 | `leave()` | Goes back to the base. The frame has a button for it too |
 
@@ -92,11 +113,11 @@ other words are in a `words.ts` next to the code that shows them:
 
 ```ts
 const nb = {
-  result: (off: number): string => `${off} m for langt.`,
+  task: (gap: number): string => `${gap} m i alt.`,
   next: 'Neste',
 };
 const en: typeof nb = {
-  result: (off) => `${off} m too long.`,
+  task: (gap) => `${gap} m in all.`,
   next: 'Next',
 };
 export const WORDS = { nb, en };
@@ -113,25 +134,26 @@ component, `const t = useWords(WORDS)` gives the words for now, and
   itself has no React and no browser in it, so that rules can use it.
 - The choice is `language` in the progress, null until somebody chooses. A file
   from another device does not change it.
-- Tests run on a Norwegian device. `src/games/english.test.tsx` plays every game in
-  English, and `e2e/language.spec.ts` looks for Norwegian words on every page. Add
-  a new game to both.
+- Tests run on a Norwegian device. The `Play.test.tsx` of every game plays it in
+  English too, and `e2e/language.spec.ts` looks for Norwegian words on every page.
 
 ## Maths
 
-A **problem** is one equation, `a (operation) b = c`, with one number missing:
+What is practised is a `Practice`, `{ skill, fact }`: a skill, and one thing in it that is remembered by itself. A **problem**
+is a `Practice` with one equation, `a (operation) b = c`, with one number missing:
 
 ```ts
 { operation: 'times', a: 7, b: 8, c: 56, missing: 'c', answer: 56, tolerance: 0, unit: null, skill: 'table8', fact: '7x8' }
 ```
 
-There are two ways to get one:
+There are two ways to get a problem:
 
 - **`chooseProblems`** (a prop) when any problem fits the game. It chooses the
   skill first, among those that are open: mostly what does not stick yet, and of
   what sticks mostly the newest. Then it mixes difficult, new and easy facts in it.
   If none of the skills you ask for is open, it uses the first of them in the
-  learning order, so a game can always be played.
+  learning order, so a game can always be played. **`choosePractice`** chooses in the same way
+  for skills without equations, such as directions on a map.
 - **`problemOf('plus', 47, 8)`** when the game has chosen the numbers, such as one
   step on a grid. It finds the right skill and fact. A fourth argument says which
   number is missing: `'a'`, `'b'` or `'c'`. Plus and minus work from 0 to 1000,
@@ -163,11 +185,25 @@ Division is written with a colon, `56 : 7`, as in Norwegian schools, in both lan
 `chance`. `Math.random` is not allowed; the linter stops it. Pass the generator or
 the seed into your rules, never make a seed inside them.
 
-**Skills** are listed in `src/maths/skills.ts`, with what opens each of them. The
-start is plus and minus within 20. A skill sticks only when some of its easy, some
+**Skills.** `src/maths/skills.ts` has those with equations, and `src/maths/topics/` the others, in one file for each topic. The
+start is what has nothing in its `after`. A skill sticks only when some of its easy, some
 of its middle and some of its hard facts stick, so list facts from easy to hard. Hard
 facts count for the easier ones too, but not when as many of them are wrong. The
-memory counts solved problems, never time.
+memory counts solved problems, never time. A skill that no installed game lists (`src/games/installed.ts`) is not
+chosen, not shown to adults, and holds nothing back.
+
+**Strands and stages.** Every skill has a `strand` (`number`, `space`, `pattern`) and a `stage` from 1 to 4. `stagesOf` gives the
+stage of a strand: the first where fewer than half of its skills stick. An open skill can rest (`resting`), and is then not chosen:
+
+- `early`: its stage is more than one above where another strand is. A strand that an adult turned off, or that has no games,
+  holds nobody back.
+- `tired`: fewer than 6 of the last 10 answers were right alone. It lasts for 30 tasks, and what is in its `after` is
+  practised more meanwhile.
+
+What an adult has turned on never rests. When everything a game can ask rests, it gets the easiest of it.
+
+**What comes back.** What was not done alone comes back 3 to 6 tasks later, in whichever game can ask it. The ten times table,
+division by 10 and 10 + n are not asked for any more when they stick.
 
 ## Two tries
 
@@ -181,8 +217,11 @@ tries.answer(isRight(problem, given), calm ? 0 : 0.8);
 
 // The player goes on.
 const next = () => tries.goOn(() => {
+  const last = at + 1 === tasks.length;
+  if (last) finishLevel();
   if (!nextTask()) return false;
-  setAt(at + 1);
+  if (last) setTasks(deal());
+  setAt(last ? 0 : at + 1);
   return true;
 });
 
@@ -228,25 +267,54 @@ the help does not hold the answer. A number that happens to be the answer is lef
 high (100 px on a phone on its side, beside the words), so a game must leave room for it above its controls at 375 × 812. See all
 of them at `/dev/`.
 
-## Paying
+## How a task ended, and pay
 
 ```ts
-solveTask([{ problem, firstTry }]);
+solveTask([{ problem, how: 'alone' }]);
 ```
 
-- Call it when the task is solved, with **every** problem that was in it. A path
-  over five tiles is five problems.
-- `firstTry` is false if there was a mistake on that problem. It only
-  decides what is practised next. The pay is the same.
-- The pay is in `src/progress/pay.ts`. A game has no prices of its own. The memory
-  learns from every problem, but a task pays for at most three, the dearest.
+| `how` | When | Strength of the fact | Pay |
+| --- | --- | --- | --- |
+| `alone` | Right at the first try | Up, if it was due | All |
+| `helped` | Right at the second try | One down at most, and a new or weak one to 1 | Half |
+| `shown` | The game did it | Two down | Nothing |
+| `clicked` | Wrong, and quicker than it can be read | The same | Nothing |
+
+- Call it once when the task has ended, with **every** problem that was in it. A path over five tiles is five problems.
+- The pay is in `src/progress/pay.ts`, by topic or by stage. A game has no prices of its own. The memory
+  learns from every problem, but a task pays for at most three, the dearest, and is rounded up to whole kroner once.
   A game with very small tasks says `paid: 1` or `2` in `game.ts`.
-- A minute should pay about the same in every game. Add a new game to
-  `src/test/tasks.ts`, with how it is solved and about how many seconds a task
-  takes a person. `src/games/pay.test.ts` then compares it with the others.
-- Never take anything away, and never count time.
+- Among many clicks a right answer is luck. `rushed` in the memory counts clicks up and other tasks down, and above 5 no answer
+  changes anything.
+- Never take anything away, and never pay for time.
 - It returns `{ kroner, opened }`. The frame already shows the kroner; play
   `coins` if you like.
+
+**The days.** `src/progress/days.ts` keeps the seconds with the page in sight and how the tasks of each topic ended, for the last
+60 days with the app. It is for adults: show nothing of it to the player.
+
+**A new field in the save** needs a default in `newProgress` and a line in `clean`, and no new `VERSION`.
+`src/test/saves/well-used.json` is a save from before strands, and a test opens it. Never change it: add another one.
+
+## Simulated players
+
+`src/test/players.ts` plays every game in shifts from an empty memory, as on a device: `THINKER` (85 % right alone), `STRUGGLER` (55 %)
+and `CLICKER`, who never thinks. A game says how it is played in `simulate.ts`:
+
+```ts
+export default defineSimulation({
+  tasks: ({ choosePractice }, level, rng) => tasksFor(choosePractice, level, rng).map((task) => ({
+    problems: [task.practice], // What the game hands to `solveTask`.
+    seconds: 20,               // About how long a person takes who thinks.
+    offered: [],               // The numbers to choose among, if there are any.
+    blind: blindly(1, 24),     // The chance that the first and the second blind try is right.
+  })),
+});
+```
+
+Work `blind` out from the rules of the game: what there is to press, and how much of it is right. `endless: true` says that a game lets
+the player try until it is right, and takes it out of the tests of the one who only clicks. Remove it when the game has two tries.
+Skills that no game has yet are played by stand-ins, which go away by themselves when a game lists the skill.
 
 ## Shared parts: `src/ui`
 

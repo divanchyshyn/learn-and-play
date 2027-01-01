@@ -1,11 +1,17 @@
 import type { Language, Words } from '../language';
 import { englishNumber } from './english';
 import { norwegianNumber } from './norwegian';
-import type { SkillId } from './skills';
+import type { SkillId } from './skill';
 
 export type Operation = 'plus' | 'minus' | 'times' | 'divide' | 'double' | 'halve' | 'round' | 'estimate-plus' | 'estimate-minus';
 
 export type Place = 'a' | 'b' | 'c';
+
+/** What is practised: a skill, and the fact in it that the memory keeps, such as `7x8`, `plus100/two-two` or `grid/corner`. */
+export interface Practice {
+  skill: SkillId;
+  fact: string;
+}
 
 /**
  * One equation, `a (operation) b = c`, with one number missing.
@@ -14,10 +20,7 @@ export type Place = 'a' | 'b' | 'c';
  * - `round`: a is rounded to the nearest b (10 or 100).
  * - `estimate-…`: c is the exact result, and any answer within `tolerance` is right.
  */
-export interface Problem {
-  skill: SkillId;
-  /** What the memory remembers, such as `7x8` or `plus100/carry`. */
-  fact: string;
+export interface Problem extends Practice {
   operation: Operation;
   a: number;
   b: number;

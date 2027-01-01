@@ -31,7 +31,7 @@ test('plays the example game without 3D: a mistake, then the answer', async ({ p
 
   await press(answer);
   await expect(page.getByText('Røret passer.')).toBeVisible();
-  await expect(page.getByRole('banner')).toContainText('kr');
+  await expect(page.getByRole('banner')).toContainText('23 kr');
   await page.getByRole('button', { name: 'Videre' }).click();
   await expect(page.getByText(/m i alt/)).toBeVisible();
   expect(problems).toEqual([]);

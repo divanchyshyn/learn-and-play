@@ -17,7 +17,10 @@ export function GameHost({ game }: { game: Game }) {
   const tools = useMemo<Omit<GameProps, 'level'>>(
     () => ({
       chooseProblems: (count, some = skills) => progress.chooseProblems(some, count, newSeed()),
+      choosePractice: (count, some = skills) => progress.choosePractice(some, count, newSeed()),
       solveTask: (solved) => progress.solveTask(solved, paid),
+      // Nothing takes over from a game yet. A shift will, when a job is done.
+      nextTask: () => true,
       finishLevel: () => progress.reachLevel(slug, Math.min(progress.levelOf(slug) + 1, levels)),
       newSeed,
       leave: () => navigate({ page: 'home' }),

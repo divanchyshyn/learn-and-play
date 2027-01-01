@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import type { How } from '../maths';
 import { afterAnswer, Clock, howItEnds, isOver, phaseOf, startCourse } from './tries';
-import type { How } from './tries';
 
 const READING = 3;
 const SLOW = 8;

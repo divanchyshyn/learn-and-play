@@ -1,8 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import type { How } from '../maths';
 import { play } from '../ui';
-
-/** How a task ended. */
-export type How = 'alone' | 'helped' | 'shown' | 'clicked';
 
 /**
  * `asking`: the first try. `helping`: a miss has been shown, the help is there and the next try is open. `showing`: the last

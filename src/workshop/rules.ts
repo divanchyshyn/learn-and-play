@@ -1,7 +1,8 @@
+import { IN_WORKSHOP, INSTALLED } from '../games/installed';
 import { games } from '../games/registry';
-import { createRng, emptyMemory, moneyOf, openSkills, problemOf, skillOf, SKILLS } from '../maths';
+import { createRng, emptyMemory, moneyOf, openSkills, problemOf, skillOf } from '../maths';
 import type { Problem, SkillId } from '../maths';
-import { PAY } from '../progress/pay';
+import { worthOf } from '../progress/pay';
 import type { Price, Progress, Vehicle } from '../progress/saved';
 import type { PartDefinition } from '../vehicles/contract';
 
@@ -37,7 +38,7 @@ export interface Bill extends Offer {
  * An adult's choice counts at once. A new vehicle goes on from the one that was built `before` it.
  */
 export function pricedFor({ switches }: Pick<Progress, 'switches'>, vehicle?: Vehicle, before?: Vehicle): SkillId[] {
-  return openSkills({ ...emptyMemory(), opened: vehicle?.pricedFor ?? before?.pricedFor ?? emptyMemory().opened }, switches);
+  return openSkills({ opened: vehicle?.pricedFor ?? before?.pricedFor ?? emptyMemory().opened }, { installed: INSTALLED, switches });
 }
 
 /** What new paint is priced from: the most that was open at any purchase. */
@@ -51,14 +52,13 @@ export function mostFor(skills: readonly SkillId[]): Most {
   return Math.max(20, ...skills.map((id) => skillOf(id).max)) as Most;
 }
 
-/** The skills that are practised here, and in no game. */
-export const SKILLS_USED = ['money100', 'money1000'] as const satisfies readonly SkillId[];
+const LEAST_PAY = worthOf('plus20');
 
 /** Kroner the games pay for a problem now, on average. An adult may open numbers that few games use. */
 export function earns(skills: readonly SkillId[]): number {
   const each = games.map((game) => {
-    const open = SKILLS.filter(({ id }) => game.skills.includes(id) && skills.includes(id));
-    return open.length > 0 ? open.reduce((sum, { topic }) => sum + PAY[topic], 0) / open.length : PAY.to20;
+    const open = game.skills.filter((id) => skills.includes(id));
+    return open.length > 0 ? open.reduce((sum, id) => sum + worthOf(id), 0) / open.length : LEAST_PAY;
   });
   return each.reduce((sum, pay) => sum + pay, 0) / each.length;
 }
@@ -141,7 +141,7 @@ function offerFor(effort: number, part: Sold, skills: readonly SkillId[], seed: 
     .filter(({ count, each }) => count * each >= LEAST && count * each <= high && Math.abs(count * each - price) <= price * NEARLY && allowed(skills, 'times', count, each));
 
   // As large as the money the player has learned to count.
-  const fulls = SKILLS_USED.filter((id) => skills.includes(id)).map((id) => skillOf(id).max).slice(largest ? -1 : 0);
+  const fulls = IN_WORKSHOP.filter((id) => skills.includes(id)).map((id) => skillOf(id).max).slice(largest ? -1 : 0);
   const kinds = rng.shuffle([...(several.length > 0 ? ['several', 'several'] : []), ...(fulls.length > 0 ? ['less', 'less'] : []), 'sum', 'whole']);
   if (kinds[0] === 'several') {
     const made = rng.pick(several);
