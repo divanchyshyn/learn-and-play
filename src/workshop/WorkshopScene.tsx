@@ -4,11 +4,14 @@ import type { ReactNode } from 'react';
 import { Box3, Euler, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import type { BufferAttribute, Group } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { PassingBy, Porpoises } from '../driving/AfloatScene';
+import { yard } from '../driving/models';
 import { useLanguage, useWords } from '../language/useLanguage';
-import { Crane, CRANE_AT, FitCamera, Harbour, launchPose, Model, moored, Shade, slipHeight, slipTilt, Stage, StillShadows } from '../three';
+import { Crane, CRANE_AT, FitCamera, Harbour, launchPose, Model, moored, Quarter, Shade, slipHeight, slipTilt, Stage, StillShadows } from '../three';
 import type { Point, Pose } from '../three';
 import { aimCrane } from '../three/harbour/Crane';
 import { UNMIRRORED } from '../three/layers';
+import { once } from '../three/once';
 import { tone, useReducedMotion } from '../ui';
 import type { VehicleModel } from '../vehicles/contract';
 import type { Paint } from '../vehicles/paints';
@@ -19,6 +22,9 @@ import { wagonFittings } from '../vehicles/wagon';
 import { WORDS } from './words';
 
 const LAUNCH_SECONDS = 15;
+
+/** The containers and sheds further in. The quay hides them from the sea, and their shadows are too far away to be drawn. */
+const stacks = once(yard);
 
 /** From the directions of the vehicle to those of the scene. */
 const turnedOn = (model: VehicleModel): Quaternion =>
@@ -230,6 +236,10 @@ export default function WorkshopScene(props: Props) {
     <Stage label={label} shadowReach={26} still={calm} onReady={props.onReady}>
       <WithVehicles vehicles={[vehicle]}>
         <Harbour near />
+        <Quarter distant />
+        <Model make={stacks} layers={UNMIRRORED} castShadow={false} />
+        <PassingBy />
+        <Porpoises />
         <Yard {...props} />
       </WithVehicles>
     </Stage>

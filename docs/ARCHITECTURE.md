@@ -306,7 +306,8 @@ and ski resort. `sites.ts` says where every building stands, `houses.ts` what it
 
 `places.ts` says where things stand on the island of the harbour, as numbers. `yard.ts` is the part around the slip, which
 the base and the Workshop see too, so it is kept light and clear of the signs. `quarter.ts` is the rest: the square, the marina and the
-hill, drawn on trips only. `things.ts` has the small models, and `Movers.tsx` the forklift, people and gulls.
+hill, drawn on trips and in the Workshop, where the camera can be turned all the way around. There it is `<Quarter distant />`:
+fewer triangles, no shadows and nothing in the mirror. The base looks the other way and leaves it out. `things.ts` has the small models, and `Movers.tsx` the forklift, people and gulls.
 
 - Small things are a mesh of their own in the layer `UNMIRRORED`. The mirror in the sea leaves them out, and they are not drawn from far away.
 - What is new here needs a place in `driving/world.ts` too, or vehicles go through it.
@@ -324,6 +325,7 @@ the near form, the base and the trips the light one, so the detail costs nothing
 | `boxOfFish()` | `catchBoxes()` |
 | `yardLife(true)`, `<Harbour near>`, `<Crane near>` | without `near` |
 | `wagonFittings(wagon)` on the cradle in the Workshop | not drawn |
+| `<Quarter />` on trips | `<Quarter distant />` in the Workshop |
 
 - A `look` says what somebody wears, and a `pose` where the hands are. Use one from `people.ts` (`SIGNAL`, `TALK`, `LISTEN`,
   `LIFT`, `DRIVE`) or write your own. People are still: they look along +z and stand on y = 0.

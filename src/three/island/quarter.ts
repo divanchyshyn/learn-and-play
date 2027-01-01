@@ -13,7 +13,7 @@ import { tilingNoise } from '../textures';
 import { HAIR, standing } from '../life/people';
 import { bench, farCar, festoon, flag, streetLamp, yacht } from './things';
 
-/** The harbour quarter behind the yard, the marina, and the hill at the end of the island. Seen on a trip. */
+/** The harbour quarter behind the yard, the marina, and the hill at the end of the island. Seen on a trip and from the Workshop. */
 
 export interface Built {
   /** For `Surface`. */
