@@ -7,7 +7,7 @@ test('shoots too short, then hits the containers', async ({ page, baseURL }) => 
   await page.addInitScript(() => {
     if (localStorage.getItem('learnAndPlay:progress')) return;
     const switches = { plus20: false, minus20: false };
-    localStorage.setItem('learnAndPlay:progress', JSON.stringify({ app: 'learn-and-play', version: 1, progress: { kroner: 20, switches } }));
+    localStorage.setItem('learnAndPlay:progress', JSON.stringify({ app: 'learn-and-play', version: 1, progress: { kroner: 20, switches, shifts: { jobs: 0 } } }));
   });
   await page.goto('/');
   await page.getByRole('link', { name: 'Katapulten' }).click();

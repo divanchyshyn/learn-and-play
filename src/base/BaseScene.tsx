@@ -3,17 +3,25 @@ import type { ThreeEvent } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLanguage, useWords } from '../language/useLanguage';
 import { PassingBy, Porpoises } from '../driving/AfloatScene';
-import { Crane, CRANE_AT, FitCamera, Harbour, Model, moored, Sign, Stage, StillShadows } from '../three';
+import { AdditiveBlending } from 'three';
+import { WORDS as SHIFT } from '../shift/words';
+import { Crane, CRANE_AT, FitCamera, Glow, Harbour, Model, moored, QUAY, Sign, Stage, StillShadows } from '../three';
+import type { Weather } from '../three';
+import type { Lamp } from '../three/harbour/Lamps';
+import { UNMIRRORED } from '../three/layers';
+import { glowTexture } from '../three/textures';
 import { useReducedMotion } from '../ui';
 import { Afloat, Building } from '../vehicles/HarbourScene';
 import type { InBuild, InHarbour } from '../vehicles/inHarbour';
 import { InPose, useVehicle, WithVehicles } from '../vehicles/VehicleScene';
-import { buildPlaces, placesFor, SIGN, SIGN_COLOURS, SIGN_TURN } from './places';
+import { buildPlaces, LIT_SIGN, placesFor, SHUT_COLOURS, SHUT_SIGN, SIGN, SIGN_COLOURS, SIGN_TURN } from './places';
 import { WORDS } from './words';
 
 export interface BaseActivity {
   slug: string;
   title: string;
+  /** During a shift: one of those to choose from, or closed. Otherwise every place is as usual. */
+  state?: 'lit' | 'closed';
 }
 
 interface Props {
@@ -26,13 +34,19 @@ interface Props {
   /** The vehicle on the slip, if one is left to build. */
   building: InBuild | null;
   afloat: readonly InHarbour[];
+  weather?: Weather;
+  /** The weather to begin with, if it changes now. */
+  from?: Weather;
 }
 
-/** Lets a finger or the mouse pull the picture sideways. A phone does not show the whole harbour at once. */
-function usePull(limit: number): number {
+/**
+ * Lets a finger or the mouse pull the picture sideways, so many metres to each side. A phone does not show the whole harbour
+ * at once. `home` is where the picture begins.
+ */
+function usePull(limit: number, home: number): number {
   const canvas = useThree((state) => state.gl.domElement);
   const width = useThree((state) => state.size.width);
-  const [shift, setShift] = useState(0);
+  const [pull, setPull] = useState(0);
   const now = useRef(0);
   useEffect(() => {
     let from: { x: number; shift: number } | null = null;
@@ -42,8 +56,8 @@ function usePull(limit: number): number {
     const move = (event: PointerEvent) => {
       if (!from) return;
       const pulled = from.shift - ((event.clientX - from.x) / width) * 34;
-      now.current = Math.max(-limit, Math.min(limit, pulled));
-      setShift(Math.round(now.current * 4) / 4);
+      now.current = Math.max(-limit - home, Math.min(limit - home, pulled));
+      setPull(Math.round(now.current * 4) / 4);
     };
     const up = () => {
       from = null;
@@ -59,20 +73,29 @@ function usePull(limit: number): number {
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
     };
-  }, [canvas, width, limit]);
-  return shift;
+  }, [canvas, width, limit, home]);
+  return Math.max(-limit, Math.min(limit, home + pull));
 }
 
 const AROUND = -32;
 const right = [Math.cos((AROUND * Math.PI) / 180), -Math.sin((AROUND * Math.PI) / 180)] as const;
 
-function View() {
+/** Where the picture begins on an upright screen: with the places to choose from in the middle, and both in sight if there is room. */
+function wayTo(slugs: readonly string[], [x, z]: readonly [number, number]): { home: number; wide: number } {
+  if (slugs.length === 0) return { home: 0, wide: 21 };
+  const along = placesFor(slugs).map(({ at, sign }) => (at[0] + sign[0] - x) * right[0] + (at[2] + sign[2] - z) * right[1]);
+  const [least, most] = [Math.min(...along), Math.max(...along)];
+  return { home: (least + most) / 2, wide: Math.max(21, Math.min(31, most - least + 9)) };
+}
+
+function View({ lit }: { lit: readonly string[] }) {
   const upright = useThree((state) => state.size.width < state.size.height * 1.1);
-  const shift = usePull(upright ? 20 : 12);
   const [x, z] = upright ? [-1, -3] : [1, -4];
+  const { home, wide } = upright ? wayTo(lit, [x, z]) : { home: 0, wide: 42 };
+  const shift = usePull(upright ? 20 : 12, home);
   return (
     <FitCamera
-      size={upright ? [21, 10, 24] : [42, 8, 34]}
+      size={upright ? [wide, 10, 24] : [wide, 8, 34]}
       center={[x + right[0] * shift, upright ? 10.5 : 8.6, z + right[1] * shift]}
       around={AROUND}
       above={upright ? 10.5 : 10}
@@ -113,10 +136,28 @@ function Waiting({ entry, onTrip }: { entry: InHarbour; onTrip: (slug: string) =
   );
 }
 
+/** The light under the lamps, as it falls on the ground. Real lights would cost in every point of the picture. */
+function Pools({ lamps }: { lamps: readonly Lamp[] }) {
+  return lamps.map(({ at: [x, , z] }) => (
+    <mesh key={`${x} ${z}`} position={[x, QUAY + 0.05, z + 0.4]} rotation-x={-Math.PI / 2} layers={UNMIRRORED}>
+      <planeGeometry args={[11, 11]} />
+      <meshBasicMaterial map={glowTexture()} color="#ffb765" transparent opacity={0.5} blending={AdditiveBlending} depthWrite={false} fog={false} />
+    </mesh>
+  ));
+}
+
 function Places({ activities, pointed, onOpen }: Pick<Props, 'activities' | 'pointed' | 'onOpen'>) {
   const [hovered, setHovered] = useState<string | null>(null);
-  const slugs = activities.map(({ slug }) => slug).join(' ');
-  const places = useMemo(() => placesFor(slugs.split(' ')), [slugs]);
+  const { closed } = useWords(SHIFT);
+  const key = activities.map(({ slug, state }) => `${slug}:${state ?? ''}`).join(' ');
+  const { places, lamps } = useMemo(() => {
+    const states = key.split(' ').map((one) => one.split(':') as [string, string]);
+    const all = placesFor(states.map(([slug]) => slug)).map((place, i) => ({ ...place, lit: states[i]![1] === 'lit' }));
+    return {
+      places: all,
+      lamps: all.filter(({ lit }) => lit).map(({ at, sign }): Lamp => ({ at: [at[0] + sign[0], at[1] + sign[1] + LIT_SIGN.middle + 1.6, at[2] + sign[2]], colour: '#ffcf8c' })),
+    };
+  }, [key]);
   const make = useCallback(() => buildPlaces(places), [places]);
   useEffect(() => {
     document.body.style.cursor = hovered ? 'pointer' : '';
@@ -128,8 +169,13 @@ function Places({ activities, pointed, onOpen }: Pick<Props, 'activities' | 'poi
   return (
     <>
       <Model make={make} />
+      {lamps.length > 0 && <Glow key={key} lamps={lamps} size={6} />}
+      {lamps.length > 0 && <Pools lamps={lamps} />}
       {places.map(({ slug, at, sign, press }, i) => {
-        const lit = slug === hovered || slug === pointed;
+        const marked = slug === hovered || slug === pointed;
+        const { state, title } = activities[i]!;
+        const size = state === 'lit' ? LIT_SIGN : state === 'closed' ? SHUT_SIGN : SIGN;
+        const colours = state === 'closed' ? SHUT_COLOURS : SIGN_COLOURS;
         const events = {
           onClick: (event: ThreeEvent<MouseEvent>) => {
             event.stopPropagation();
@@ -149,11 +195,12 @@ function Places({ activities, pointed, onOpen }: Pick<Props, 'activities' | 'poi
               <meshBasicMaterial colorWrite={false} depthWrite={false} />
             </mesh>
             <Sign
-              text={activities[i]!.title}
-              height={SIGN.height}
-              {...SIGN_COLOURS}
-              background={lit ? '#a8641c' : SIGN_COLOURS.background}
-              position={[sign[0], sign[1] + SIGN.middle, sign[2]]}
+              text={state === 'closed' ? closed : title}
+              height={size.height}
+              {...colours}
+              background={marked && state !== 'closed' ? '#a8641c' : colours.background}
+              glow={state === 'lit' ? 0.9 : 0}
+              position={[sign[0], sign[1] + size.middle, sign[2]]}
               rotation={[0, (SIGN_TURN * Math.PI) / 180, 0]}
               {...events}
             />
@@ -165,15 +212,15 @@ function Places({ activities, pointed, onOpen }: Pick<Props, 'activities' | 'poi
 }
 
 /** The harbour, where every activity is a place that can be pressed. The page has the same places as links. */
-export default function BaseScene({ activities, pointed, onOpen, onTrip, building, afloat }: Props) {
+export default function BaseScene({ activities, pointed, onOpen, onTrip, building, afloat, weather, from }: Props) {
   const calm = useReducedMotion();
   const language = useLanguage();
   const label = useWords(WORDS).scene(building && building.vehicle.title[language], afloat.map(({ vehicle }) => vehicle.words.launched[language]));
   return (
-    <Stage label={label} shadowReach={34} still={calm}>
+    <Stage label={label} shadowReach={34} still={calm} weather={weather} from={from}>
       <WithVehicles vehicles={[...afloat, ...(building ? [building] : [])].map(({ vehicle }) => vehicle)}>
-        <View />
-        <StillShadows version={`${activities.length} ${afloat.length}`} />
+        <View lit={activities.filter(({ state }) => state === 'lit').map(({ slug }) => slug)} />
+        <StillShadows version={`${activities.map(({ state }) => state).join()} ${afloat.length}`} />
         <Harbour />
         <PassingBy />
         <Porpoises />

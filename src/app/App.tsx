@@ -1,9 +1,11 @@
-import { lazy, Suspense, useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { ComponentType } from 'react';
 import { Base } from '../base/Base';
 import type { Game } from '../games/registry';
 import { useLanguage, useWords } from '../language/useLanguage';
 import { useProgress } from '../progress';
+import { JobMarks } from '../shift/JobMarks';
+import { openHarbour } from '../shift/shift';
 import { buttonClass, Icon, LanguageSwitch, Purse, SoundSwitch } from '../ui';
 import { hasWebGL } from '../three/support';
 import { vehicles } from '../vehicles/registry';
@@ -58,6 +60,8 @@ function Page({ route, games, DevPage }: Props & { route: Route }) {
 
 export function App({ games, DevPage, DevTool }: Props) {
   useTimeInSight();
+  // Before anything is shown, so that a link straight to a game knows whether it is open.
+  useState(() => openHarbour(games));
   const route = useRoute();
   const language = useLanguage();
   const t = useWords(WORDS);
@@ -87,6 +91,7 @@ export function App({ games, DevPage, DevTool }: Props) {
           </Link>
         )}
         <span className={styles.name}>{(game ?? driven)?.title[language] ?? (route.page === 'workshop' ? t.workshop : t.app)}</span>
+        {game && !game.outside && <JobMarks slug={game.slug} />}
         {DevTool && <DevTool />}
         <Purse amount={kroner} />
         {/* Only here, so that the words never change in the middle of a game. */}
