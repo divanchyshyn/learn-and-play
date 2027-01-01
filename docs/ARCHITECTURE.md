@@ -304,7 +304,7 @@ and ski resort. `sites.ts` says where every building stands, `houses.ts` what it
 the base and the Workshop see too, so it is kept light and clear of the signs. `quarter.ts` is the rest: the square, the marina and the
 hill, drawn on trips only. `things.ts` has the small models, and `Movers.tsx` the forklift, people and gulls.
 
-- Small things are a mesh of their own in layer 1. The mirror in the sea leaves them out, and they are not drawn from far away.
+- Small things are a mesh of their own in the layer `UNMIRRORED`. The mirror in the sea leaves them out, and they are not drawn from far away.
 - What is new here needs a place in `driving/world.ts` too, or vehicles go through it.
 - `island.test.ts` has a limit for the triangles of each part.
 
@@ -340,13 +340,22 @@ with the shadows and the mirror in the sea, one picture has at most this after t
 
 | Page | 375 × 812 | 1280 × 800 |
 | --- | --- | --- |
-| A trip with the tugboat | 289,000 triangles | 445,000 triangles |
+| A trip with the tugboat, off the town | 342,000 triangles | 354,000 triangles |
 | The base with all the vehicles | 415,000 triangles | not counted |
 | Under water, at the gate of the fortress | 310,000 triangles | not counted |
 
-The picture itself is about half of it. The mirror costs nearly as much again, so small things are put in layer 1, which it leaves
-out, and the shadows are never drawn in the same picture as the mirror (`turns.ts`). A slower phone gets fewer mirrors and a
-less sharp picture (`frameRate.ts`). None of this has been measured on a real phone yet.
+The mirror in the sea is drawn in **every** picture, also on a slow phone. An old mirror lies still on the water and then jumps,
+which is seen best on what is far away. So save on what is in it, never on how often. The layers in `src/three/layers.ts` do that:
+
+- `UNMIRRORED`: in the picture, not in the mirror. Small things, foam, and what has a stand-in. A press does not find it.
+- `STAND_IN`: only in the mirror, a simpler shape of something large. `<Model mirrored={0.16} />` makes one by itself.
+- `DETAIL`: in the mirror only until the device gets slow.
+
+The trip was counted again after this. The two other rows are older.
+
+What goes around the whole fjord is cut with `sectors`, so that only the parts in the picture are drawn. The shadows are drawn in
+every second picture on a trip. A slower phone gets a less sharp picture (`frameRate.ts`), and with it a less sharp mirror. None of this has been
+measured on a real phone yet.
 
 Changing page is the hardest moment for a device: the old scene is freed, and about 40 shaders and 45 to 85 MB of buffers,
 textures and shadows are made, besides the picture itself. Most of it is two things: the shadow map (32 MB) and the paint of

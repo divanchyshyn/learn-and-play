@@ -4,6 +4,7 @@ import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, InstancedMesh
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createRng } from '../../maths';
 import { useReducedMotion } from '../../ui/useReducedMotion';
+import { DETAIL } from '../layers';
 import { bar } from '../shapes';
 import { glowTexture } from '../textures';
 import { road } from './road';
@@ -24,6 +25,7 @@ export function Traffic() {
     const material = new MeshStandardMaterial({ roughness: 0.4, metalness: 0.2 });
     const mesh = new InstancedMesh(shape, material, CARS);
     mesh.frustumCulled = false;
+    mesh.layers.set(DETAIL);
     cars.forEach((_, i) => mesh.setColorAt(i, new Color(PAINTS[i % PAINTS.length])));
     const spots = new BufferGeometry();
     spots.setAttribute('position', new BufferAttribute(new Float32Array(CARS * 6), 3));

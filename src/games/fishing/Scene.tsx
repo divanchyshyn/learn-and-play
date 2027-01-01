@@ -1,5 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { DoubleSide, MathUtils, PlaneGeometry } from 'three';
 import type { BufferGeometry, Group, Mesh } from 'three';
@@ -225,10 +225,6 @@ function Visit({ order, trip, caught, outcome, onFish }: Omit<Props, 'label'>) {
 /** The sea and all around it. It stays from one order to the next. */
 function World({ children }: { children: ReactNode }) {
   const calm = useReducedMotion();
-  const camera = useThree((state) => state.camera);
-  useLayoutEffect(() => {
-    camera.layers.mask |= BELOW;
-  }, [camera]);
   const { pane, crest, far, near } = useMemo(() => ({ pane: new PlaneGeometry(60, 9).translate(0, -4.5, 0), crest: new PlaneGeometry(60, 10).translate(0, -4, 0), far: farWater(), near: nearWater() }), []);
   useEffect(() => () => {
     pane.dispose();

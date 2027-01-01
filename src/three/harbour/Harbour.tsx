@@ -109,7 +109,7 @@ export function Harbour() {
       <mesh geometry={concrete} receiveShadow castShadow>
         <CastConcrete />
       </mesh>
-      <Model make={yard} />
+      <Model make={yard} mirrored={0.2} />
       <Inside />
       <YardLife />
       <Glow lamps={LAMPS} size={3.4} />

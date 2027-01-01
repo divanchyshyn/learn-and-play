@@ -1,12 +1,12 @@
 import { useFrame } from '@react-three/fiber';
-import { use, useEffect, useMemo, useRef } from 'react';
-import { Color, PlaneGeometry, Vector3 } from 'three';
+import { use, useEffect, useMemo } from 'react';
+import { Color, PlaneGeometry, Vector2, Vector3 } from 'three';
 import type { ShaderMaterial } from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { useReducedMotion } from '../ui/useReducedMotion';
+import { DETAIL, STAND_IN } from './layers';
 import { look } from './look';
 import { Quality } from './quality';
-import { turns } from './turns';
 import { rippleTexture } from './textures';
 
 const VERTEX = /* glsl */ `
@@ -70,54 +70,66 @@ void main() {
 }
 `;
 
+/** How much of the picture the mirror has, each way. The waves blur the rest. */
+const SHARE = 0.5;
+
+export interface Sea {
+  water: Reflector;
+  /** Whether the mirror shows what is in `DETAIL` too. */
+  show: (detail: boolean) => void;
+}
+
+export function makeSea(size: number): Sea {
+  const water = new Reflector(new PlaneGeometry(size, size), {
+    clipBias: 0.001,
+    // Something far away is only a few points wide. Without this it hops from one to the next when it moves.
+    multisample: 4,
+    shader: {
+      name: 'Water',
+      vertexShader: VERTEX,
+      fragmentShader: FRAGMENT,
+      uniforms: {
+        color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, uRipples: { value: null },
+        uDeep: { value: null }, uHaze: { value: null }, uHazeDensity: { value: 0 }, uSunDirection: { value: null },
+        uSunColour: { value: null }, uRipple: { value: 1 }, uTime: { value: 20 },
+      },
+    },
+  });
+  const { uniforms } = water.material as ShaderMaterial;
+  uniforms.uRipples!.value = rippleTexture();
+  uniforms.uDeep!.value = new Color(look.water.deep);
+  uniforms.uHaze!.value = new Color(look.haze.colour);
+  uniforms.uHazeDensity!.value = look.haze.density;
+  uniforms.uSunDirection!.value = new Vector3(...look.sunDirection).normalize();
+  uniforms.uSunColour!.value = new Color(look.sun.colour).multiplyScalar(look.sun.disc * 0.12);
+  uniforms.uRipple!.value = look.water.ripple;
+  water.rotation.x = -Math.PI / 2;
+  let detailed = true;
+  // The mirror is drawn in every picture, also on a slow device. An old one lies still on the water while the world
+  // moves on, and then jumps, which is seen best on what is far away. Show less in it instead, never less often.
+  const mirror = water.onBeforeRender;
+  const pixels = new Vector2();
+  water.onBeforeRender = (...args) => {
+    const [gl, , camera] = args;
+    gl.getDrawingBufferSize(pixels).multiplyScalar(SHARE).ceil();
+    water.getRenderTarget().setSize(pixels.x, pixels.y);
+    // It copies the camera with its layers.
+    const { layers } = water.getReflectionCamera(camera);
+    layers.set(0);
+    layers.enable(STAND_IN);
+    if (detailed) layers.enable(DETAIL);
+    mirror.apply(water, args);
+  };
+  return { water, show: (detail) => { detailed = detail; } };
+}
+
 /** The sea at y = 0, with the harbour mirrored in it. */
-export function Water({ size = 1600, sharpness = 512 }: { size?: number; sharpness?: number }) {
+export function Water({ size = 1600 }: { size?: number }) {
   const still = useReducedMotion();
   const quality = use(Quality);
-  const every = useRef(2);
-  useEffect(() => {
-    every.current = quality === 0 ? 2 : quality * 5;
-  }, [quality]);
-  const water = useMemo(() => {
-    const made = new Reflector(new PlaneGeometry(size, size), {
-      textureWidth: sharpness,
-      textureHeight: sharpness,
-      clipBias: 0.001,
-      multisample: 0,
-      shader: {
-        name: 'Water',
-        vertexShader: VERTEX,
-        fragmentShader: FRAGMENT,
-        uniforms: {
-          color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, uRipples: { value: null },
-          uDeep: { value: null }, uHaze: { value: null }, uHazeDensity: { value: 0 }, uSunDirection: { value: null },
-          uSunColour: { value: null }, uRipple: { value: 1 }, uTime: { value: 20 },
-        },
-      },
-    });
-    const { uniforms } = made.material as ShaderMaterial;
-    uniforms.uRipples!.value = rippleTexture();
-    uniforms.uDeep!.value = new Color(look.water.deep);
-    uniforms.uHaze!.value = new Color(look.haze.colour);
-    uniforms.uHazeDensity!.value = look.haze.density;
-    uniforms.uSunDirection!.value = new Vector3(...look.sunDirection).normalize();
-    uniforms.uSunColour!.value = new Color(look.sun.colour).multiplyScalar(look.sun.disc * 0.12);
-    uniforms.uRipple!.value = look.water.ripple;
-    made.rotation.x = -Math.PI / 2;
-    // What is mirrored changes slowly, and drawing it costs as much as the scene itself.
-    const mirror = made.onBeforeRender;
-    let frame = 0;
-    made.onBeforeRender = (...args) => {
-      if (frame % every.current === 0 || frame < 3) {
-        // It copies the camera with its layers. What a game puts in another layer, such as the bottom of the sea, is not mirrored.
-        made.getReflectionCamera(args[2]).layers.set(0);
-        mirror.apply(made, args);
-      }
-      frame += 1;
-      turns.mirrorNext = frame % every.current === 0;
-    };
-    return made;
-  }, [size, sharpness]);
+  const sea = useMemo(() => makeSea(size), [size]);
+  const { water } = sea;
+  useEffect(() => sea.show(quality === 0), [sea, quality]);
   useEffect(() => () => {
     water.dispose();
     water.geometry.dispose();

@@ -1,10 +1,12 @@
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import { useContext, useEffect, useMemo, useRef } from 'react';
 import { MeshBasicMaterial } from 'three';
-import type { Mesh } from 'three';
+import type { BufferGeometry, Mesh } from 'three';
 import { Glow } from '../harbour/Lamps';
+import { STAND_IN, UNMIRRORED } from '../layers';
 import { once } from '../once';
 import { Quality } from '../quality';
+import { simplify } from '../simplify';
 import { Surface } from '../surface';
 import { Forklift, Gulls, Walkers } from './Movers';
 import { quarter } from './quarter';
@@ -13,26 +15,26 @@ import { yardLife } from './yard';
 
 /** Metres from here to where the small things can no longer be seen. */
 interface Seen { x: number; z: number; far: number; shadows: boolean }
-function Standing({ make, seen }: { make: () => Built; seen: Seen }) {
+interface Both extends Built { simpler: BufferGeometry }
+function Standing({ make, seen }: { make: () => Both; seen: Seen }) {
   const small = useRef<Mesh>(null);
   const slower = useContext(Quality);
   useFrame(({ camera: { position } }) => {
     small.current!.visible = Math.hypot(position.x - seen.x, position.z - seen.z) < Math.max(70, seen.far / (1 + slower));
   });
-  const camera = useThree((state) => state.camera);
-  // The camera sees this layer, and the mirror in the sea does not.
-  useEffect(() => camera.layers.enable(1), [camera]);
   const made = useMemo(() => ({ ...make(), glass: new MeshBasicMaterial({ vertexColors: true }) }), [make]);
   useEffect(() => () => {
     made.solid.dispose();
+    made.simpler.dispose();
     made.small.dispose();
     made.panes.dispose();
     made.glass.dispose();
   }, [made]);
   return (
     <>
-      <mesh geometry={made.solid} castShadow receiveShadow><Surface /></mesh>
-      <mesh ref={small} geometry={made.small} layers={1} castShadow={seen.shadows} receiveShadow><Surface /></mesh>
+      <mesh geometry={made.solid} layers={UNMIRRORED} castShadow receiveShadow><Surface /></mesh>
+      <mesh geometry={made.simpler} layers={STAND_IN} receiveShadow><Surface /></mesh>
+      <mesh ref={small} geometry={made.small} layers={UNMIRRORED} castShadow={seen.shadows} receiveShadow><Surface /></mesh>
       <mesh geometry={made.panes} material={made.glass} />
       {made.lamps.length > 0 && <Glow lamps={made.lamps} size={3} />}
       <Glow lamps={made.bulbs} size={1.9} />
@@ -40,7 +42,12 @@ function Standing({ make, seen }: { make: () => Built; seen: Seen }) {
   );
 }
 
-const [yardOnce, quarterOnce] = [once(yardLife), once(quarter)];
+/** With a simpler shape for the mirror in the sea. */
+const both = (make: () => Built) => once((): Both => {
+  const built = make();
+  return { ...built, simpler: simplify(built.solid, 0.2) };
+});
+const [yardOnce, quarterOnce] = [both(yardLife), both(quarter)];
 const YARD: Seen = { x: 12, z: -2, far: 130, shadows: true };
 const SQUARE: Seen = { x: 50, z: 66, far: 140, shadows: false };
 const AROUND_YARD = { x: 22, z: -24, y: 17, wide: 21 } as const;

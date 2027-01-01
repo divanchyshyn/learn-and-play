@@ -1,10 +1,11 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { WebGLRenderer } from 'three';
+import type { Camera, WebGLRenderer } from 'three';
 import { useWords } from '../language/useLanguage';
 import { Button } from '../ui/Button';
 import { FrameMeter, Pace, pixelRatio, SHARPNESS } from './frameRate';
+import { DETAIL, UNMIRRORED } from './layers';
 import { look } from './look';
 import { Quality } from './quality';
 import { Sky, Sun } from './Sky';
@@ -106,7 +107,9 @@ export function Stage({ label, children, fallback, still = false, shadowReach, s
     );
   }
 
-  const watch = ({ gl }: { gl: WebGLRenderer }) => {
+  const watch = ({ gl, camera }: { gl: WebGLRenderer; camera: Camera }) => {
+    camera.layers.enable(UNMIRRORED);
+    camera.layers.enable(DETAIL);
     const canvas = gl.domElement;
     canvas.addEventListener('webglcontextlost', () => {
       const giveUp = setTimeout(() => {
