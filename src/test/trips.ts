@@ -2,6 +2,7 @@ import { edge, floorAt, mooredAt, ON_SLIP, pushOff } from '../driving/world';
 import type { Round } from '../driving/world';
 import { rockAt } from '../driving/ground';
 import type { Hull } from '../driving/floating';
+import { COURSES, roundsOfVessel } from '../driving/traffic';
 import { newTrip } from '../driving/trip';
 import type { Trip } from '../driving/trip';
 import type { Rng } from '../maths';
@@ -39,7 +40,9 @@ export function somewhere(rng: Rng, berth: number, drive: Drive, there: readonly
     const far = Math.sqrt(rng.next()) * (edge(angle) - inshore);
     const one = outAt(berth, Math.cos(angle) * far, -Math.sin(angle) * far, low + rng.next() * (high - low), rng.next() * 7);
     const onBarge = Math.hypot(one.hull.x - one.barge.x, one.hull.z - one.barge.z) < 20;
-    if (!onBarge && depthIn(one, drive, there) <= 0) return one;
+    const boats = COURSES.flatMap((course, i) => roundsOfVessel(course, one.traffic[i]!.at));
+    const byBoat = boats.some(({ x, z, radius }) => Math.hypot(one.hull.x - x, one.hull.z - z) < radius + 12);
+    if (!onBarge && !byBoat && depthIn(one, drive, there) <= 0) return one;
   }
   return newTrip(atBerth(berth), low);
 }

@@ -171,7 +171,8 @@ export interface Drive {
  */
 export interface VehicleModel {
   /** What is there before any part is bought. */
-  Body: ComponentType<{ colour?: string }>;
+  /** With `far` it is only seen from 40 m away and more, and can be simpler. */
+  Body: ComponentType<{ colour?: string; far?: boolean }>;
   /** The colour that is painted over when the player buys another. `Body` is then given the new one. */
   painted: string;
   /** Stays on the slip and does not follow it out. */

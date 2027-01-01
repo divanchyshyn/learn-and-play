@@ -14,14 +14,28 @@ const FAR_GRID = 0.11;
 
 const loaded = new Map<string, Promise<{ default: VehicleModel }>>();
 
-/** The model of a vehicle. The scene waits while it loads. */
-export function useVehicle(vehicle: VehicleEntry): VehicleModel {
+function load(vehicle: VehicleEntry): Promise<{ default: VehicleModel }> {
   let model = loaded.get(vehicle.slug);
   if (!model) {
     model = vehicle.load();
     loaded.set(vehicle.slug, model);
   }
-  return use(model).default;
+  return model;
+}
+
+/** The model of a vehicle. The scene waits while it loads, so put it inside `WithVehicles`. */
+export function useVehicle(vehicle: VehicleEntry): VehicleModel {
+  return use(load(vehicle)).default;
+}
+
+/**
+ * Loads these vehicles, all at the same time, before anything inside it is made. Without it React would build the rest of
+ * the scene, throw it away when a vehicle has to be waited for, and build it all again, for every vehicle.
+ */
+export function WithVehicles({ vehicles, children }: { vehicles: readonly VehicleEntry[]; children: ReactNode }) {
+  const all = vehicles.map(load);
+  for (const one of all) use(one);
+  return children;
 }
 
 /** Puts what is inside in the directions of a vehicle: x forwards, y up, z to its right. */
@@ -49,7 +63,7 @@ export function VehicleBody({ model, parts, colour, time, trip, far = false, gri
   const lamps = useMemo(() => names.split(' ').flatMap((part): readonly Lamp[] => model.parts[part]?.lamps ?? []), [model, names]);
   return (
     <>
-      <model.Body colour={colour} />
+      <model.Body colour={colour} far={far} />
       {names && <Model make={make} />}
       {lamps.length > 0 && <Glow lamps={lamps} size={1.3} />}
       {running && time && <running.Look time={time} />}

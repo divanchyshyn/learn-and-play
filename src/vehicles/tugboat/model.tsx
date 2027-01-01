@@ -6,16 +6,17 @@ import { beam, box, rod } from '../../three/shapes';
 import { finish, Solid } from '../../three/solid';
 import { paint as hull } from '../../three/look';
 import { Model } from '../../three/Model';
+import { ownShadow } from '../../three/ownShadow';
 import type { Point } from '../../three/shapes';
 import type { VehicleModel } from '../contract';
 import { BEAM, hullPaint, hullShell, shell, WATERLINE } from './hull';
 import { BOLLARD_TOPS, bollards, deckhouse, engine, FENDER_TOPS, fenders, fittedHull, funnel, HOUSE, LAMP_TOPS, LAMPS, lamps, MAST, mast, propulsion, radar, rudder, wheelhouse, winch } from './parts';
 import { drive } from './sail';
 
-function Body({ colour = hull.hullBlue }: { colour?: string }) {
+function Body({ colour = hull.hullBlue, far = false }: { colour?: string; far?: boolean }) {
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
-  const { steel, paint } = useMemo(() => ({ steel: hullShell(), paint: hullPaint('HAVØRN', 'BERGEN', colour) }), [colour]);
+  const { steel, paint } = useMemo(() => ({ steel: hullShell(), paint: hullPaint('HAVØRN', 'BERGEN', colour, far ? 1024 : 2048) }), [colour, far]);
   useEffect(() => {
     // Drawn again when the font has arrived.
     void document.fonts?.load("600 40px 'Lexend Variable'", 'HAVØRN').then(() => {
@@ -30,7 +31,7 @@ function Body({ colour = hull.hullBlue }: { colour?: string }) {
   }, [steel, paint, gl, invalidate]);
   return (
     <>
-      <mesh geometry={steel} castShadow receiveShadow>
+      <mesh ref={ownShadow} geometry={steel} castShadow receiveShadow>
         <meshStandardMaterial map={paint.colour} bumpMap={paint.relief} bumpScale={2.2} roughness={0.36} side={DoubleSide} />
       </mesh>
       <Model make={fittedHull} />

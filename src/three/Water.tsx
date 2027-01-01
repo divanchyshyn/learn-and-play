@@ -6,6 +6,7 @@ import { Reflector } from 'three/addons/objects/Reflector.js';
 import { useReducedMotion } from '../ui/useReducedMotion';
 import { look } from './look';
 import { Quality } from './quality';
+import { turns } from './turns';
 import { rippleTexture } from './textures';
 
 const VERTEX = /* glsl */ `
@@ -113,6 +114,7 @@ export function Water({ size = 1600, sharpness = 512 }: { size?: number; sharpne
         mirror.apply(made, args);
       }
       frame += 1;
+      turns.mirrorNext = frame % every.current === 0;
     };
     return made;
   }, [size, sharpness]);

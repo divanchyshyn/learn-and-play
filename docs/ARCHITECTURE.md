@@ -229,7 +229,9 @@ cover the game with its own keyboard.
 
 - One unit is one metre, and y is up.
 - `Stage` is the only canvas: it has sky, sun, shadows and tone mapping, lowers
-  the sharpness when frames are slow, and frees everything when it is left. Do not
+  the sharpness when frames are slow, draws at most 60 pictures a second on a
+  screen of 120, and frees everything when it is left. If the browser takes the
+  picture away and gives it back, the scene is made again from the start. Do not
   make a `Canvas` of your own. The picture fades in when the whole scene has
   loaded, and `onReady` tells when that is.
 - `still` draws only when something changes. Use it when nothing moves by itself,
@@ -265,6 +267,7 @@ cover the game with its own keyboard.
 | `Glow`, `Floodlight` | Lamps that shine, and one that lights things. At most two floodlights |
 | `Shade` | Soft darkness under something large |
 | `StillShadows` | Draws shadows only when `version` changes or while `moving`. Use it when most things stand still |
+| `ownShadow` | The `ref` of a mesh that moves and has a lit material of its own. Shadows are not drawn in every picture, and without it they flicker on what moves. `Model` has it already |
 
 A small scene is:
 
@@ -292,6 +295,16 @@ and ski resort. `sites.ts` says where every building stands, `houses.ts` what it
 - Boats turn 45 m from the shore, so they never touch any of it. The rocket flies over it: `builtAt` says how high.
 - `shore.test.ts` checks that nothing overlaps, floats or stands on the road.
 
+### The island: `src/three/island`
+
+`places.ts` says where things stand on the island of the harbour, as numbers. `yard.ts` is the part around the slip, which
+the base and the Workshop see too, so it is kept light and clear of the signs. `quarter.ts` is the rest: the square, the marina and the
+hill, drawn on trips only. `things.ts` has the small models, and `Movers.tsx` the forklift, people and gulls.
+
+- Small things are a mesh of their own in layer 1. The mirror in the sea leaves them out, and they are not drawn from far away.
+- What is new here needs a place in `driving/world.ts` too, or vehicles go through it.
+- `island.test.ts` has a limit for the triangles of each part.
+
 ### Building your own models
 
 `Solid` puts many shapes together into one draw call, each with its own finish:
@@ -307,14 +320,35 @@ Draw it with `<Model make={barrel} />`. The shapes are in `src/three/shapes.ts`:
 boxes, beams, rods, pipes, lathe work, plates, girders. Finishes are `painted(colour,
 wear)`, `steel`, `darkSteel`, `bronze`, `rubber`, `glass`, `timber` and `rope`. Put
 things that stand still together with `mergeGeometries` and `placed`, and keep
-apart only what moves. A game can add to the material of `Surface` with `extra`, as the
+apart only what moves. A pane or a sign on a wall must stand at least 10 cm out from it if it is seen from across the fjord,
+or it flickers, and it must be put on after `simplify`, as in `distantBoat`. A game can add to the material of `Surface` with `extra`, as the
 light through the waves in `src/games/fishing/sea.ts`. For many equal things that move, use an instanced mesh.
 
+What is the same in nearly every scene and takes long to build, such as the mountains and the town, is made
+`once` (`src/three/once.ts`) and kept, so that changing page is quick. What a component makes for itself with `useMemo`
+it must also `dispose`.
+
+A scene that shows vehicles puts everything inside `WithVehicles`. Without it, React builds the whole scene again
+for every vehicle that is still loading, which was seven times on the first visit. The demo is one file and does not show this.
+
 A phone should manage 30 frames a second: stay below about 90 draw calls and
-350,000 triangles, and create nothing inside `useFrame`. On a phone screen the
-heaviest pages had 53 calls (Katapulten) and 175,000 triangles (the base with all
-the vehicles) before the shore was built, which adds about 20 calls and 50,000 to 100,000 triangles, most of them
-twice because the sea mirrors them. The slowest phone it is made for is one with a Snapdragon 7s Gen 2.
+350,000 triangles, and create nothing inside `useFrame`. Counted at the WebGL calls,
+with the shadows and the mirror in the sea, one picture has at most this after the first few:
+
+| Page | 375 × 812 | 1280 × 800 |
+| --- | --- | --- |
+| A trip with the tugboat | 289,000 triangles | 445,000 triangles |
+| The base with all the vehicles | 415,000 triangles | not counted |
+
+The picture itself is about half of it. The mirror costs nearly as much again, so small things are put in layer 1, which it leaves
+out, and the shadows are never drawn in the same picture as the mirror (`turns.ts`). A slower phone gets fewer mirrors and a
+less sharp picture (`frameRate.ts`). None of this has been measured on a real phone yet.
+
+Changing page is the hardest moment for a device: the old scene is freed, and about 40 shaders and 45 to 85 MB of buffers,
+textures and shadows are made, besides the picture itself. Most of it is two things: the shadow map (32 MB) and the paint of
+the tugboat (24 MB near by, 6 MB `far` away). The demo has a button
+`×30` at the base that finishes every vehicle and changes page 30 times, to try on a device.
+The slowest phone it is made for is one with a Snapdragon 7s Gen 2.
 
 ## A new vehicle
 
@@ -399,7 +433,10 @@ picture. A heading of 0 is towards the player (+z), and a quarter turn is to +x.
 | `UnderScene.tsx`, `sunken.ts` | The fjord under water, only drawn while the camera is down there: light, bed, plants, fish, and what lies on the bed. The bed is made around the camera as it moves |
 | `HighScene.tsx` | High up: the pad on the mountain, and the clouds, which come into sight on the way up |
 | `floating.ts` | Gliding, bumping into what stands still, and two hulls that push each other |
-| `trip.ts` | One trip: the boat, the barge, time, and fuel that is used |
+| `trip.ts` | One trip: the boat, the barge, the traffic, time, and fuel that is used |
+| `traffic.ts` | The ferry and the other boats: their courses, and how they wait for what is ahead. The base shows them too |
+| `afloat.ts`, `AfloatScene.tsx` | What they look like, with the salmon farm, the islet, the buoys and the porpoises |
+| `sounds.ts` | What answers when something is found |
 | `rules.ts` | What a litre lasts and costs. The bill is made by the Workshop |
 | `Driving.tsx`, `Controls.tsx`, `Pump.tsx`, `Gauge.tsx`, `Found.tsx` | The page |
 | `DrivingScene.tsx`, `PlacesScene.tsx`, `models.ts` | The picture |

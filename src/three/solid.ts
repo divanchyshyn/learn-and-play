@@ -46,6 +46,12 @@ export class Solid {
     return this;
   }
 
+  /** Something that another `Solid` has built. */
+  join(built: BufferGeometry): this {
+    this.pieces.push(built);
+    return this;
+  }
+
   build(): BufferGeometry {
     const whole = mergeGeometries(this.pieces);
     this.pieces.length = 0;

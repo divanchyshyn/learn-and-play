@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import type { ThreeElements } from '@react-three/fiber';
 import type { BufferGeometry } from 'three';
+import { ownShadow } from './ownShadow';
 import { Surface } from './surface';
 
 /**
@@ -11,7 +12,7 @@ export function Model({ make, scale = 1, ...mesh }: { make: () => BufferGeometry
   const geometry = useMemo(() => make(), [make]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   return (
-    <mesh castShadow receiveShadow {...mesh} geometry={geometry} scale={scale}>
+    <mesh ref={ownShadow} castShadow receiveShadow {...mesh} geometry={geometry} scale={scale}>
       <Surface scale={scale} />
     </mesh>
   );

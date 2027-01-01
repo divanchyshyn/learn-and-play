@@ -16,7 +16,7 @@ export default defineVehicle({
     empty: { nb: 'Batteriet er tomt. Ubåten stiger opp.', en: 'The battery is empty. The submarine comes up.' },
     home: { nb: 'Slep meg hjem', en: 'Tow me home' },
     engine: 'electric',
-    places: ['lighthouse', 'seals', 'wreck', 'plane', 'chest'],
+    places: ['lighthouse', 'seals', 'wreck', 'plane', 'chest', 'farm', 'ferry'],
     lever: 'depth',
   },
   parts: [

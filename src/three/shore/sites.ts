@@ -26,6 +26,10 @@ export interface Site {
   gable: boolean;
   colour: string;
   roof: string;
+  /** Seen from all sides, so it has windows at the back too. */
+  open?: boolean;
+  /** Everyone is at home: there is light in all its windows. */
+  home?: boolean;
   /** From 0 to 1, for what differs between houses that are otherwise alike. */
   seed: number;
 }

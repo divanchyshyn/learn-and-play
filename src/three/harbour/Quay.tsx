@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Model } from '../Model';
 import { bar } from '../shapes';
@@ -11,6 +11,7 @@ import { quayEdge } from './Harbour';
  */
 export function Quay({ x: [x0, x1], z: [z0, z1], top = 2, deep = 6 }: { x: readonly [number, number]; z: readonly [number, number]; top?: number; deep?: number }) {
   const block = useMemo(() => bar(x1 - x0, deep, z1 - z0).translate((x0 + x1) / 2, top - deep / 2, (z0 + z1) / 2), [x0, x1, z0, z1, top, deep]);
+  useEffect(() => () => block.dispose(), [block]);
   const edge = useCallback(() => {
     const y = top + 0.13;
     return mergeGeometries([

@@ -16,7 +16,7 @@ export default defineVehicle({
     empty: { nb: 'Tanken er tom. Raketten lander med reserven.', en: 'The tank is empty. The rocket lands on its reserve.' },
     home: { nb: 'Hjem nå', en: 'Home now' },
     engine: 'rocket',
-    places: ['lighthouse', 'nest', 'balloon', 'summit', 'clouds'],
+    places: ['lighthouse', 'nest', 'balloon', 'summit', 'clouds', 'resort'],
     lever: 'height',
     rests: 1.3,
   },

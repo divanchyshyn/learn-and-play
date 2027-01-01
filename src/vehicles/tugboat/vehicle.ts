@@ -16,7 +16,7 @@ export default defineVehicle({
     empty: { nb: 'Tanken er tom.', en: 'The tank is empty.' },
     home: { nb: 'Slep meg hjem', en: 'Tow me home' },
     engine: 'diesel',
-    places: ['lighthouse', 'seals', 'wreck', 'barge'],
+    places: ['lighthouse', 'seals', 'wreck', 'barge', 'town', 'village', 'ferry', 'farm', 'cabin'],
   },
   parts: [
     {
