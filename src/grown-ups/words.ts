@@ -13,6 +13,8 @@ const nb = {
 
   practised: 'Hva som øves',
   practisedText: 'På «Automatisk» åpner et tema når det som kommer før, sitter. Velg «På» for å åpne det nå, eller «Av» for å la det være. Spillene blander det som er vanskelig, nytt og lett.',
+  /** Only when there are games for more than one of them. */
+  together: 'Tall, rom og mønstre følges ad: Det som er kommet langt foran resten, hviler til resten har kommet etter.',
   allOff: 'Alt er av. Da gir hvert spill de letteste oppgavene det har.',
   seeWhat: 'Se hva som sitter',
   difficult: (examples: readonly string[]): string => `Vanskelig nå, for eksempel: ${examples.join(', ')}`,
@@ -23,6 +25,8 @@ const nb = {
     open: 'Ikke begynt',
     waits: (names: readonly string[]): string => `Åpner når dette sitter: ${listed('nb', names)}`,
     closed: 'Ikke åpen',
+    early: 'Hviler til resten har kommet etter',
+    tired: 'Hviler litt, og det som kommer før, øves mer',
   },
   topic: {
     off: 'Øves ikke',
@@ -34,7 +38,7 @@ const nb = {
   savingText: 'Alt lagres av seg selv, men bare i denne nettleseren. Sletter du nettleserdata, blir det borte. Lagre til en fil for å ta vare på det, eller for å flytte det til en annen enhet.',
   /** What there is in a save, in one line. */
   save: (kroner: number, solved: number, finished: readonly string[]): string =>
-    `${kroner} kr, ${solved} løste regnestykker${finished.length > 0 ? ` og ferdig ${listed('nb', finished.map((name) => name.toLowerCase()))}` : ''}`,
+    `${kroner} kr, ${solved} løste oppgaver${finished.length > 0 ? ` og ferdig ${listed('nb', finished.map((name) => name.toLowerCase()))}` : ''}`,
   now: (save: string): string => `Her og nå: ${save}.`,
   file: 'lek-og-laer',
   made: 'Fila er laget. Se blant nedlastede filer.',
@@ -70,6 +74,7 @@ const en: typeof nb = {
 
   practised: 'What is practised',
   practisedText: 'With “Automatic”, a topic opens when what comes before it has been learned. Choose “On” to open it now, or “Off” to leave it out. The games mix what is difficult, new and easy.',
+  together: 'Numbers, space and patterns keep together: what is far ahead of the rest pauses until the rest has caught up.',
   allOff: 'Everything is off. Each game then gives the easiest tasks it has.',
   seeWhat: 'See what has been learned',
   difficult: (examples) => `Difficult now, for example: ${examples.join(', ')}`,
@@ -80,6 +85,8 @@ const en: typeof nb = {
     open: 'Not started',
     waits: (names) => `Opens when this is learned: ${listed('en', names)}`,
     closed: 'Not open',
+    early: 'Pauses until the rest has caught up',
+    tired: 'Pauses for a while, and what comes before it is practised more',
   },
   topic: {
     off: 'Not practised',
@@ -90,7 +97,7 @@ const en: typeof nb = {
   saving: 'Saving',
   savingText: 'Everything is saved by itself, but only in this browser. If you delete browser data, it is gone. Save to a file to keep it safe, or to move it to another device.',
   save: (kroner, solved, finished) =>
-    `${kroner} kr, ${solved} problems solved${finished.length > 0 ? `. Finished: ${listed('en', finished.map((name) => name.toLowerCase()))}` : ''}`,
+    `${kroner} kr, ${solved} tasks solved${finished.length > 0 ? `. Finished: ${listed('en', finished.map((name) => name.toLowerCase()))}` : ''}`,
   now: (save) => `Here and now: ${save}.`,
   file: 'learn-and-play',
   made: 'The file is made. Look among your downloads.',

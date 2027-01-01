@@ -4,6 +4,7 @@ import { newSeed } from '../app/seed';
 import { useTitle } from '../app/useTitle';
 import { WORDS as APP } from '../app/words';
 import { useLanguage, useWords } from '../language/useLanguage';
+import type { How } from '../maths';
 import { progress, useProgress } from '../progress';
 import { hasWebGL } from '../three/support';
 import { Button, buttonClass, play, PlayArea, ReadAloud } from '../ui';
@@ -77,10 +78,10 @@ export default function Workshop({ vehicles = allVehicles }: { vehicles?: readon
     play('clank');
     setStep('mounted');
   };
-  const paid = (firstTry: boolean) => {
+  const paid = (how: How) => {
     if (!bill) return;
     const { part, price, problems } = bill;
-    if (!progress.buyPart({ vehicle: vehicle.slug, part, price, solved: problems.map((problem) => ({ problem, firstTry })) })) return;
+    if (!progress.buyPart({ vehicle: vehicle.slug, part, price, solved: problems.map((problem) => ({ problem, how })) })) return;
     play('coins');
     setBill(null);
     setBought(part);

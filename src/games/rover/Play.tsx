@@ -20,7 +20,7 @@ const ARROWS = [
 ] as const;
 
 /** Plan a way across the yard, so that the battery is exactly right at the station. */
-export default function Play({ level, chooseProblems, solveTask, finishLevel, newSeed }: GameProps) {
+export default function Play({ level, chooseProblems, solveTask, finishLevel, nextTask, newSeed }: GameProps) {
   const t = useWords(WORDS);
   const calm = useReducedMotion() || !hasWebGL();
   const deal = (at: number) => yardsFor(chooseProblems, at, createRng(newSeed()));
@@ -55,7 +55,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
       return;
     }
     play('solved');
-    solveTask(trip.problems.map((problem) => ({ problem, firstTry: !missed })));
+    solveTask(trip.problems.map((problem) => ({ problem, how: missed ? 'helped' : 'alone' })));
   });
   useEffect(() => {
     if (!driving) return;
@@ -82,9 +82,10 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
 
   const next = () => {
     let following = yards[at + 1];
+    if (!following) finishLevel();
+    if (!nextTask()) return;
     if (following) setAt(at + 1);
     else {
-      finishLevel();
       const dealt = deal(level + 1);
       following = dealt[0]!;
       setYards(dealt);

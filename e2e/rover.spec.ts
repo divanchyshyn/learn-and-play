@@ -42,7 +42,7 @@ test('arrives with the wrong charge, then with the right one', async ({ page, ba
   for (const [i, tile] of right.path.slice(1).entries()) await page.keyboard.press(keys[tile - right.path[i]!]!);
   await page.getByRole('button', { name: 'Kjør' }).click();
   await expect(page.getByText(`Akkurat ${goal}!`)).toBeVisible();
-  await expect(page.getByRole('banner')).toContainText(`${20 + 5 * Math.min(3, right.path.length - 2)} kr`);
+  await expect(page.getByRole('banner')).toContainText(`${20 + Math.ceil(2.5 * Math.min(3, right.path.length - 2))} kr`);
   await page.keyboard.press('Enter');
   await expect(page.getByText('tur 2 av 3')).toBeVisible();
   expect(problems).toEqual([]);

@@ -27,6 +27,8 @@ A task has at most two tries. So it can never be solved by pressing until it is 
 A wrong answer that came too quickly to have been read is `clicked`. It uses up the try, pays nothing, and
 **changes nothing in the memory**. A quick right answer is simply right.
 
+- Among many clicks, a right answer is luck. So after a row of them nothing counts, right or wrong, until the player has
+  thought about a few tasks again.
 - A skill rests when fewer than 6 of the last 10 considered answers in it were right alone. What it builds on
   comes back first.
 - Time is used for this, and in the overview for adults. It is never shown to the player and never rewarded.

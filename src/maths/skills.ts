@@ -2,48 +2,17 @@ import type { Text } from '../language';
 import { calculate, toProblem } from './problem';
 import type { Equation, Operation, Place, Problem } from './problem';
 import type { Rng } from './random';
+import { defineSkill } from './skill';
+import type { Maker, Skill, SkillId, Stage, TopicId } from './skill';
+import { BALANCE } from './topics/balance';
+import { BUILDING } from './topics/building';
+import { LINE } from './topics/line';
+import { MAP } from './topics/map';
+import { PATTERNS } from './topics/patterns';
+import { SHAPES } from './topics/shapes';
+import { TIME } from './topics/time';
 
 type Table = 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
-
-export type SkillId =
-  | 'bonds20' | 'plus20' | 'minus20' | 'missing20'
-  | 'doubles' | 'halves'
-  | 'bonds100' | 'plus100' | 'minus100' | 'missing100'
-  | `table${Table}` | `divide${Table}`
-  | 'money100' | 'round100' | 'estimate100'
-  | 'plus1000' | 'minus1000' | 'money1000';
-
-/** Skills are shown to adults, and paid, by topic. */
-export type TopicId = 'to20' | 'to100' | 'doubling' | 'tables' | 'division' | 'money' | 'to1000' | 'estimating';
-
-export const TOPICS: Readonly<Record<TopicId, Text>> = {
-  to20: { nb: 'Pluss og minus til 20', en: 'Plus and minus to 20' },
-  to100: { nb: 'Pluss og minus til 100', en: 'Plus and minus to 100' },
-  doubling: { nb: 'Dobling og halvering', en: 'Doubling and halving' },
-  tables: { nb: 'Gangetabellen', en: 'Times tables' },
-  division: { nb: 'Deling', en: 'Division' },
-  money: { nb: 'Penger', en: 'Money' },
-  to1000: { nb: 'Pluss og minus til 1000', en: 'Plus and minus to 1000' },
-  estimating: { nb: 'Runde av og anslå', en: 'Rounding and estimating' },
-};
-
-/** Makes one equation for a fact. */
-type Maker = (rng: Rng) => Equation;
-
-export interface Skill {
-  id: SkillId;
-  topic: TopicId;
-  /** Shown to adults. */
-  name: Text;
-  /** Every number in a problem is from 0 to this. */
-  max: number;
-  /** Opens by itself when all of these stick. */
-  after: readonly SkillId[];
-  /** What can be remembered, from easy to hard, with how to make a problem of it. */
-  facts: ReadonlyMap<string, Maker>;
-  /** The same facts in three equal parts: easy, middle and hard. Some of each must stick. */
-  bands: readonly (readonly string[])[];
-}
 
 const range = (from: number, to: number): number[] => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 
@@ -199,44 +168,41 @@ const division = (n: Table): [string, Maker][] =>
 const tableFact = (a: number, b: number): string => `${Math.min(a, b)}x${Math.max(a, b)}`;
 
 /** From easy to hard. This is also the order the tables open in. */
-const TABLE_STEPS: readonly { tables: readonly Table[]; after: readonly SkillId[] }[] = [
-  { tables: [2, 10, 5], after: ['doubles'] },
-  { tables: [3, 4], after: ['table2', 'table10', 'table5'] },
-  { tables: [6, 8], after: ['table3', 'table4'] },
-  { tables: [9, 7], after: ['table6', 'table8'] },
+const TABLE_STEPS: readonly { tables: readonly Table[]; stage: Stage; after: readonly SkillId[] }[] = [
+  // Each of these also waits for the skill that counts in it.
+  { tables: [2, 10, 5], stage: 3, after: ['doubles'] },
+  { tables: [3, 4], stage: 4, after: ['table2', 'table10', 'table5'] },
+  { tables: [6, 8], stage: 4, after: ['table3', 'table4'] },
+  { tables: [9, 7], stage: 4, after: ['table6', 'table8'] },
 ];
+const COUNTS_IN: Partial<Record<Table, SkillId>> = { 2: 'skip2', 10: 'skip10', 5: 'skip5' };
 const TABLE_ORDER = TABLE_STEPS.flatMap((step) => step.tables);
 
-const BANDS = 3;
-
-function bandsOf(facts: readonly string[]): string[][] {
-  const start = (band: number): number => Math.ceil((band * facts.length) / BANDS);
-  return range(0, BANDS - 1).map((band) => facts.slice(start(band), start(band + 1))).filter((band) => band.length > 0);
-}
-
-const skill = (id: SkillId, topic: TopicId, name: Text, max: number, after: readonly SkillId[], facts: [string, Maker][]): Skill => ({
-  id, topic, name, max, after, facts: new Map(facts), bands: bandsOf(facts.map(([fact]) => fact)),
-});
+const skill = (id: SkillId, topic: TopicId, stage: Stage, name: Text, max: number, after: readonly SkillId[], facts: [string, Maker][]): Skill =>
+  defineSkill({ id, topic, strand: 'number', stage, name, max, after }, facts);
 
 const LIST: readonly Skill[] = [
-  skill('bonds20', 'to20', { nb: 'Tiervenner og tjuevenner', en: 'Number bonds to 10 and 20' }, 20, [], bonds20),
-  skill('plus20', 'to20', { nb: 'Pluss til 20', en: 'Plus to 20' }, 20, [], plus20),
-  skill('minus20', 'to20', { nb: 'Minus til 20', en: 'Minus to 20' }, 20, [], minus20),
-  skill('missing20', 'to20', { nb: 'Finn tallet som mangler, til 20', en: 'Find the missing number, to 20' }, 20, ['bonds20', 'plus20', 'minus20'], missing(20)),
+  skill('bonds20', 'to20', 1, { nb: 'Tiervenner og tjuevenner', en: 'Number bonds to 10 and 20' }, 20, [], bonds20),
+  skill('plus20', 'to20', 1, { nb: 'Pluss til 20', en: 'Plus to 20' }, 20, [], plus20),
+  skill('minus20', 'to20', 1, { nb: 'Minus til 20', en: 'Minus to 20' }, 20, [], minus20),
+  skill('missing20', 'to20', 1, { nb: 'Finn tallet som mangler, til 20', en: 'Find the missing number, to 20' }, 20, ['bonds20', 'plus20', 'minus20'], missing(20)),
 
-  skill('doubles', 'doubling', { nb: 'Dobling', en: 'Doubling' }, 100, ['plus20'], [
+  skill('doubles', 'doubling', 2, { nb: 'Dobling', en: 'Doubling' }, 100, ['plus20'], [
     ...range(1, 10).map((n): [string, Maker] => [`double:${n}`, () => equation('double', n, 2)]),
     ['double/tens', (rng) => equation('double', rng.int(2, 5) * 10, 2)],
     ['double/any', (rng) => equation('double', rng.int(11, 49), 2)],
   ]),
-  skill('halves', 'doubling', { nb: 'Halvering', en: 'Halving' }, 100, ['doubles', 'minus20'], [
+  skill('halves', 'doubling', 2, { nb: 'Halvering', en: 'Halving' }, 100, ['doubles', 'minus20'], [
     ...range(1, 10).map((n): [string, Maker] => [`half:${2 * n}`, () => equation('halve', 2 * n, 2)]),
     ['half/tens', (rng) => equation('halve', rng.int(2, 10) * 10, 2)],
     ['half/any', (rng) => equation('halve', rng.int(11, 49) * 2, 2)],
   ]),
 
-  skill('bonds100', 'to100', { nb: 'Hundrevenner', en: 'Number bonds to 100' }, 100, ['bonds20'], bonds100),
-  skill('plus100', 'to100', { nb: 'Pluss til 100', en: 'Plus to 100' }, 100, ['plus20'], sorted('plus', 100, {
+  // What is not equations, before the tables: some of those wait for them.
+  ...LINE, ...BALANCE, ...MAP, ...SHAPES, ...BUILDING, ...PATTERNS, ...TIME,
+
+  skill('bonds100', 'to100', 2, { nb: 'Hundrevenner', en: 'Number bonds to 100' }, 100, ['bonds20'], bonds100),
+  skill('plus100', 'to100', 2, { nb: 'Pluss til 100', en: 'Plus to 100' }, 100, ['plus20'], sorted('plus', 100, {
     tens: { a: [10, 90, 10], b: [10, 90, 10] },
     'two-one': { a: [21, 98], b: [1, 9], crosses: false },
     'two-tens': { a: [11, 89], b: [10, 80, 10] },
@@ -244,7 +210,7 @@ const LIST: readonly Skill[] = [
     'two-two': { a: [11, 88], b: [11, 88], crosses: false },
     'two-two-over': { a: [11, 89], b: [11, 89], crosses: true },
   })),
-  skill('minus100', 'to100', { nb: 'Minus til 100', en: 'Minus to 100' }, 100, ['plus20', 'minus20'], sorted('minus', 100, {
+  skill('minus100', 'to100', 2, { nb: 'Minus til 100', en: 'Minus to 100' }, 100, ['plus20', 'minus20'], sorted('minus', 100, {
     tens: { a: [20, 100, 10], b: [10, 90, 10] },
     'two-one': { a: [21, 99], b: [1, 9], crosses: false },
     'two-tens': { a: [21, 99], b: [10, 90, 10] },
@@ -252,23 +218,23 @@ const LIST: readonly Skill[] = [
     'two-two': { a: [22, 99], b: [11, 88], crosses: false },
     'two-two-over': { a: [30, 100], b: [11, 89], crosses: true },
   })),
-  skill('missing100', 'to100', { nb: 'Finn tallet som mangler, til 100', en: 'Find the missing number, to 100' }, 100, ['missing20', 'bonds100', 'plus100', 'minus100'], missing(100)),
-  skill('money100', 'money', { nb: 'Penger til 100 kr', en: 'Money to 100 kr' }, 100, ['plus100', 'minus100'], money(100)),
+  skill('missing100', 'to100', 3, { nb: 'Finn tallet som mangler, til 100', en: 'Find the missing number, to 100' }, 100, ['missing20', 'bonds100', 'plus100', 'minus100'], missing(100)),
+  skill('money100', 'money', 2, { nb: 'Penger til 100 kr', en: 'Money to 100 kr' }, 100, ['plus100', 'minus100'], money(100)),
 
-  ...TABLE_STEPS.flatMap(({ tables, after }) =>
-    tables.map((n) => skill(`table${n}`, 'tables', { nb: `${n}-gangen`, en: `${n} times table` }, 100, after, table(n))),
-  ),
-  ...TABLE_ORDER.map((n) => skill(`divide${n}`, 'division', { nb: `Dele på ${n}`, en: `Divide by ${n}` }, 100, [`table${n}`], division(n))),
+  ...TABLE_STEPS.flatMap(({ tables, stage, after }) => tables.map((n) =>
+    skill(`table${n}`, 'tables', stage, { nb: `${n}-gangen`, en: `${n} times table` }, 100, COUNTS_IN[n] ? [...after, COUNTS_IN[n]] : after, table(n)),
+  )),
+  ...TABLE_ORDER.map((n) => skill(`divide${n}`, 'division', 4, { nb: `Dele på ${n}`, en: `Divide by ${n}` }, 100, [`table${n}`], division(n))),
 
-  skill('round100', 'estimating', { nb: 'Runde av til nærmeste tier', en: 'Round to the nearest ten' }, 100, ['plus100', 'minus100'], range(1, 9).map((digit): [string, Maker] => [
+  skill('round100', 'estimating', 3, { nb: 'Runde av til nærmeste tier', en: 'Round to the nearest ten' }, 100, ['plus100', 'minus100'], range(1, 9).map((digit): [string, Maker] => [
     `round10/${digit}`, (rng) => equation('round', rng.int(1, 9) * 10 + digit, 10),
   ])),
-  skill('estimate100', 'estimating', { nb: 'Anslå til 100', en: 'Estimate to 100' }, 100, ['round100'], [
+  skill('estimate100', 'estimating', 3, { nb: 'Anslå til 100', en: 'Estimate to 100' }, 100, ['round100'], [
     ...sorted('plus', 100, { estimate: { a: [11, 85], b: [11, 85] } }, { operation: 'estimate-plus', tolerance: 10 }),
     ...sorted('minus', 100, { estimate: { a: [31, 99], b: [11, 85] } }, { operation: 'estimate-minus', tolerance: 10 }),
   ]),
 
-  skill('plus1000', 'to1000', { nb: 'Pluss til 1000', en: 'Plus to 1000' }, 1000, ['plus100', 'minus100', 'table10'], sorted('plus', 1000, {
+  skill('plus1000', 'to1000', 4, { nb: 'Pluss til 1000', en: 'Plus to 1000' }, 1000, ['plus100', 'minus100', 'table10'], sorted('plus', 1000, {
     hundreds: { a: [100, 900, 100], b: [100, 900, 100] },
     'three-hundreds': { a: [101, 899], b: [100, 800, 100] },
     'three-tens': { a: [110, 980, 10], b: [10, 90, 10] },
@@ -277,7 +243,7 @@ const LIST: readonly Skill[] = [
     'three-three': { a: [101, 899], b: [101, 899], crosses: false },
     'three-three-over': { a: [101, 899], b: [101, 899], crosses: true },
   })),
-  skill('minus1000', 'to1000', { nb: 'Minus til 1000', en: 'Minus to 1000' }, 1000, ['plus100', 'minus100', 'table10'], sorted('minus', 1000, {
+  skill('minus1000', 'to1000', 4, { nb: 'Minus til 1000', en: 'Minus to 1000' }, 1000, ['plus100', 'minus100', 'table10'], sorted('minus', 1000, {
     hundreds: { a: [200, 1000, 100], b: [100, 900, 100] },
     'three-hundreds': { a: [201, 999], b: [100, 900, 100] },
     'three-tens': { a: [110, 1000, 10], b: [10, 90, 10] },
@@ -286,7 +252,7 @@ const LIST: readonly Skill[] = [
     'three-three': { a: [201, 999], b: [101, 899], crosses: false },
     'three-three-over': { a: [201, 1000], b: [101, 899], crosses: true },
   })),
-  skill('money1000', 'money', { nb: 'Penger til 1000 kr', en: 'Money to 1000 kr' }, 1000, ['money100', 'plus1000', 'minus1000'], money(1000)),
+  skill('money1000', 'money', 4, { nb: 'Penger til 1000 kr', en: 'Money to 1000 kr' }, 1000, ['money100', 'plus1000', 'minus1000'], money(1000)),
 ];
 
 const BY_ID = new Map(LIST.map((entry) => [entry.id, entry]));
@@ -304,12 +270,15 @@ export function skillOf(id: SkillId): Skill {
   return found;
 }
 
-/** A problem for a skill. Without a fact, any fact of the skill. */
+/** Whether the skill has equations. The tasks of the others are made by the game. */
+export const hasEquations = (id: SkillId): boolean => skillOf(id).max > 0;
+
+/** A problem for a skill with equations. Without a fact, any fact of the skill. */
 export function makeProblem(id: SkillId, rng: Rng, fact?: string): Problem {
   const { facts } = skillOf(id);
   const chosen = fact ?? rng.pick([...facts.keys()]);
   const make = facts.get(chosen);
-  if (!make) throw new RangeError(`${id} has no fact ${chosen}`);
+  if (!make) throw new RangeError(`${id} has no equations for ${chosen}`);
   return toProblem(id, chosen, make(rng));
 }
 

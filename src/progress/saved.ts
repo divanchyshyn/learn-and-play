@@ -1,7 +1,9 @@
 import { isLanguage } from '../language';
 import type { Language } from '../language';
-import { emptyMemory, isSkillId } from '../maths';
-import type { FactMemory, MathsMemory, SkillId, SkillSwitches } from '../maths';
+import { emptyMemory, isSkillId, MOST_BACK, MOST_RUSHED, RESTS, skillOf } from '../maths';
+import type { FactMemory, MathsMemory, SkillId, SkillRecord, SkillSwitches } from '../maths';
+import { MOST_DAYS, readDay } from './days';
+import type { Days } from './days';
 import { FIRST_TANK, START_KRONER, TANK } from './pay';
 
 /** What something costs, and how the price is put together. */
@@ -55,6 +57,8 @@ export interface Progress {
   sound: boolean;
   /** Null until somebody chooses: then it is the language of the device. */
   language: Language | null;
+  /** What was done each day, for the page for adults. */
+  days: Days;
 }
 
 /**
@@ -69,7 +73,7 @@ type Json = Record<string, unknown>;
 const MIGRATIONS: Readonly<Record<number, (old: Json) => Json>> = {};
 
 export function newProgress(): Progress {
-  return { kroner: START_KRONER, vehicles: {}, memory: emptyMemory(), levels: {}, switches: {}, found: [], sound: true, language: null };
+  return { kroner: START_KRONER, vehicles: {}, memory: emptyMemory(), levels: {}, switches: {}, found: [], sound: true, language: null, days: {} };
 }
 
 export type Reading =
@@ -117,6 +121,10 @@ function offersOf({ offers }: Json): Pick<Vehicle, 'offers'> {
     })),
   };
 }
+
+/** One skill's latest answers, or null when they make no sense. */
+const recordOf = (entry: unknown): SkillRecord | null =>
+  isObject(entry) && typeof entry.answers === 'string' && /^[01]{0,10}$/.test(entry.answers) && isCount(entry.until) ? { answers: entry.answers, until: entry.until } : null;
 
 const skillsIn = (list: readonly unknown[]): SkillId[] => list.filter((id): id is SkillId => typeof id === 'string' && isSkillId(id));
 
@@ -173,6 +181,13 @@ function clean(data: Json): { progress: Progress; whole: boolean } {
   );
   // Counting from the latest fact keeps the pauses right even if the counter is damaged.
   const latest = Math.max(0, ...Object.values(facts).map((fact) => fact.last));
+  const tasks = field(memory.tasks, isCount, 0);
+  const recent = Object.entries(record(memory.recent, (_, entry) => recordOf(entry))).filter(([id]) => isSkillId(id));
+  const back = field(memory.back, isList, []).flatMap((entry): MathsMemory['back'][number][] => {
+    if (!isObject(entry) || typeof entry.skill !== 'string' || !isSkillId(entry.skill) || !isName(entry.fact) || !isCount(entry.task)) return [];
+    // A fact that a skill no longer has cannot be asked for.
+    return skillOf(entry.skill).facts.has(entry.fact) ? [{ skill: entry.skill, fact: entry.fact, task: Math.min(tasks, entry.task) }] : [];
+  });
 
   const progress: Progress = {
     kroner: field(data.kroner, isCount, 0),
@@ -193,6 +208,11 @@ function clean(data: Json): { progress: Progress; whole: boolean } {
       facts,
       // A skill that was renamed or removed is left out in silence: it is not damage.
       opened: [...new Set([...empty.memory.opened, ...field(memory.opened, isList, []).filter((id) => typeof id === 'string' && isSkillId(id))])] as MathsMemory['opened'],
+      tasks,
+      // It never rests longer than it would have if it began now.
+      recent: Object.fromEntries(recent.map(([id, { answers, until }]) => [id, { answers, until: Math.min(until, tasks + RESTS) }])),
+      back: back.slice(-MOST_BACK),
+      rushed: Math.min(MOST_RUSHED, field(memory.rushed, isCount, 0)),
     },
     levels: record(data.levels, (_, entry) => (isCount(entry) && entry >= 1 ? entry : null)),
     switches: Object.fromEntries(Object.entries(record(data.switches, (_, entry) => (isBoolean(entry) ? entry : null))).filter(([id]) => isSkillId(id))),
@@ -200,6 +220,7 @@ function clean(data: Json): { progress: Progress; whole: boolean } {
     sound: field(data.sound, isBoolean, true),
     // A language this version does not have is not damage.
     language: isLanguage(data.language) ? data.language : null,
+    days: Object.fromEntries(Object.entries(record(data.days, readDay)).sort(([a], [b]) => (a < b ? -1 : 1)).slice(-MOST_DAYS)),
   };
   return { progress, whole };
 }

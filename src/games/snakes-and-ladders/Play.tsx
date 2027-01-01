@@ -18,7 +18,7 @@ const NOTHING: Use = { first: '', second: '' };
 const THINKS = 1100;
 
 /** Two crawlers race up the side of a ship. Choose how the dice are used, and press the square they lead to. */
-export default function Play({ level, chooseProblems, solveTask, finishLevel, newSeed }: GameProps) {
+export default function Play({ level, chooseProblems, solveTask, finishLevel, nextTask, newSeed }: GameProps) {
   const t = useWords(WORDS);
   const flat = !hasWebGL();
   const calm = useReducedMotion() || flat;
@@ -73,7 +73,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     setAt(move.who === 0 ? [end, at[1]] : [at[0], end]);
     setMove(null);
     // The memory and the money belong to the player of this device, who is yellow.
-    if (move.who === 0) solveTask(problemsIn(move.way).map((problem) => ({ problem, firstTry: !missed })));
+    if (move.who === 0) solveTask(problemsIn(move.way).map((problem) => ({ problem, how: missed ? 'helped' : 'alone' })));
     clear();
     if (end === board.size) play('solved');
     else {
@@ -159,6 +159,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
   };
   const next = () => {
     if (two || winner === 0) finishLevel();
+    if (!nextTask()) return;
     setMatch(deal());
     setTwo(null);
     setTurn(0);

@@ -77,7 +77,7 @@ test('a new player opens every page, earns, builds, and finds it all again', asy
 
   const left = await purse(page);
   await page.getByRole('link', { name: 'For voksne' }).click();
-  await expect(page.getByText(new RegExp(`^Her og nå: ${left} kr, [1-9]\\d* løste regnestykker`))).toBeVisible();
+  await expect(page.getByText(new RegExp(`^Her og nå: ${left} kr, [1-9]\\d* løste oppgaver`))).toBeVisible();
   await page.goto('/workshop/');
   await expect(page.getByText(/^Montert: [^,]+, [^,]+ og [^,]+\.$|^Montert: [^,]+, [^,]+, [^,]+\.$/)).toBeVisible();
   expect(await purse(page)).toBe(left);

@@ -12,7 +12,7 @@ import styles from './Play.module.css';
 type Weighing = 'no' | 'swings' | 'done';
 
 /** Catch fish that weigh exactly what the harbour asks for, and let the wrong ones go. */
-export default function Play({ level, chooseProblems, solveTask, finishLevel, newSeed }: GameProps) {
+export default function Play({ level, chooseProblems, solveTask, finishLevel, nextTask, newSeed }: GameProps) {
   const t = useWords(WORDS);
   const calm = useReducedMotion() || !hasWebGL();
   const deal = (at: number) => ordersFor((count) => chooseProblems(count), at, createRng(newSeed()));
@@ -36,7 +36,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     }
     play('solved');
     tone({ frequency: 58, to: 84, delay: 0.9, duration: 2, shape: 'sawtooth', volume: 0.05 });
-    solveTask(problemsIn(order, caught).map((problem) => ({ problem, firstTry: !missed })));
+    solveTask(problemsIn(order, caught).map((problem) => ({ problem, how: missed ? 'helped' : 'alone' })));
   });
   useEffect(() => {
     if (weighing !== 'swings') return;
@@ -55,9 +55,10 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
 
   const next = () => {
     let following = orders[at + 1];
+    if (!following) finishLevel();
+    if (!nextTask()) return;
     if (following) setAt(at + 1);
     else {
-      finishLevel();
       const dealt = deal(level + 1);
       following = dealt[0]!;
       setOrders(dealt);

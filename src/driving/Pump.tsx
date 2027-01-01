@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from '../app/router';
 import { newSeed } from '../app/seed';
 import { useWords } from '../language/useLanguage';
+import type { How } from '../maths';
 import { fuelIn, progress, useProgress } from '../progress';
 import { Button, buttonClass, play, ReadAloud } from '../ui';
 import type { PartDefinition } from '../vehicles/contract';
@@ -46,8 +47,8 @@ export function Pump({ vehicle, onBack, onFilled }: Props) {
       done: energy.name,
       pieces: { name: energy.unit.many, counts: [] },
     };
-    const paid = (firstTry: boolean) => {
-      const solved = bill.problems.map((problem) => ({ problem, firstTry }));
+    const paid = (how: How) => {
+      const solved = bill.problems.map((problem) => ({ problem, how }));
       if (!progress.buyFuel({ vehicle: vehicle.slug, ml: now.litres * LITRE, price: bill.price, solved })) return;
       play('coins');
       onFilled();

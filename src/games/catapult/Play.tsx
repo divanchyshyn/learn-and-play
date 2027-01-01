@@ -12,7 +12,7 @@ import { Winch } from './Winch';
 import styles from './Play.module.css';
 
 /** Set the winch so that the shot lands on the raft. */
-export default function Play({ level, chooseProblems, solveTask, finishLevel }: GameProps) {
+export default function Play({ level, chooseProblems, solveTask, finishLevel, nextTask }: GameProps) {
   const t = useWords(WORDS);
   const calm = useReducedMotion() || !hasWebGL();
   const [shots, setShots] = useState(() => shotsFor((count) => chooseProblems(count)));
@@ -38,7 +38,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel }: 
     }
     play('clank');
     play('solved');
-    solveTask([{ problem: shot.problem, firstTry: !missed }]);
+    solveTask([{ problem: shot.problem, how: missed ? 'helped' : 'alone' }]);
   });
   const id = fired?.id;
   useEffect(() => {
@@ -64,9 +64,11 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel }: 
   };
 
   const next = () => {
-    if (at + 1 < shots.length) setAt(at + 1);
+    const last = at + 1 === shots.length;
+    if (last) finishLevel();
+    if (!nextTask()) return;
+    if (!last) setAt(at + 1);
     else {
-      finishLevel();
       setShots(shotsFor((count) => chooseProblems(count)));
       setAt(0);
     }

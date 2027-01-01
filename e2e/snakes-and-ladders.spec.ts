@@ -23,7 +23,7 @@ test('misses a square, finds the right one, and gets the turn back from the comp
   await press(from + add);
   await expect(page.getByText(/^Blå: 1 /)).toBeVisible();
   await expect(page.getByText('Velg pluss eller minus.')).toBeVisible();
-  await expect(page.getByRole('banner')).toContainText('25 kr');
+  await expect(page.getByRole('banner')).toContainText('23 kr');
   await expect(sum).not.toHaveText('1');
   expect(problems).toEqual([]);
 });

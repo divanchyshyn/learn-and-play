@@ -9,7 +9,7 @@ import { navigate } from './router';
 
 function Fake({ level, chooseProblems, solveTask, finishLevel, leave }: GameProps) {
   const solve = () => {
-    solveTask(chooseProblems(2).map((problem) => ({ problem, firstTry: true })));
+    solveTask(chooseProblems(2).map((problem) => ({ problem, how: 'alone' })));
     finishLevel();
   };
   return (
