@@ -134,7 +134,7 @@ describe('the tugboat', () => {
   it('stops without fuel, and uses exactly what is in the tank', () => {
     const trip = newTrip({ x: 0, z: -170, heading: Math.PI / 2, vx: 0, vz: 0, spin: 0 });
     // In circles, clear of everything.
-    advance(trip, drive, { throttle: 1, turn: 1 }, [], 60, FIRST_TANK);
+    advance(trip, drive, { throttle: 1, turn: 1 }, [], 75, FIRST_TANK);
     expect(trip.burnt).toBeCloseTo(FIRST_TANK / 2, 3);
     advance(trip, drive, { throttle: 0, turn: 0 }, [], 600, FIRST_TANK);
     expect(trip.burnt).toBeCloseTo(FIRST_TANK / 2, 3);

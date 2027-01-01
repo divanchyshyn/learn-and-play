@@ -18,8 +18,8 @@ export const START_KRONER = 20;
 
 /** Fuel is counted in millilitres. So much fits in the tank of a vehicle: five minutes at full speed. */
 export const TANK = 30_000;
-/** What is in it when it is launched: two minutes, so that it can be tried at once. */
-export const FIRST_TANK = 12_000;
+/** What is in it when it is launched: half a tank, so that it can be tried at once. */
+export const FIRST_TANK = TANK / 2;
 
 /**
  * A task pays for so many of its problems. Some tasks have one and some have

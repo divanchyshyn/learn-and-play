@@ -56,7 +56,7 @@ export function Pump({ vehicle, onBack, onTow, onFilled }: Props) {
       play('coins');
       onFilled();
     };
-    return <Pay part={part} bill={bill} purse={kroner} skills={skills} each={(price) => t.perUnit(price, energy.unit.one[language])} onPaid={paid} onBack={() => setBill(null)} />;
+    return <Pay part={part} bill={bill} purse={kroner} skills={skills} onPaid={paid} onBack={() => setBill(null)} />;
   }
 
   const cheapest = offers[0]?.offer.price ?? 0;
@@ -66,9 +66,9 @@ export function Pump({ vehicle, onBack, onTow, onFilled }: Props) {
     : short ? t.tooDear
     : t.howMuch;
   const text = onBack ? says : `${energy.empty[language]} ${says}`;
-  const price = now && (now.offer.made.kind === 'several' ? t.priced(amount, now.offer.made.each) : t.whole(amount, now.offer.price));
-  const choose = (by: number) => {
-    setChosen(at + by);
+  const price = now && t.whole(amount, now.offer.price);
+  const choose = (next: number) => {
+    setChosen(next);
     setShort(false);
     play('click');
   };
@@ -89,14 +89,15 @@ export function Pump({ vehicle, onBack, onTow, onFilled }: Props) {
       <Tank ml={ml} more={poor ? 0 : now?.litres} />
       {now && !poor && (
         <div className={styles.amount}>
-          <Button aria-label={t.less} disabled={at === 0} onClick={() => choose(-1)}>−</Button>
+          <Button aria-label={t.less} disabled={at === 0} onClick={() => choose(at - 1)}>−</Button>
           <output className={styles.price}>{price}</output>
-          <Button aria-label={t.more} disabled={at === offers.length - 1} onClick={() => choose(1)}>+</Button>
+          <Button aria-label={t.more} disabled={at === offers.length - 1} onClick={() => choose(at + 1)}>+</Button>
         </div>
       )}
       <div className={styles.row}>
         {onBack && <Button onClick={onBack}>{t.back}</Button>}
         {!onBack && onTow && <Button onClick={onTow}>{energy.home[language]}</Button>}
+        {now && !poor && <Button disabled={at === offers.length - 1} onClick={() => choose(offers.length - 1)}>{t.fill}</Button>}
         {poor && <Link to={{ page: 'home' }} className={buttonClass('primary')}>{t.earn}</Link>}
         {now && !poor && <Button look="primary" onClick={buy}>{t.buy}</Button>}
       </div>

@@ -196,8 +196,8 @@ interface Out {
 }
 
 for (const { locale, says } of [
-  { locale: 'nb-NO', says: { go: 'Ut på tur', gauge: /^Diesel: 12 liter/, throttle: 'Gass', full: 'Full fart', empty: /^Tanken er tom\./, tow: 'Slep meg hjem', buy: 'Kjøp', less: 'Mindre', lay: 'Legg 1 kr', pay: 'Betal', found: 'Du fant fyret. Nå lyser det.', back: 'Tilbake' } },
-  { locale: 'en-GB', says: { go: 'Go for a trip', gauge: /^Diesel: 12 litres/, throttle: 'Throttle', full: 'Full', empty: /^The tank is empty\./, tow: 'Tow me home', buy: 'Buy', less: 'Less', lay: 'Put down 1 kr', pay: 'Pay', found: 'You found the lighthouse. Now it shines.', back: 'Back' } },
+  { locale: 'nb-NO', says: { go: 'Ut på tur', gauge: /^Diesel: 15 liter/, throttle: 'Gass', full: 'Full fart', empty: /^Tanken er tom\./, tow: 'Slep meg hjem', buy: 'Kjøp', less: 'Mindre', lay: 'Legg 1 kr', pay: 'Betal', found: 'Du fant fyret. Nå lyser det.', back: 'Tilbake' } },
+  { locale: 'en-GB', says: { go: 'Go for a trip', gauge: /^Diesel: 15 litres/, throttle: 'Throttle', full: 'Full', empty: /^The tank is empty\./, tow: 'Tow me home', buy: 'Buy', less: 'Less', lay: 'Put down 1 kr', pay: 'Pay', found: 'You found the lighthouse. Now it shines.', back: 'Back' } },
 ]) {
   test.describe(locale, () => {
     test.use({ locale });
@@ -227,9 +227,9 @@ for (const { locale, says } of [
       await expect(page.getByText(says.found)).toBeVisible({ timeout: 20_000 });
       await expectGoodLayout(page);
 
-      // As if it had gone on for two minutes.
+      // As if it had gone on for two and a half minutes.
       await page.evaluate(() => {
-        (window as unknown as Out).trip.current.burnt = 12_000;
+        (window as unknown as Out).trip.current.burnt = 15_000;
       });
       await expect(page.getByText(says.empty)).toBeVisible({ timeout: 20_000 });
       await expectGoodLayout(page);
@@ -251,8 +251,8 @@ for (const { locale, says } of [
 }
 
 for (const { locale, says } of [
-  { locale: 'nb-NO', says: { go: 'Ut på tur', gauge: /^Strøm: 12 kWh/, lift: 'Høyde', found: /^Du fant ørnereiret\./, empty: /^Batteriet er tomt\. Autopiloten flyr hjem\./, home: 'Hjem nå', buy: 'Kjøp' } },
-  { locale: 'en-GB', says: { go: 'Go for a trip', gauge: /^Power: 12 kWh/, lift: 'Height', found: /^You found the eagle’s nest\./, empty: /^The battery is empty\. The autopilot flies home\./, home: 'Home now', buy: 'Buy' } },
+  { locale: 'nb-NO', says: { go: 'Ut på tur', gauge: /^Strøm: 15 kWh/, lift: 'Høyde', found: /^Du fant ørnereiret\./, empty: /^Batteriet er tomt\. Autopiloten flyr hjem\./, home: 'Hjem nå', buy: 'Kjøp' } },
+  { locale: 'en-GB', says: { go: 'Go for a trip', gauge: /^Power: 15 kWh/, lift: 'Height', found: /^You found the eagle’s nest\./, empty: /^The battery is empty\. The autopilot flies home\./, home: 'Home now', buy: 'Buy' } },
 ]) {
   test.describe(locale, () => {
     test.use({ locale });
@@ -283,7 +283,7 @@ for (const { locale, says } of [
       });
       await expect(page.getByText(says.found)).toBeVisible({ timeout: 20_000 });
       await page.evaluate(() => {
-        (window as unknown as Out).trip.current.burnt = 12_000;
+        (window as unknown as Out).trip.current.burnt = 15_000;
       });
       await expect(page.getByText(says.empty)).toBeVisible({ timeout: 20_000 });
       await expect(page.getByRole('button', { name: says.buy, exact: true })).toBeVisible();
@@ -303,8 +303,8 @@ for (const { locale, says } of [
 }
 
 for (const { locale, says } of [
-  { locale: 'nb-NO', says: { go: 'Ut på tur', gauge: /^Bensin: 12 liter/, found: /^Du fant luftballongen\./, empty: /^Tanken er tom\./, home: 'Slep meg hjem' } },
-  { locale: 'en-GB', says: { go: 'Go for a trip', gauge: /^Petrol: 12 litres/, found: /^You found the hot-air balloon\./, empty: /^The tank is empty\./, home: 'Tow me home' } },
+  { locale: 'nb-NO', says: { go: 'Ut på tur', gauge: /^Bensin: 15 liter/, found: /^Du fant luftballongen\./, empty: /^Tanken er tom\./, home: 'Slep meg hjem' } },
+  { locale: 'en-GB', says: { go: 'Go for a trip', gauge: /^Petrol: 15 litres/, found: /^You found the hot-air balloon\./, empty: /^The tank is empty\./, home: 'Tow me home' } },
 ]) {
   test.describe(locale, () => {
     test.use({ locale });
@@ -339,7 +339,7 @@ for (const { locale, says } of [
         const { current } = (window as unknown as Out).trip;
         Object.assign(current.hull, { x: -60, z: -110, heading: 2.6, vx: 0, vz: 0, spin: 0 });
         Object.assign(current.level, { y: 5, vy: 0, needs: 0 });
-        current.burnt = 12_000;
+        current.burnt = 15_000;
       });
       await expect(page.getByText(says.empty)).toBeVisible({ timeout: 20_000 });
       await expect.poll(async () => (await trip()).level.y, { timeout: 45_000 }).toBeLessThan(0.3);
@@ -352,8 +352,8 @@ for (const { locale, says } of [
 }
 
 for (const { locale, says } of [
-  { locale: 'nb-NO', says: { go: 'Ut på tur', gauge: /^Strøm: 12 kWh/, lift: 'Dybde', found: /^Du fant en kiste full av gull\./, fortress: /^Du fant en gammel festning\./, empty: /^Batteriet er tomt\. Ubåten stiger opp\./, home: 'Slep meg hjem' } },
-  { locale: 'en-GB', says: { go: 'Go for a trip', gauge: /^Power: 12 kWh/, lift: 'Depth', found: /^You found a chest full of gold\./, fortress: /^You found an old fortress\./, empty: /^The battery is empty\. The submarine comes up\./, home: 'Tow me home' } },
+  { locale: 'nb-NO', says: { go: 'Ut på tur', gauge: /^Strøm: 15 kWh/, lift: 'Dybde', found: /^Du fant en kiste full av gull\./, fortress: /^Du fant en gammel festning\./, empty: /^Batteriet er tomt\. Ubåten stiger opp\./, home: 'Slep meg hjem' } },
+  { locale: 'en-GB', says: { go: 'Go for a trip', gauge: /^Power: 15 kWh/, lift: 'Depth', found: /^You found a chest full of gold\./, fortress: /^You found an old fortress\./, empty: /^The battery is empty\. The submarine comes up\./, home: 'Tow me home' } },
 ]) {
   test.describe(locale, () => {
     test.use({ locale });
@@ -388,7 +388,7 @@ for (const { locale, says } of [
       await expect(page.getByText(says.fortress)).toBeVisible({ timeout: 20_000 });
       await page.evaluate(() => {
         const { current } = (window as unknown as Out).trip;
-        current.burnt = 12_000;
+        current.burnt = 15_000;
         current.level.y = -1.5;
       });
       await expect(page.getByText(says.empty)).toBeVisible({ timeout: 20_000 });
@@ -402,8 +402,8 @@ for (const { locale, says } of [
 }
 
 for (const { locale, says } of [
-  { locale: 'nb-NO', says: { go: 'Ut på tur', gauge: /^Rakettdrivstoff: 12 fat/, lift: 'Høyde', summit: /^Du fant landingsplassen på fjelltoppen\./, clouds: /^Du er over skyene\./, empty: /^Tanken er tom\. Raketten lander med reserven\./, home: 'Hjem nå' } },
-  { locale: 'en-GB', says: { go: 'Go for a trip', gauge: /^Rocket fuel: 12 barrels/, lift: 'Height', summit: /^You found the landing pad on the mountain top\./, clouds: /^You are above the clouds\./, empty: /^The tank is empty\. The rocket lands on its reserve\./, home: 'Home now' } },
+  { locale: 'nb-NO', says: { go: 'Ut på tur', gauge: /^Rakettdrivstoff: 15 fat/, lift: 'Høyde', summit: /^Du fant landingsplassen på fjelltoppen\./, clouds: /^Du er over skyene\./, empty: /^Tanken er tom\. Raketten lander med reserven\./, home: 'Hjem nå' } },
+  { locale: 'en-GB', says: { go: 'Go for a trip', gauge: /^Rocket fuel: 15 barrels/, lift: 'Height', summit: /^You found the landing pad on the mountain top\./, clouds: /^You are above the clouds\./, empty: /^The tank is empty\. The rocket lands on its reserve\./, home: 'Home now' } },
 ]) {
   test.describe(locale, () => {
     test.use({ locale });
@@ -434,7 +434,7 @@ for (const { locale, says } of [
       await put({ x: 40, z: -330 }, 240, 0);
       await expect(page.getByText(says.clouds)).toBeVisible({ timeout: 20_000 });
       // Right above the pad with an empty tank: the rest it does by itself.
-      await put({ x: 60, z: -445, vx: 0, vz: 0 }, 119, 12_000);
+      await put({ x: 60, z: -445, vx: 0, vz: 0 }, 119, 15_000);
       await expect(page.getByText(says.empty)).toBeVisible({ timeout: 20_000 });
       await expectGoodLayout(page);
       await expect.poll(async () => { const { level } = await trip(); return level.y - level.floor; }, { timeout: 60_000 }).toBeLessThan(0.05);
