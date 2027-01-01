@@ -1,0 +1,166 @@
+# Plan: from games with sums to a place that teaches maths
+
+Started 2027-01-01. The user approved it. Why and how it teaches is in [`LEARNING.md`](./LEARNING.md). This file says what is
+built, in which order, and how far it has come, so that any session can go on. Delete it when everything is done.
+
+## What was wrong
+
+Found by reading the rules and by simulating players with them:
+
+- A wrong press was free, could be repeated without end, paid the same, and the game said how far off it was. In Slanger og
+  stiger two presses always solved it.
+- The memory took a press without thought for not knowing. With half the first tries right, numbers to 100 opened after 117
+  problems instead of 15.
+- 10 was among the choices in 24 % of the first tasks in Tallfiske and Brua. A blind pick was right 15 % of the time.
+- Catapulten, Brua and Tallfiske are the same exercise, and in Tallfiske everything that hung there could be put back.
+- 34 skills, all of them arithmetic, running straight on to division. Nothing showed how a sum is done.
+
+## Pieces
+
+One branch `claude/learning-<piece>` and one pull request for each. The coordinating session reads and merges them when the
+checks are green. Nobody starts a release but the user.
+
+| # | Piece | Builder | After | Status |
+| --- | --- | --- | --- | --- |
+| 0 | This plan and `LEARNING.md` | coordinator | | done |
+| 1 | `foundation`: memory, pay, strands and stages, log, games that bring everything themselves | Opus, high | 0 | |
+| 2 | `tries`: two tries and the help pictures | Opus, medium | 1 | |
+| 3 | `snakes` | Opus, medium | 2 | |
+| 4 | `sums`: Tallfiske, Brua, Catapulten, and no 10 | Opus, medium | 2 | |
+| 5 | `rover-vault` | Sonnet, medium | 2 | |
+| 6 | `shift`: jobs, closed places, weather | Opus, medium | 2 | |
+| 7 | `sonar`: Ekkoloddet | Opus, medium | 2 | |
+| 8 | `plates`: Platene | Opus, medium | 2 | |
+| 9 | `stack`: Stabelen | Opus, medium | 2 | |
+| 10 | `signals`: Signalmasten | Sonnet, medium | 2 | |
+| 11 | `clock`: Fergeklokka | Sonnet, medium | 2 | |
+| 12 | `overview`: what was done, for adults | Sonnet, medium | 6 | |
+| 13 | `balance`: pay, prices, fuel, how fast things open | Opus, medium | 3–12 | |
+| 14 | Review, play-through, documents | coordinator and Opus, high | 13 | |
+
+## How a piece is done
+
+1. Read `AGENTS.md`, `LEARNING.md`, `ARCHITECTURE.md` and the part of this file that is about your piece.
+2. Work in your own worktree, on your own branch from the newest `main`. Touch only what your piece says. If something
+   shared must change, make the smallest change and say so in the pull request.
+3. Rules first, as pure functions with tests over 1,000 seeds for each level. Then the screen. Then the scene.
+4. While working, run only what you touch: `npx vitest run src/games/<slug>` and `npx playwright test e2e/<slug>.spec.ts
+   --trace off`. The machine has four cores and is shared, so never run the whole suite with others at work: CI does that on
+   every push. `npm run lint` and `npm run typecheck` before every push.
+5. Look at it yourself, in a real picture with 3D, at 375 × 812, 1024 × 768 and 1280 × 800, and play it through with a mistake and
+   with two. Norwegian and English.
+6. Push early. Open the pull request when it is done: what it does, what was checked, what was not. Never merge it.
+
+Nothing about any child, in any form, in code, documents, commits or pull requests.
+
+## Piece 1: foundation
+
+**Memory and choice** (`src/maths`)
+
+- `Practice` is `{ skill, fact }`. `Problem` extends it. A skill without equations has facts without a maker, and
+  `choosePractice` gives a `Practice` for it. `chooseProblems` stays for equations.
+- `Solved` is `{ problem: Practice, how: 'alone' | 'helped' | 'shown' | 'clicked' }` and replaces `firstTry`.
+  `alone` strengthens as today. `helped` never lifts a fact above 1 and never lowers it by more than 1. `shown` lowers by 2.
+  `clicked` changes no strength, and does not count as solved.
+- What was not `alone` comes back 3 to 6 tasks later, in whichever game can ask it.
+- Every skill gets a `strand` (`number`, `space`, `pattern`) and a `stage` from 1 to 4. The strand is at the first stage where
+  fewer than half of its skills stick. A skill rests when its stage is more than one above where another strand is. A strand an
+  adult has turned off does not hold the others back. What an adult turned on never rests.
+- A skill also rests, for 30 tasks, when fewer than 6 of the last 10 answers that were not clicks were `alone`. What is
+  in its `after` is then practised more.
+- The ten times table, division by 10 and 10 + n are left out of the choice when they stick.
+
+**New skills.** A builder of a game may change the facts of its own skills, and nothing else in that file.
+
+| Topic | Skills (stage) | Game |
+| --- | --- | --- |
+| Number line | `line20` (1), `line100` (2) | `catapult` |
+| Balance | `balance20` (2) | `fishing` |
+| Map and direction | `grid` (1), `steps` (2), `distance` (3), `axes` (3) | `sonar` |
+| Shapes | `shapes` (1), `compose` (1), `mirror` (2), `parts` (2), `area` (3) | `plates` |
+| Building | `build` (1), `cubes` (2), `views` (3), `volume` (4) | `stack` |
+| Patterns | `repeat` (1), `fault` (2), `skip2`, `skip5`, `skip10` (2), `grow` (3) | `signals` |
+| Time | `hours` (1), `halfHours` (1), `quarterHours` (2), `minutes` (3), `duration` (4) | `clock` |
+
+The tables of 2, 5 and 10 open after `doubles` and the skill that counts in them. Until their games exist, skills without a
+game must not hold anything back.
+
+**Pay:** `alone` full, `helped` half (rounded up to whole kroner), `shown` and `clicked` nothing.
+
+**Progress:** new fields with defaults, no new `VERSION`. A log for each day, 60 days at most: seconds, and how many tasks
+of each topic ended in each way. A save from today's version must open whole, and a test holds a copy of one.
+
+**`GameProps`:** `choosePractice`, and `nextTask()`, which a game calls when the player presses on. It gives `false` when the
+host takes over, and the game then does nothing more.
+
+**Games bring everything themselves,** so that pieces built at the same time do not collide. In the folder of a game:
+
+- `place.ts`: what stands in the harbour. Positions for the five new games are set aside in `src/base/places.tsx`.
+- `simulate.ts`: tasks for the simulated players, each with the seconds it takes, the numbers that were offered as
+  choices, and the chance that a blind first and second try is right. It replaces `src/test/tasks.ts`.
+- `Play.test.tsx` has the English play-through too. `e2e/language.spec.ts` finds the games by itself.
+
+**Simulated players** that stay as tests: one who thinks (85 % alone), one who struggles (55 %), and one who only clicks. The
+clicker earns at most a third a minute of what the thinker does, opens nothing, and weakens nothing. Games that are not on two
+tries yet are listed as exceptions, and each piece removes its own.
+
+## Piece 2: tries
+
+- `useTries` in `src/games/tries.ts`: how many tries are left, whether an answer was `clicked` (wrong, and quicker than the time the
+  game says it takes to read), and how the task ended.
+- `src/teach/`: a picture for each kind of problem, in two forms. `help` leaves the last step to the player. `show` does it all, step
+  by step, in about 5 seconds, and says the steps aloud when asked. Plus and minus to 20 in ten-frames, to 100 as jumps on a number
+  line, tables as rows split where it is easy (7 × 8 = 5 × 8 + 2 × 8), doubling as two equal halves, missing numbers as a bar.
+- The example game uses both, and `/dev/` shows every picture.
+- `ARCHITECTURE.md` and the rules in `AGENTS.md` are updated.
+
+## Pieces 3 to 6
+
+**3, Slanger og stiger.** One die at a time: choose + or −, then place the flag on the square. A ladder works only when the flag was
+right at the first or second try. The first miss draws the whole tens, and leaves the rest. After the second the crawler counts on,
+square by square, with the numbers, and it is the other one's turn. A snake always works. The computer adjusts, so that one
+who thinks wins about two of three. Two players follow the same rules.
+
+**4, the three with sums.** Tallfiske: "fill up" has a sealed crate on the scale that cannot be opened, and "too much" only lets
+fish be taken off, with the sea closed. New: both sides of a balance, 8 + ? = 5 + 6 (`balance20`). Brua: sometimes one beam is fixed.
+Catapulten: new shots at a range that shows only its two ends (`line20`, `line100`), where close is right. None of them offers 10.
+
+**5, Roveren and Hvelvet.** Two tries. Hvelvet has three, because its lamps are part of the puzzle. Smaller yards and fewer clues at
+the first levels.
+
+**6, the shift.** `src/shift/`, with pure rules from a seed. Three jobs, two open places for each, the reasons and the weather, the
+reward. The base shows the job, what is open and what is closed and why. `GameHost` counts tasks with `nextTask`, shows how far the
+job has come, and goes back to the base when it is done. The weather is the values in `three/look.ts`: dark sky, higher waves, rain,
+haze. An adult can change the length of a shift, or turn it off.
+
+## Pieces 7 to 11: new games
+
+Each follows the rules in `AGENTS.md`: realistic, almost no text, the answer is built or placed. A blind first try is right at most
+1 time in 10.
+
+**7, Ekkoloddet** `sonar`. A sea chart. Lower the sonar on the right square. `grid`: a letter and a number. `steps`: from the boat, 3 east and 2
+north. `distance`: each ping says how many squares away the wreck is, and two or three of them leave one place. `axes`: (x, y), with the
+mistake of swapping them shown as what it is.
+
+**8, Platene** `plates`. A hole in a hull, and steel plates that are turned and flipped. `shapes`: the plate that fits the description, also when it is
+turned. `compose`: fill a shape with some of the plates. `mirror`: the other half of a hull. `parts`: a half, a quarter, three quarters.
+`area`: so many squares, in rows.
+
+**9, Stabelen** `stack`. The crane builds with containers. `build`: copy a drawing. `cubes`: how many there are, also those that are hidden. `views`: from the
+front, the side and above. `volume`: rows, columns and layers.
+
+**10, Signalmasten** `signals`. Flags and lamps on a mast. `repeat`: go on with AB, AAB, ABB, ABC. `fault`: find the one that is wrong and change it.
+`skip2`, `skip5`, `skip10`: numbers that grow by the same. `grow`: patterns where the step itself is to be found.
+
+**11, Fergeklokka** `clock`. Set the clock of the ferry quay. `hours`, `halfHours`, `quarterHours`, `minutes`, and `duration`: how long until. *Halv fire* is
+half past three: both languages are tested.
+
+## Pieces 12 to 14
+
+**12, the overview.** For each shift and the last weeks: what was done alone, with help, shown and clicked, by strand, and two or three things to
+talk about. Nothing of it is shown to the player.
+
+**13, the balance.** All the simulated players through 30 shifts: numbers in every shift, all three strands within any two, no game
+above a quarter of the tasks, the three with sums together at most a third. Prices and fuel still take as much work as `PRODUCT.md` says.
+
+**14, the end.** Code review of everything, every page looked at, `PRODUCT.md`, `ARCHITECTURE.md` and `AGENTS.md` true again.
