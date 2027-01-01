@@ -114,6 +114,7 @@
 /* A phone on its side has little height. */
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
   .plate {
-    height: 7.25rem;
+    height: 6.25rem;
+    padding-inline: 0.25rem;
   }
 }

@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { play } from '../ui';
 
 /** How a task ended. */
 export type How = 'alone' | 'helped' | 'shown' | 'clicked';
@@ -125,6 +126,7 @@ export function useTries({ reading, tries = 2, ready = true, tell }: Options): T
     at.busy = false;
     at.over = at.course.right;
     setShown((before) => ({ ...before, course: at.course, lands: 0, over: at.over }));
+    play(at.course.right ? 'solved' : 'missed');
     // At once, not when the player goes on, so that nothing is lost if the page is closed while it is being shown.
     if (isOver(at.course)) end(howItEnds(at.course));
   };

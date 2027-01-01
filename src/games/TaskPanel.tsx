@@ -9,8 +9,8 @@ import type { Tries } from './tries';
 import styles from './TaskPanel.module.css';
 
 const WORDS = {
-  nb: { next: 'Videre', how: 'Slik er det.' },
-  en: { next: 'Go on', how: 'This is how.' },
+  nb: { next: 'Videre', how: 'Slik gjør du det.' },
+  en: { next: 'Go on', how: 'This is how you do it.' },
 };
 
 /** Pictures a game draws itself, for what is not an equation. Draw them on a `Plate`, so that they get the same size. */
@@ -75,25 +75,27 @@ export function TaskPanel({ tries, question, missed, solved, lesson, spoken = (l
 
   return (
     <>
-      <div className={styles.line}>
-        <p>
-          <span role="status">
-            {phase === 'asking' ? question : phase === 'done' ? solved : (
-              <>
-                <span className={styles.missed}>{missed}</span>
-                {showing && ` ${t.how}`}
-                <span className="visually-hidden"> {part.says}</span>
-              </>
-            )}
-          </span>
-          {helping && <><br />{question}</>}
-        </p>
-        <ReadAloud text={says} />
+      <div className={helping || showing ? `${styles.top} ${styles.helped}` : styles.top}>
+        <div className={styles.line}>
+          <p>
+            <span role="status">
+              {phase === 'asking' ? question : phase === 'done' ? solved : (
+                <>
+                  <span className={styles.missed}>{missed}</span>
+                  {showing && ` ${t.how}`}
+                  <span className="visually-hidden"> {part.says}</span>
+                </>
+              )}
+            </span>
+            {helping && <><br />{question}</>}
+          </p>
+          <ReadAloud text={says} />
+        </div>
+        {(helping || showing) && ('steps' in lesson.show
+          // A new picture for a new form, so that the showing starts at its first step.
+          ? <Picture key={form} lesson={lesson as Lesson} form={form} seconds={SHOW_SECONDS} />
+          : (lesson as OwnLesson)[form].picture)}
       </div>
-      {(helping || showing) && ('steps' in lesson.show
-        // A new picture for a new form, so that the showing starts at its first step.
-        ? <Picture key={form} lesson={lesson as Lesson} form={form} seconds={SHOW_SECONDS} />
-        : (lesson as OwnLesson)[form].picture)}
       {phase === 'done' || showing ? (
         // Not `disabled` before it works: it must have the focus, so that a keyboard and a screen reader find it.
         <Button key="next" look="primary" autoFocus aria-disabled={!over} onClick={() => over && onNext()}>{t.next}</Button>
