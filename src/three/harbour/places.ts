@@ -35,6 +35,42 @@ export function inFairway(x: number, z: number): { inside: number; x: number; z:
   return best;
 }
 
+/**
+ * The lake in the mountains behind the harbour, and the dam that holds it. `x` and `z` are the middle of the dam, and
+ * `way` points from there up along the lake. `inner` is where the water meets the dam, in metres along `way`.
+ */
+export const LAKE = (() => {
+  const angle = (304.5 * Math.PI) / 180;
+  const far = shore(angle) + 110;
+  // Straight in from the shoreline, which is not straight away from the middle of the harbour.
+  const turn = Math.atan2(shore(angle + 0.01) - shore(angle - 0.01), 0.02 * far);
+  const way = angle - turn;
+  return { x: Math.cos(angle) * far, z: -Math.sin(angle) * far, way: [Math.cos(way), -Math.sin(way)], level: 48, long: 166, wide: 132, round: 52, inner: 2, crest: 50.4, foot: 25 } as const;
+})();
+/** The place seen from the dam: how far up along the lake, and how far to the side. */
+export function fromDam(x: number, z: number): readonly [up: number, aside: number] {
+  const [dx, dz] = [x - LAKE.x, z - LAKE.z];
+  return [dx * LAKE.way[0] + dz * LAKE.way[1], dz * LAKE.way[0] - dx * LAKE.way[1]];
+}
+/** And back again. */
+export const byDam = (up: number, aside: number): { x: number; z: number } => ({ x: LAKE.x + up * LAKE.way[0] - aside * LAKE.way[1], z: LAKE.z + up * LAKE.way[1] + aside * LAKE.way[0] });
+/** The dam bends up into the lake: how far up its crest is, so far to the side. */
+const BEND = 1 / 190;
+export const damAt = (aside: number): number => -aside * aside * BEND;
+/** Half the length of its crest. The ends stand in the banks. */
+export const DAM_HALF = 46;
+/** How far a place is out in the lake, in metres from its shore. Below 0 it is on land, and far away it is only a number below that. */
+export function inLake(x: number, z: number): number {
+  const [dx, dz] = [x - LAKE.x, z - LAKE.z];
+  if (dx > 420 || dx < -420 || dz > 420 || dz < -420) return -400;
+  const [up, aside] = fromDam(x, z);
+  const { long, wide, round, inner } = LAKE;
+  // A box with round corners, which begins a little in front of the dam.
+  const [a, b] = [Math.abs(up + 10 - long / 2) - long / 2 + round, Math.abs(aside) - wide / 2 + round];
+  const inside = round - Math.hypot(Math.max(0, a), Math.max(0, b)) - Math.min(0, Math.max(a, b));
+  return Math.min(inside, up - damAt(aside) - inner);
+}
+
 /** The quays that rise from the sea, seen from above. */
 export const QUAYS: readonly { x: readonly [number, number]; z: readonly [number, number] }[] = [
   { x: [5, 90], z: [-20, 90] },

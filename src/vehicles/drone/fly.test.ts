@@ -3,7 +3,7 @@ import { along } from '../../driving/floating';
 import { advance, hasLanded, newTrip } from '../../driving/trip';
 import { edge, inland, mooredAt, placeAt, SKERRIES, STACK, SUMMIT } from '../../driving/world';
 import { drawnAt } from '../../three/harbour/land';
-import { shore } from '../../three/harbour/places';
+import { byDam, inLake, LAKE, shore } from '../../three/harbour/places';
 import { onBridge, sites, topOfSite } from '../../three/shore/sites';
 import { createRng } from '../../maths';
 import { atBerth, depthIn, othersThan, outAt, somewhere, whereIs } from '../../test/trips';
@@ -136,6 +136,28 @@ describe('the drone', () => {
       if (high === 5) expect(over).toBeLessThan(y - 5);
       else expect(over).toBeGreaterThan(48);
     }
+  });
+
+  it('lands on the dam, hovers over the lake behind it, and gets home from there', () => {
+    const comes = (up: number, aside: number) => { const { x, z } = byDam(up, aside); const trip = outAt(1, x, z, 75); advance(trip, drone, { ...STILL, lift: -1 }, there, 20); return trip; };
+    const dam = comes(-3, 25);
+    expect(hasLanded(dam)).toBe(true);
+    expect(dam.level.y).toBeCloseTo(LAKE.crest, 1);
+    const lake = comes(80, 0);
+    expect(lake.level.y).toBeCloseTo(LAKE.level + 1.2, 1);
+    expect(placeAt(lake.hull.x, lake.hull.z, lake.level.y)).toBe('lake');
+    for (const trip of [dam, lake]) {
+      advance(trip, drone, STILL, there, 90, 0);
+      expect(Math.hypot(trip.hull.x - trip.home.x, trip.hull.z - trip.home.z)).toBeLessThan(1.5);
+    }
+    // From the ravine below it has to get over the dam.
+    const { x, z } = byDam(-60, 0);
+    const low = outAt(1, x, z, 30, Math.atan2(LAKE.way[0], LAKE.way[1]));
+    for (let i = 0; i < 150 && inLake(low.hull.x, low.hull.z) < 30; i += 1) {
+      advance(low, drone, { ...STILL, throttle: 1 }, there, 0.2);
+      expect(depthIn(low, drone, there)).toBeLessThan(0.05);
+    }
+    expect(placeAt(low.hull.x, low.hull.z, low.level.y)).toBe('lake');
   });
 
   it('finds the mountain top by landing there', () => {

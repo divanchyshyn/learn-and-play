@@ -3,6 +3,8 @@ import { ADRIFT, BARGE, drift } from './barge';
 import { bedAt } from './bed';
 import { kept, parted, roundsOf } from './floating';
 import type { Hull } from './floating';
+import { flyOn, isByGeese, newFlock } from './geese';
+import type { Flock } from './geese';
 import { rockAt } from './ground';
 import { belowAt, needsAhead, needsAround } from './overland';
 import { burnt } from './rules';
@@ -12,7 +14,7 @@ import { builtAt } from '../three/shore/sites';
 import { COURSES, courseAt, newTraffic, roundsOfVessel, sail } from './traffic';
 import type { Vessel } from './traffic';
 import { isByWhale } from './whale';
-import { BALLOON, ceilingAt, floorAt, inland, placeAt, pushOff } from './world';
+import { BALLOON, ceilingAt, floorAt, inland, placeAt, pushOff, waterAt } from './world';
 import type { Place, Round } from './world';
 
 /** Seconds in one step of the movement, the same on every device. */
@@ -25,6 +27,8 @@ export interface Level {
   vy: number;
   /** What it would land on, straight below. */
   floor: number;
+  /** The height of the water it can come down on here: 0 for the sea, and more on the lake in the mountains. */
+  water?: number;
   /** So high it has to be here to get over all that is ahead. */
   needs?: number;
   /** How hard its engine works by itself, from 0 to 1, for what balances on it. */
@@ -40,6 +44,7 @@ export interface Trip {
   barge: Hull;
   /** The other boats, one for each of `COURSES`. */
   traffic: Vessel[];
+  flock: Flock;
   /** They lie still, for those who prefer less movement. */
   calm?: boolean;
   time: number;
@@ -128,7 +133,7 @@ const isAdrift = ({ vx, vz, spin }: Hull): boolean => Math.hypot(vx, vz) > 0.002
 const STILL: Helm = { turn: 0, throttle: 0 };
 
 /** `rests` is how high it stands at its berth. */
-export const newTrip = (hull: Hull, rests = 0): Trip => ({ hull: { ...hull }, level: { y: rests, vy: 0, floor: rests }, home: { ...hull }, barge: ADRIFT, traffic: newTraffic(), time: 0, rest: 0, burnt: 0, power: null });
+export const newTrip = (hull: Hull, rests = 0): Trip => ({ hull: { ...hull }, level: { y: rests, vy: 0, floor: rests }, home: { ...hull }, barge: ADRIFT, traffic: newTraffic(), flock: newFlock(), time: 0, rest: 0, burnt: 0, power: null });
 
 /** This close to what is below it, it stands on it. */
 export const hasLanded = ({ level: { y, floor } }: Pick<Trip, 'level'>): boolean => y - floor < 0.05;
@@ -160,7 +165,10 @@ export function advance(trip: Trip, drive: Drive, helm: Helm, there: readonly Ro
     const rising = Math.max(0, asked.lift ?? 0) * (flies?.climbs ?? 0);
     const effort = Math.min(1, Math.hypot(asked.throttle, rising));
     if (fuelled) trip.burnt = Math.min(fuel, trip.burnt + burnt(effort, STEP) * (flies?.burns?.(trip.level, asked) ?? 1));
+    if (flies?.floats) trip.level.water = waterAt(trip.hull.x, trip.hull.z);
+    const water = trip.level.water ?? 0;
     let hull = drive.step(trip.hull, now, STEP, trip.level);
+    if (!trip.calm) flyOn(trip.flock, hull, trip.level.y, STEP);
     const boats = traffic(trip, drive, STEP);
     const isDeep = flies?.keel !== undefined && trip.level.y <= UNDER;
     const still = isDeep || boats.length === 0 ? there : there.concat(boats);
@@ -181,7 +189,7 @@ export function advance(trip: Trip, drive: Drive, helm: Helm, there: readonly Ro
     const room = flies?.keel === undefined ? null : { keel: flies.keel, tall: flies.tall ?? 0 };
     if (room) around = [...around, ...wallsAt(hull.x, hull.z, trip.level.y, room)];
     // On the water it is a boat.
-    const y = flies && flies.keel === undefined && !(flies.floats && trip.level.y < 1) ? trip.level.y : undefined;
+    const y = flies && flies.keel === undefined && !(flies.floats && trip.level.y - water < 1) ? trip.level.y : undefined;
     const own = kept(hull, drive.shape, around, y, y === undefined ? undefined : inland);
     const from = trip.hull;
     trip.hull = own.hull;
@@ -199,7 +207,7 @@ export function advance(trip: Trip, drive: Drive, helm: Helm, there: readonly Ro
       const { x, z } = trip.hull;
       const { floor: ruin, roof } = room ? between(trip.hull, drive.shape, trip.level.y, room) : OPEN;
       // What dives is among walls as a boat is, at every depth.
-      const floor = room ? Math.min(0, Math.max(ruin, bedAt(x, z) + room.keel)) : y === undefined ? flies.least : Math.max(flies.least, below?.ground ?? 0, rockAt(x, z), flies.over ? Math.max(landAt(x, z), builtAt(x, z, widest)) : 0, floorAt(x, z, y, widest, around));
+      const floor = room ? Math.min(0, Math.max(ruin, bedAt(x, z) + room.keel)) : y === undefined ? flies.least + water : Math.max(flies.least, below?.ground ?? 0, rockAt(x, z), flies.over ? Math.max(landAt(x, z), builtAt(x, z, widest)) : 0, floorAt(x, z, y, widest, around));
       let { needs } = trip.level;
       if (flies.looks && isTime(trip)) {
         const { metres, slope } = flies.looks;
@@ -238,7 +246,7 @@ export function advance(trip: Trip, drive: Drive, helm: Helm, there: readonly Ro
   }
   const { hull: { x, z }, level: { y } } = trip;
   // The ferry goes on. The rest is still there afterwards.
-  return { bump, place: touched ? 'barge' : isByFerry(trip) ? 'ferry' : isByWhale(x, y, z, whaleTime(trip)) ? 'whale' : placeAt(x, z, y) };
+  return { bump, place: touched ? 'barge' : isByFerry(trip) ? 'ferry' : isByWhale(x, y, z, whaleTime(trip)) ? 'whale' : isByGeese(trip.flock, x, y, z) ? 'geese' : placeAt(x, z, y) };
 }
 
 /** The whale stands still too, for those who prefer less movement. */

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { along } from '../../driving/floating';
 import { advance, newTrip } from '../../driving/trip';
-import { BALLOON, edge, inland, placeAt } from '../../driving/world';
+import type { Trip } from '../../driving/trip';
+import { BALLOON, edge, inland, placeAt, waterAt } from '../../driving/world';
 import { createRng } from '../../maths';
 import { landAt } from '../../three/harbour/land';
+import { byDam, inLake, LAKE } from '../../three/harbour/places';
 import { builtAt } from '../../three/shore/sites';
 import { atBerth, depthIn, othersThan, outAt, somewhere, whereIs } from '../../test/trips';
 import type { Helm } from '../contract';
@@ -11,6 +13,8 @@ import { drive as plane, LIFTS_OFF } from './fly';
 
 const there = othersThan(3);
 const STILL: Helm = { throttle: 0, turn: 0, lift: 0 };
+
+const isUp = ({ hull: { x, z }, level: { y } }: Trip): boolean => y - waterAt(x, z) > 0.1;
 
 describe('the seaplane', () => {
   it('lies clear at its berth', () => {
@@ -79,9 +83,12 @@ describe('the seaplane', () => {
           before = { ...trip.hull, y };
           const out = Math.hypot(x, z);
           if (out > inland(Math.atan2(-z, x)) - 6.7) throw says('at the end of the map');
+          const water = waterAt(x, z);
           const top = Math.max(landAt(x, z), builtAt(x, z, 6.6));
-          if (y > 1 && top > 0 && y < top + 3) throw says(`only ${(y - top).toFixed(1)} m above land or roofs`);
-          if (y < 1 && out > edge(Math.atan2(-z, x))) throw says('down on land');
+          if (water > 0) {
+            if (y < water) throw says('under the lake');
+          } else if (y > 1 && top > 0 && y < top + 3) throw says(`only ${(y - top).toFixed(1)} m above land or roofs`);
+          if (y < water + 1 && water === 0 && out > edge(Math.atan2(-z, x))) throw says('down on land');
         }
       };
       for (let i = 0; i < 6; i += 1) {
@@ -90,8 +97,8 @@ describe('the seaplane', () => {
       }
       // Most of them with the nose down, which is sooner over.
       helm = seed % 5 === 0 ? STILL : { ...STILL, lift: -1 };
-      for (let i = 0; i < 45 && trip.level.y > 0.1; i += 1) goes(4, 0);
-      if (trip.level.y > 0.1) throw says('still in the air');
+      for (let i = 0; i < 45 && isUp(trip); i += 1) goes(4, 0);
+      if (isUp(trip)) throw says('still in the air');
     }
   }, 90_000);
 
@@ -106,6 +113,61 @@ describe('the seaplane', () => {
     expect(Math.hypot(trip.hull.x, trip.hull.z)).toBeGreaterThan(edge(angle) + 230);
     expect(high).toBeGreaterThan(50);
   });
+
+  it('comes in over the dam, lands on the lake in the mountains, and takes off again over the waterfall', () => {
+    const [from, into] = [byDam(-170, 0), Math.atan2(LAKE.way[0], LAKE.way[1])];
+    const trip = outAt(3, from.x, from.z, 72, into);
+    Object.assign(trip.hull, { vx: Math.sin(into) * 16, vz: Math.cos(into) * 16 });
+    for (let i = 0; i < 60 && isUp(trip); i += 1) advance(trip, plane, { ...STILL, lift: inLake(trip.hull.x, trip.hull.z) > 0 ? -1 : 0 }, there, 0.5);
+    expect(isUp(trip)).toBe(false);
+    expect(trip.level.y).toBeCloseTo(LAKE.level, 1);
+    advance(trip, plane, STILL, there, 15);
+    expect(trip.level.y).toBeCloseTo(LAKE.level, 1);
+    expect(placeAt(trip.hull.x, trip.hull.z, trip.level.y)).toBe('lake');
+    Object.assign(trip.hull, { ...byDam(120, 0), heading: into + Math.PI, vx: 0, vz: 0, spin: 0 });
+    advance(trip, plane, { ...STILL, throttle: 1, lift: 1 }, there, 12);
+    expect(trip.level.y).toBeGreaterThan(LAKE.level + 15);
+    expect(inLake(trip.hull.x, trip.hull.z)).toBeLessThan(0);
+  });
+
+  it.each([0, 250, 500, 750])('never gets stuck on the lake or flies into its banks, from seed %i', (first) => {
+    let landed = 0;
+    for (let seed = first; seed < first + 250; seed += 1) {
+      const rng = createRng(`lake ${seed}`);
+      let at = byDam(0, 0);
+      while (inLake(at.x, at.z) < 7) at = byDam(rng.next() * 160, (rng.next() - 0.5) * 130);
+      const afloat = seed % 2 === 0;
+      const heading = rng.next() * 7;
+      const trip = outAt(3, at.x, at.z, afloat ? LAKE.level : 74 + rng.next() * 30, heading);
+      if (!afloat) Object.assign(trip.hull, { vx: Math.sin(heading) * 16, vz: Math.cos(heading) * 16 });
+      const says = (what: string) => new Error(`Seed ${seed}: ${what} at ${whereIs(trip)}`);
+      const goes = (helm: Helm, seconds: number, fuel?: number) => {
+        for (let t = 0; t < seconds; t += 0.25) {
+          advance(trip, plane, helm, there, 0.25, fuel);
+          const { hull: { x, z }, level: { y } } = trip;
+          const inside = inLake(x, z);
+          if (inside > 0) {
+            if (y < LAKE.level) throw says('under the lake');
+            if (y < LAKE.level + 0.9 && inside < 6.5) throw says('in the bank');
+          } else {
+            const top = Math.max(landAt(x, z), builtAt(x, z, 6.6));
+            if (top > 0 && y < top + 3) throw says(`only ${(y - top).toFixed(1)} m above land`);
+          }
+        }
+      };
+      for (let i = 0; i < 6; i += 1) goes({ throttle: rng.pick([1, 1, 0.45, 0, -1]), turn: rng.pick([-1, 0, 0, 1]), lift: rng.pick([-1, -1, 0, 1]) }, 2);
+      landed += Number(!isUp(trip));
+      // Whoever wants to get away from there can: to one end of the lake, and then along it.
+      let [end, other] = [byDam(135, 0), byDam(18, 0)];
+      for (let i = 0; i < 480 && trip.level.y < LAKE.level + 15; i += 1) {
+        if (Math.hypot(end.x - trip.hull.x, end.z - trip.hull.z) < 24) [end, other] = [other, end];
+        const off = Math.atan2(end.x - trip.hull.x, end.z - trip.hull.z) - trip.hull.heading;
+        goes({ throttle: Math.cos(off) > 0.5 ? 1 : 0.45, turn: Math.max(-1, Math.min(1, -Math.atan2(Math.sin(off), Math.cos(off)) * 2)), lift: 1 }, 0.25);
+      }
+      if (trip.level.y < LAKE.level + 15) throw says('it never got up again');
+    }
+    expect(landed).toBeGreaterThan(100);
+  }, 90_000);
 
   it('finds the balloon from the air only', () => {
     expect(placeAt(BALLOON.x + 20, BALLOON.z)).toBeNull();

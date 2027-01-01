@@ -9,6 +9,8 @@ import { noiseTexture } from './textures';
 export interface Trail {
   x: number;
   z: number;
+  /** The height of the water. Left out it is the sea. */
+  y?: number;
   heading: number;
   speed: number;
 }
@@ -90,7 +92,7 @@ export function Wake({ follow, wide }: { follow: () => Trail; /** Half its width
     made.frustumCulled = false;
     // The mirror in the water does not need it.
     made.layers.set(UNMIRRORED);
-    return { mesh: made, trail: { places: Array.from({ length: PLACES }, () => ({ x: 0, z: 0, heading: 0, speed: 0, born: -LASTS })), latest: 0, clock: 0, begun: false } };
+    return { mesh: made, trail: { places: Array.from({ length: PLACES }, () => ({ x: 0, y: 0, z: 0, heading: 0, speed: 0, born: -LASTS })), latest: 0, clock: 0, begun: false } };
   }, []);
   useEffect(() => () => {
     mesh.geometry.dispose();
@@ -104,13 +106,14 @@ export function Wake({ follow, wide }: { follow: () => Trail; /** Half its width
     const now = follow();
     if (!trail.begun) {
       trail.begun = true;
-      for (const place of places) Object.assign(place, now, { speed: 0 });
+      for (const place of places) Object.assign(place, now, { y: now.y ?? 0, speed: 0 });
     }
     // The newest is always at the stern.
     const fresh = places[trail.latest]!;
     const isNew = clock - fresh.born >= EVERY;
     fresh.x = now.x;
     fresh.z = now.z;
+    fresh.y = now.y ?? 0;
     fresh.heading = now.heading;
     fresh.speed = Math.min(1, Math.abs(now.speed));
     if (isNew) fresh.born = clock;
@@ -123,7 +126,7 @@ export function Wake({ follow, wide }: { follow: () => Trail; /** Half its width
       const half = wide * (1.15 + 3.4 * age * one.speed + 0.8 * age);
       for (let k = 0; k < 3; k += 1) {
         const side = k - 1;
-        at.setXYZ(i * 3 + k, one.x + Math.cos(one.heading) * half * side, 0.05, one.z - Math.sin(one.heading) * half * side);
+        at.setXYZ(i * 3 + k, one.x + Math.cos(one.heading) * half * side, one.y + 0.05, one.z - Math.sin(one.heading) * half * side);
         foam.setXYZ(i * 3 + k, side, age, one.speed);
       }
     }

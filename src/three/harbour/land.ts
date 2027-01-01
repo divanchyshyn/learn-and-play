@@ -1,5 +1,5 @@
 import { tilingNoise } from '../textures';
-import { inFairway, shore } from './places';
+import { DAM_HALF, damAt, fromDam, inFairway, inLake, LAKE, shore } from './places';
 
 /** The shape of the mountains around the fjord, for what draws them and what flies over them. */
 
@@ -37,7 +37,45 @@ export function mountainAt(angle: number, v: number): number {
   // Ridges and side valleys. They bend with the mountain, and are deepest high up.
   const bend = mountain * 24;
   const gullies = (sharp(x * 0.17 + bend, z * 0.17 - bend) - 0.55) * (10 + 70 * mountain);
-  return byBay(x, z, -2 + rise * (14 + 165 * mountain + gullies * Math.min(1, v * 6)) * opening);
+  return byLake(x, z, v * INLAND, -2 + rise * (14 + 165 * mountain + gullies * Math.min(1, v * 6)) * opening);
+}
+
+const smooth = (from: number, to: number, value: number): number => {
+  const t = Math.min(1, Math.max(0, (value - from) / (to - from)));
+  return t * t * (3 - 2 * t);
+};
+/** The banks are no steeper than this, so that what flies gets down to the lake and up again whichever way it turns. */
+const BANK = 0.37;
+/** Half the width of the ravine below the dam, and how steep its sides are. */
+const [RAVINE, SIDES] = [9, 1.15];
+/** The bottom of the ravine, so many metres in from the sea: one step down, and then out to the fjord. */
+export const ravineAt = (metres: number): number => (metres > 77 ? LAKE.foot : 8.5 + (LAKE.foot - 8.5) * smooth(62, 77, metres)) - 10.5 * (1 - smooth(0, 58, metres));
+/** The lake in the mountains: its bed, its banks, and the ravine that the water runs through to the fjord. */
+function byLake(x: number, z: number, metres: number, high: number): number {
+  const inside = inLake(x, z);
+  if (inside <= -300) return byBay(x, z, high);
+  const [up, aside] = fromDam(x, z);
+  const { level } = LAKE;
+  let y = high;
+  if (inside > 0 && up > 0) y = level - Math.min(9, inside * 0.45);
+  else {
+    // Beside the lake itself: what is below the dam is not a bank. It fades in along the ends of the dam.
+    const out = Math.max(0, -inside);
+    const past = up - damAt(aside);
+    const behind = smooth(-46, -14, past);
+    y = Math.min(y, level + 0.5 + out * BANK + (1 - behind) * 60);
+    const rim = level + Math.min(4, out * 0.3) - Math.max(0, out - 26) * 0.5;
+    // Where the land was low it falls away to the sea behind the bank.
+    y = Math.max(y, Math.min(rim, metres * 0.75 - 2) - (1 - smooth(-40, -14, past)) * 60);
+  }
+  const side = Math.abs(aside);
+  if (up < 20 && side < 60) y = Math.min(y, ravineAt(Math.max(0, metres)) + Math.max(0, side - RAVINE) * SIDES);
+  return y;
+}
+/** Whether this is on top of the dam, for something this wide. */
+export function onDam(x: number, z: number, radius: number): boolean {
+  const [up, aside] = fromDam(x, z);
+  return Math.abs(aside) < DAM_HALF + radius && Math.abs(up - damAt(aside)) < 2.2 + radius;
 }
 
 /** Metres of water between the fairway and the beach, and how far from the water the land is lower than it would be. */
@@ -52,11 +90,14 @@ function byBay(x: number, z: number, high: number): number {
   return high * keeps + Math.min(high, -2 + Math.max(0, away) * 0.12) * (1 - keeps);
 }
 
-/** The height of the land here, and 0 where there is sea. */
+/** The height of the land here, and 0 where there is sea. On the lake it is the water, and on the dam its top. */
 export function landAt(x: number, z: number): number {
   const angle = Math.atan2(-z, x);
   const v = (Math.hypot(x, z) - shore(angle)) / INLAND;
-  return v <= 0 ? 0 : Math.max(0, mountainAt(angle < 0 ? angle + Math.PI * 2 : angle, Math.min(1, v)));
+  if (v <= 0) return 0;
+  const high = Math.max(0, mountainAt(angle < 0 ? angle + Math.PI * 2 : angle, Math.min(1, v)));
+  if (x < 0 || z < 0) return high;
+  return onDam(x, z, 0) ? Math.max(high, LAKE.crest) : inLake(x, z) > 0 ? Math.max(high, LAKE.level) : high;
 }
 
 /** The land is drawn as this many strips around the fjord, each with so many steps inland. The steps are closest at the front, where the slopes are seen best. */

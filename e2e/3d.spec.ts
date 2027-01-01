@@ -466,6 +466,41 @@ for (const { locale, says } of [
   });
 }
 
+test('finds the lake in the mountains with the drone, and lands on it and takes off with the seaplane', async ({ page }) => {
+  test.slow();
+  const problems = watch(page, demo);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(demo);
+  const trip = () => page.evaluate(() => (window as unknown as Out).trip.current);
+  const put = (hull: object, y: number) => page.evaluate(([where, height]) => {
+    const { current } = (window as unknown as Out).trip;
+    Object.assign(current.hull, { spin: 0 }, where);
+    Object.assign(current.level, { y: height, vy: 0 });
+  }, [hull, y] as const);
+  for (let i = 0; i < 2; i += 1) await page.getByRole('button', { name: /finished vehicle/ }).click();
+  await page.getByRole('link', { name: 'Ut på tur' }).click();
+  await expect(page.getByRole('button', { name: /^Strøm: 15 kWh/ })).toBeVisible({ timeout: 60_000 });
+  await put({ x: 203, z: 356, vx: 0, vz: 0 }, 60);
+  await expect(page.getByText(/^Du fant fjellvannet\./)).toBeVisible({ timeout: 20_000 });
+
+  await page.getByRole('link', { name: /^Til basen$/ }).first().click();
+  for (let i = 0; i < 2; i += 1) await page.getByRole('button', { name: /finished vehicle/ }).click();
+  await page.getByRole('link', { name: 'Ut på tur' }).click();
+  await expect(page.getByRole('button', { name: /^Bensin: 15 liter/ })).toBeVisible({ timeout: 60_000 });
+  // At the far end of the lake, with its nose towards the dam.
+  const heading = Math.atan2(-0.164, -0.986);
+  await put({ x: 212, z: 406, heading, vx: 0, vz: 0 }, 48.5);
+  await expect.poll(async () => (await trip()).level.y, { timeout: 30_000 }).toBeLessThan(48.1);
+  expect((await trip()).level.y).toBeGreaterThan(47.9);
+  await put({ x: 212, z: 406, heading, vx: -0.164 * 14, vz: -0.986 * 14 }, 48);
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.down('e');
+  await expect.poll(async () => (await trip()).level.y, { timeout: 40_000 }).toBeGreaterThan(54);
+  await page.keyboard.up('e');
+  expect(problems).toEqual([]);
+});
+
 test('changes to another vehicle where it lies still', async ({ page }) => {
   test.slow();
   const problems = watch(page, demo);

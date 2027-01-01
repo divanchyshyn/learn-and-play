@@ -57,7 +57,7 @@ function Live({ trip }: { trip: () => Trip }) {
     const seconds = Math.min(delta, 0.1);
     const { power, level } = trip();
     // Without the engine the wind turns it while it is in the air.
-    const goal = power === null ? (level.y > 0.5 ? 0.25 : 0) : 0.45 + 0.55 * power;
+    const goal = power === null ? (level.y - (level.water ?? 0) > 0.5 ? 0.25 : 0) : 0.45 + 0.55 * power;
     now.current.speed = MathUtils.damp(now.current.speed, goal, 1.8, seconds);
     if (!calm) now.current.turned += now.current.speed * FAST * seconds;
     return now.current.turned;

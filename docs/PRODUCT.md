@@ -45,9 +45,9 @@ vehicle.
 | Vehicle | Runs on | Its own | When it is empty |
 | --- | --- | --- | --- |
 | Tugboat | Diesel | Pushes the loose barge, and sails under the bridge into the bay behind it, as every boat can | Drifts, and is towed home |
-| Drone | Battery | Hovers, and lands on rocks, on the ground and on the island’s roofs. Flies over the villages and mountains, and under the bridge. Finds an eagle's nest on a sea stack | The autopilot flies it home |
+| Drone | Battery | Hovers, and lands on rocks, on the ground and on the island’s roofs. Flies over the villages and mountains, and under the bridge. Finds an eagle's nest on a sea stack, lands on the dam of the lake in the mountains, and flies beside wild geese | The autopilot flies it home |
 | Submarine | Battery | Dives to the bed of the fjord: kelp, shoals, seals under water, and the undersides of the quays. Finds an old sailing ship that broke in two, a sunken fortress with a gate to sail through, a plane and a chest, by the bubbles that rise from them, and meets a humpback whale that sings | Stays at its depth, and is towed home |
-| Seaplane | Petrol | A boat until it is fast, and then it takes off. Never stalls, climbs over the villages and mountains by itself, and turns back at the end of the map. Finds a hot-air balloon | Turns out over the fjord, glides down to the sea, and is towed home |
+| Seaplane | Petrol | A boat until it is fast, and then it takes off. Never stalls, climbs over the villages and mountains by itself, and turns back at the end of the map. Finds a hot-air balloon, flies beside wild geese, and lands on the lake in the mountains and takes off again over its waterfall | Turns out over the fjord, glides down to the sea, or to the lake when it is above that, and is towed home |
 | Rocket | Rocket fuel | Burns upwards, coasts, and always brakes and lands by itself on the nearest pad. Finds a landing pad on a mountain top, and the clouds seen from above. Nearly a full tank, 25 of 30 barrels, takes it to space in a minute and a half: stars, the round Earth, the Moon, a comet, the space station and satellites that pass by, and it floats. What is left in the tank takes it further out, or along over the Earth. Then it falls back, glowing, and lands | Lands on its reserve |
 
 **Fuel is what limits it.** A new vehicle has half a tank, free: two and a half minutes at full speed.
@@ -67,7 +67,8 @@ The price changes only when fuel is bought, never while the player saves for it.
 - There are places to find: a lighthouse that lights up and stays lit, seals, a
   wreck, a loose barge that can be pushed, a town whose church bells answer, a fishing
   village on posts, a salmon farm, a cabin on an islet where the light goes on, a ferry
-  that sounds its horn, and from the air a ski resort. They are remembered, and pay nothing.
+  that sounds its horn, and from the air a ski resort, a lake behind a dam with a waterfall, and a flock of geese
+  that keeps pace with whoever flies beside it. They are remembered, and pay nothing.
   Only those that this vehicle can find are shown.
 
 **The fjord is alive.** Around it people live in a town, a fishing village and on farms, with
