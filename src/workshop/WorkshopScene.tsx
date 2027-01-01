@@ -8,12 +8,14 @@ import { useLanguage, useWords } from '../language/useLanguage';
 import { Crane, CRANE_AT, FitCamera, Harbour, launchPose, Model, moored, Shade, slipHeight, slipTilt, Stage, StillShadows } from '../three';
 import type { Point, Pose } from '../three';
 import { aimCrane } from '../three/harbour/Crane';
+import { UNMIRRORED } from '../three/layers';
 import { tone, useReducedMotion } from '../ui';
 import type { VehicleModel } from '../vehicles/contract';
 import type { Paint } from '../vehicles/paints';
 import type { VehicleEntry } from '../vehicles/registry';
 import { builtAt, buildRigging, riggingOf } from '../vehicles/rigging';
 import { InPose, useVehicle, VehicleBody, WithVehicles } from '../vehicles/VehicleScene';
+import { wagonFittings } from '../vehicles/wagon';
 import { WORDS } from './words';
 
 const LAUNCH_SECONDS = 15;
@@ -101,7 +103,7 @@ function Lifting({ model, part, mounted, mounting, away, onMounted }: { model: V
 
   return (
     <>
-      <Crane at={CRANE_AT} hook={goal} speed={mounting ? 2.5 : 4.5} onArrive={arrive}>
+      <Crane near at={CRANE_AT} hook={goal} speed={mounting ? 2.5 : 4.5} onArrive={arrive}>
         {load && !released && (
           <group position={[...load.below]} quaternion={load.turned}>
             <Model make={load.hung} />
@@ -193,6 +195,7 @@ function View({ model, chosen, mounted, latest: part, step, berth }: { model: Ve
 
 function Yard({ vehicle, mounted, paint, part, latest, step, berth, onMounted, onAfloat }: Props) {
   const model = useVehicle(vehicle);
+  const fittings = useCallback(() => wagonFittings(model.wagon), [model]);
   const pose: Pose = step === 'afloat' ? moored(berth, model.waterline) : builtAt(model);
   return (
     <>
@@ -202,7 +205,10 @@ function Yard({ vehicle, mounted, paint, part, latest, step, berth, onMounted, o
         ? <Launching model={model} parts={mounted} berth={berth} onAfloat={onAfloat} />
         : <InPose {...pose}><VehicleBody model={model} parts={mounted} colour={paint?.colour} /></InPose>}
       {model.dock && (step === 'launching' || step === 'afloat') && <InPose {...moored(berth, model.waterline)}><Model make={model.dock} /></InPose>}
-      <InPose {...builtAt(model)}><Model make={model.cradle} /></InPose>
+      <InPose {...builtAt(model)}>
+        <Model make={model.cradle} />
+        <Model make={fittings} layers={UNMIRRORED} castShadow={false} />
+      </InPose>
       {step !== 'launching' && step !== 'afloat' && <Shade position={[0, slipHeight(-4) + 0.03, -4]} tilt={slipTilt} size={[9, 21]} />}
       <Lifting key={part} model={model} part={part} mounted={mounted} mounting={step === 'mounting'} away={step === 'launching' || step === 'afloat'} onMounted={onMounted} />
     </>
@@ -223,7 +229,7 @@ export default function WorkshopScene(props: Props) {
   return (
     <Stage label={label} shadowReach={26} still={calm} onReady={props.onReady}>
       <WithVehicles vehicles={[vehicle]}>
-        <Harbour />
+        <Harbour near />
         <Yard {...props} />
       </WithVehicles>
     </Stage>

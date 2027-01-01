@@ -8,7 +8,8 @@ import { Model } from '../Model';
 import { skin, turned } from '../shapes';
 import { finish, Solid } from '../solid';
 import { Surface } from '../surface';
-import { forklift, HAIR, leg, torso } from './things';
+import { HAIR, leg, torso } from '../life/people';
+import { forklift } from './things';
 
 /** Seconds since it came into the picture. It stands still for those who prefer less movement. */
 function useTime(move: (time: number) => void, still: number): void {

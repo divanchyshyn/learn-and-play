@@ -27,16 +27,18 @@ export const finish = {
 export class Solid {
   private readonly pieces: BufferGeometry[] = [];
 
-  add(piece: BufferGeometry, { colour, roughness, metalness, wear }: Finish): this {
-    const count = piece.getAttribute('position').count;
+  /** `tint` gives a colour of its own to every corner, for fur and skin. */
+  add(piece: BufferGeometry, { colour, roughness, metalness, wear }: Finish, tint?: (x: number, y: number, z: number) => Color): this {
+    const place = piece.getAttribute('position');
+    const count = place.count;
     const plain = new BufferGeometry();
-    plain.setAttribute('position', piece.getAttribute('position'));
+    plain.setAttribute('position', place);
     plain.setAttribute('normal', piece.getAttribute('normal'));
-    const tint = new Color(colour);
+    const plainColour = new Color(colour);
     const colours = new Float32Array(count * 3);
     const finishes = new Float32Array(count * 3);
     for (let i = 0; i < count; i += 1) {
-      tint.toArray(colours, i * 3);
+      (tint?.(place.getX(i), place.getY(i), place.getZ(i)) ?? plainColour).toArray(colours, i * 3);
       finishes.set([roughness, metalness, wear], i * 3);
     }
     plain.setAttribute('color', new BufferAttribute(colours, 3));

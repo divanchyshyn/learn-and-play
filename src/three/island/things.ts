@@ -1,8 +1,11 @@
+import { BufferAttribute } from 'three';
 import type { BufferGeometry } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Lamp } from '../harbour/Lamps';
 import { bar, box, cable, rod, skin, turned } from '../shapes';
 import type { Point } from '../shapes';
+import { landedCod } from '../life/fish';
+import { torso } from '../life/people';
 import { simplify } from '../simplify';
 import { finish, Solid } from '../solid';
 import type { Finish } from '../solid';
@@ -11,32 +14,6 @@ import type { Finish } from '../solid';
 
 const wood = finish.timber;
 const iron = finish.painted('#2a3134', 0.3);
-const skinTone = { ...finish.painted('#b98a6c', 0.05), roughness: 0.8 };
-const trousers = { ...finish.painted('#27313c', 0.2), roughness: 0.95 };
-
-/** The head, arms and body of someone in work clothes. Their legs are `leg`. */
-export function torso(jacket: string, helmet = '#e8e6de', raised = false): BufferGeometry {
-  const cloth: Finish = { ...finish.painted(jacket, 0.15), roughness: 0.95 };
-  const solid = new Solid()
-    .add(turned([[0.82, 0.17], [1.02, 0.2], [1.38, 0.23], [1.47, 0.14], [1.48, 0]], 9).scale(1, 1, 0.68), cloth)
-    .add(turned([[1.1, 0.226], [1.16, 0.234]], 9).scale(1.01, 1, 0.7), finish.painted('#d9dccb', 0))
-    .add(turned([[1.46, 0.06], [1.52, 0.09], [1.62, 0.105], [1.72, 0.07], [1.75, 0]], 8), skinTone)
-    .add(turned([[1.65, 0.16], [1.67, 0.125], [1.74, 0.11], [1.79, 0.05], [1.8, 0]], 9), finish.painted(helmet, 0.1));
-  for (const side of [-1, 1]) {
-    const up = raised && side === 1;
-    const elbow: Point = [side * 0.31, up ? 1.5 : 1.12, 0.04];
-    const hand: Point = [side * (up ? 0.34 : 0.27), up ? 1.86 : 0.88, up ? 0.1 : 0.2];
-    solid.add(rod([side * 0.21, 1.38, 0], elbow, 0.055, 6), cloth).add(rod(elbow, hand, 0.045, 6), cloth).add(turned([[-0.05, 0], [0, 0.05], [0.05, 0]], 5).translate(...hand), skinTone);
-  }
-  return solid.build();
-}
-/** One leg, hanging from the hip at the origin. */
-export const leg = (): BufferGeometry => new Solid().add(rod([0, 0, 0], [0, -0.78, 0], 0.078, 6), trousers).add(bar(0.12, 0.1, 0.27).translate(0, -0.79, 0.06), finish.rubber).build();
-
-/** In place of a helmet. */
-export const HAIR = '#33241a';
-/** Someone who stands still. */
-export const standing = (jacket: string, raised = false, helmet?: string): BufferGeometry => mergeGeometries([torso(jacket, helmet, raised), leg().translate(-0.1, 0.84, 0), leg().translate(0.1, 0.84, 0)]);
 
 export function bench(): BufferGeometry {
   const solid = new Solid();
@@ -72,6 +49,42 @@ export function catchBoxes(): BufferGeometry {
   const solid = new Solid();
   [[0, 0, 0], [0, 0.34, 0], [0, 0, 0.7], [0, 0.34, 0.72], [0, 0.68, 0.36], [0.95, 0, 0.1], [0.95, 0.34, 0.1], [0.95, 0, 0.8]].forEach(([x, y, z], i) => {
     solid.add(bar(0.85, 0.32, 0.6).translate(x!, y! + 0.17, z!), finish.painted(i % 3 ? '#2f6f86' : '#c8752a', 0.35)).add(bar(0.74, 0.03, 0.5).translate(x!, y! + 0.33, z!), finish.painted('#c9d3d6', 0));
+  });
+  return solid.build();
+}
+
+/** Gives a fish what it needs to be joined with what `Solid` makes. */
+function wet(fish: BufferGeometry): BufferGeometry {
+  const { count } = fish.getAttribute('position');
+  fish.deleteAttribute('uv');
+  return fish.setAttribute('finish', new BufferAttribute(Float32Array.from({ length: count * 3 }, (_, i) => (i % 3 ? 0 : 0.3)), 3));
+}
+
+/** The same boxes seen from close by: hollow, with ribs, handles, crushed ice and the catch. */
+export function boxOfFish(): BufferGeometry {
+  const solid = new Solid();
+  const places = [[0, 0, 0], [0, 0.34, 0], [0, 0, 0.7], [0, 0.34, 0.72], [0, 0.68, 0.36], [0.95, 0, 0.1], [0.95, 0.34, 0.1], [0.95, 0, 0.8]] as const;
+  places.forEach(([x, y, z], i) => {
+    const put = (g: BufferGeometry) => g.translate(x, y, z);
+    const plastic = finish.painted(i % 3 ? '#2f6f86' : '#c8752a', 0.4);
+    const open = !places.some(([ox, oy, oz]) => oy > y && Math.abs(ox - x) < 0.5 && Math.abs(oz - z) < 0.5);
+    solid.add(put(bar(0.83, 0.03, 0.58).translate(0, 0.03, 0)), plastic);
+    for (const side of [-1, 1]) {
+      solid.add(put(bar(0.83, 0.3, 0.022).translate(0, 0.17, side * 0.285)), plastic).add(put(bar(0.022, 0.3, 0.56).translate(side * 0.41, 0.17, 0)), plastic);
+      // A rim, ribs, and a dark hole to hold on to in each end.
+      solid.add(put(bar(0.87, 0.03, 0.045).translate(0, 0.32, side * 0.29)), plastic).add(put(bar(0.045, 0.03, 0.6).translate(side * 0.415, 0.32, 0)), plastic);
+      for (const dx of [-0.3, -0.1, 0.1, 0.3]) solid.add(put(bar(0.022, 0.27, 0.014).translate(dx, 0.17, side * 0.302)), plastic);
+      solid.add(put(bar(0.006, 0.045, 0.15).translate(side * 0.423, 0.25, 0)), finish.painted('#12181b', 0));
+    }
+    if (!open) return;
+    const ice = { ...finish.painted('#d3dee2', 0), roughness: 0.25 };
+    solid.add(put(bar(0.8, 0.02, 0.55).translate(0, 0.25, 0)), ice);
+    for (let k = 0; k < 30; k += 1) {
+      const [u, v] = [(k * 0.618) % 1, (k * 0.382 + 0.13) % 1];
+      const size = 0.045 + ((k * 7) % 5) * 0.006;
+      solid.add(put(bar(size, size * 0.7, size).rotateY(k * 1.3).rotateX(k * 0.7).translate((u - 0.5) * 0.74, 0.262, (v - 0.5) * 0.5)), ice);
+    }
+    for (let k = 0; k < 3; k += 1) solid.join(wet(put(landedCod().scale(0.56, 0.56, 0.56).rotateX(1.35).rotateY(k % 2 ? 0.12 : Math.PI - 0.1).translate(0.02 * (k % 2), 0.31, -0.15 + k * 0.15))));
   });
   return solid.build();
 }

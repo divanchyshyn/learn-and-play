@@ -47,15 +47,15 @@ const both = (make: () => Built) => once((): Both => {
   const built = make();
   return { ...built, simpler: simplify(built.solid, 0.2) };
 });
-const [yardOnce, quarterOnce] = [both(yardLife), both(quarter)];
+const [yardOnce, yardNear, quarterOnce] = [both(yardLife), both(() => yardLife(true)), both(quarter)];
 const YARD: Seen = { x: 12, z: -2, far: 130, shadows: true };
 const SQUARE: Seen = { x: 50, z: 66, far: 140, shadows: false };
 const AROUND_YARD = { x: 22, z: -24, y: 17, wide: 21 } as const;
-/** Work and breaks on the quay around the slip. */
-export function YardLife() {
+/** Work and breaks on the quay around the slip. `near` has more detail. */
+export function YardLife({ near = false }: { near?: boolean }) {
   return (
     <>
-      <Standing make={yardOnce} seen={YARD} />
+      <Standing make={near ? yardNear : yardOnce} seen={YARD} />
       <Forklift />
       <Gulls {...AROUND_YARD} />
     </>

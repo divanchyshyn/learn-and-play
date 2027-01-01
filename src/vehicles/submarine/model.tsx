@@ -124,6 +124,7 @@ export default {
   Body,
   painted: yellow.colour,
   cradle,
+  wagon: { side: 1.3, from: -3.2, to: 3.2, wheels: [-2.6, -0.9, 0.9, 2.6], across: [-1.9, 0, 1.9] },
   waterline: WATERLINE,
   size: [10.4, 5.8, 4.2],
   parts: {

@@ -10,7 +10,8 @@ import { birch, fir } from '../shore/plants';
 import { finish, Solid } from '../solid';
 import { BIRCHES, CABINS, FIRS, FLAG, GREENHOUSE, knollAt, KNOLL_AREA, MARINA, QUARTER, TOWER } from './places';
 import { tilingNoise } from '../textures';
-import { bench, farCar, festoon, flag, HAIR, standing, streetLamp, yacht } from './things';
+import { HAIR, standing } from '../life/people';
+import { bench, farCar, festoon, flag, streetLamp, yacht } from './things';
 
 /** The harbour quarter behind the yard, the marina, and the hill at the end of the island. Seen on a trip. */
 
