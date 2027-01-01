@@ -54,7 +54,7 @@ vehicle.
 After that fuel is bought. A minute of the games pays for a little more than a minute at full
 speed, and the price rises more slowly than the pay as the player learns more.
 The player chooses how many litres, up to a full tank whatever numbers they
-know, and sees the whole price: `18 liter for 45 kr`. Who finds that too much buys less at a time.
+know, and sees the whole price: `18 liter for 54 kr`. Who finds that too much buys less at a time.
 Paying is only plus and minus, never tables or division, and a sum the player has not
 learned is not asked for: then the price is just laid.
 The price changes only when fuel is bought, never while the player saves for it.

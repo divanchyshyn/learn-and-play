@@ -21,7 +21,7 @@ const LEAST_SOLD = 2;
  * The price of a litre: some kroner that never change, and a share of what a solved problem pays. So it rises more
  * slowly than the pay. `driving/rules.test.ts` checks that a minute of play buys more than a minute at full speed.
  */
-const LITRE_BASE = 1;
+const LITRE_BASE = 1.5;
 const LITRE_SHARE = 0.3;
 
 export interface FuelOffer {

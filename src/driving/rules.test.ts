@@ -93,6 +93,8 @@ describe.each(levels)('for a player who has solved %i problems', (solved) => {
 it('becomes only a little dearer as the player learns more', () => {
   const full = (skills: Parameters<typeof fuelOffers>[0]) => fuelOffers(skills).at(-1)!.offer.price;
   const first = full(skillsOf(createProgress(null)));
+  // 3 kr a litre.
+  expect(first).toBe(90);
   expect(full(SKILL_IDS)).toBeGreaterThan(first);
   expect(full(SKILL_IDS)).toBeLessThanOrEqual(first * 1.6);
 });
