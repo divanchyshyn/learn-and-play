@@ -34,7 +34,8 @@ test('arrives with the wrong charge, then with the right one', async ({ page, ba
   const names: Record<number, RegExp> = { [-3]: /^Opp/, 3: /^Ned/, 1: /^Høyre/, [-1]: /^Venstre/ };
   for (const [i, tile] of wrong.path.slice(1).entries()) await page.getByRole('button', { name: names[tile - wrong.path[i]!]! }).click();
   await page.getByRole('button', { name: 'Kjør' }).click();
-  await expect(page.getByText(`Batteriet er på ${wrong.end}. Det er ${Math.abs(wrong.end - goal)} for ${wrong.end < goal ? 'lite' : 'mye'}.`)).toBeVisible();
+  await expect(page.getByText(wrong.end < goal ? 'For lite.' : 'For mye.')).toBeVisible();
+  await expect(page.getByRole('img', { name: /^Du begynner med/ })).toBeVisible();
   await expectGoodLayout(page);
 
   for (let i = 1; i < wrong.path.length; i += 1) await page.keyboard.press('Backspace');
@@ -42,8 +43,10 @@ test('arrives with the wrong charge, then with the right one', async ({ page, ba
   for (const [i, tile] of right.path.slice(1).entries()) await page.keyboard.press(keys[tile - right.path[i]!]!);
   await page.getByRole('button', { name: 'Kjør' }).click();
   await expect(page.getByText(`Akkurat ${goal}!`)).toBeVisible();
+  // Half, because it took two tries. A task pays for three of its steps.
   await expect(page.getByRole('banner')).toContainText(`${20 + Math.ceil(2.5 * Math.min(3, right.path.length - 2))} kr`);
-  await page.keyboard.press('Enter');
+  await expectGoodLayout(page);
+  await page.getByRole('button', { name: 'Videre' }).click();
   await expect(page.getByText('tur 2 av 3')).toBeVisible();
   expect(problems).toEqual([]);
 });
