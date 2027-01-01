@@ -1,4 +1,4 @@
-import { QUAYS } from '../three/harbour/places';
+import { inFairway, QUAYS } from '../three/harbour/places';
 import { KNOLLS } from '../three/island/places';
 import { edge, SKERRIES, STACK, SUNK, WRECK } from './world';
 
@@ -39,6 +39,6 @@ export function bedAt(x: number, z: number): number {
     const away = Math.hypot(x - one.x, z - one.z);
     if (away < one.none) deep = one.deep + waves * 0.12 + (deep - one.deep - waves * 0.12) * smooth(one.all, one.none, away);
   }
-  const inside = edge(Math.atan2(-z, x)) - Math.hypot(x, z);
+  const inside = Math.max(edge(Math.atan2(-z, x)) - Math.hypot(x, z), inFairway(x, z).inside);
   return -Math.max(0.6, BY_SHORE + (deep - BY_SHORE) * smooth(-10, 60, inside));
 }

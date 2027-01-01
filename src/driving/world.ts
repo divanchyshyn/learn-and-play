@@ -1,7 +1,7 @@
 import { createRng } from '../maths';
 import { BIRCHES, CABINS, FIRS, FLAG, GREENHOUSE, knollAt, KNOLLS, MARINA, QUARTER, TOWER, TRAWLER } from '../three/island/places';
 import { RESORT, topOfSite } from '../three/shore/sites';
-import { BERTHS, BUILD_AT, CRANE_AT, QUAY, QUAYS, SHED_AT, shore, slipHeight, slipTop } from '../three/harbour/places';
+import { BERTHS, BUILD_AT, CRANE_AT, inFairway, QUAY, QUAYS, SHED_AT, shore, slipHeight, slipTop } from '../three/harbour/places';
 
 /** Where a vehicle can go in the fjord, seen from above: x to the right, z towards the player, in metres. */
 
@@ -24,9 +24,9 @@ interface Block {
 
 /** Boats turn here, before the mountains come so close that they look like a drawing. */
 const SHALLOWS = 45;
-/** The edge of the fjord in this direction. */
+/** The edge of the fjord in this direction. Under the bridge boats get further: see `inFairway`. */
 export const edge = (angle: number): number => shore(angle) - SHALLOWS;
-/** And how far in over the mountains something can go that flies above them. */
+/** And how far in over the mountains something that flies can go. After that the land soon ends. */
 export const inland = (angle: number): number => shore(angle) + 290;
 
 /** A landing pad on top of a mountain, straight across the fjord. `top` is its deck. */
@@ -77,10 +77,11 @@ const wreckRounds: readonly Round[] = [-11, -4, 3, 10].map((ahead) => ({ x: WREC
 /** Everything round that never moves. */
 const ROUNDS: readonly Round[] = [...SKERRIES, STACK, ...wreckRounds, ...KNOLLS, ...AFLOAT];
 
-/** On the edge of the fjord in this direction, in degrees. */
-const offshore = (degrees: number): { x: number; z: number } => {
+/** On the edge of the fjord in this direction, in degrees, or so many metres further. */
+const offshore = (degrees: number, further = 0): { x: number; z: number } => {
   const angle = (degrees * Math.PI) / 180;
-  return { x: Math.cos(angle) * edge(angle), z: -Math.sin(angle) * edge(angle) };
+  const far = edge(angle) + further;
+  return { x: Math.cos(angle) * far, z: -Math.sin(angle) * far };
 };
 /** What there is to find on a trip. The names are saved in the progress, so they never change. */
 export const PLACES = ['lighthouse', 'seals', 'wreck', 'barge', 'nest', 'balloon', 'plane', 'chest', 'summit', 'clouds', 'town', 'village', 'ferry', 'farm', 'cabin', 'resort', 'ship', 'fortress', 'whale'] as const;
@@ -104,6 +105,9 @@ const NEAR: readonly (Round & { place: Place; from?: number })[] = [
   // Seen from the water, where the boats turn.
   { place: 'town', ...offshore(46), radius: 52 },
   { place: 'village', ...offshore(92), radius: 42 },
+  // And from the air, right above the roofs.
+  { place: 'town', ...offshore(46, 75), radius: 85, from: 1, top: 90 },
+  { place: 'village', ...offshore(94.5, 65), radius: 60, from: 1, top: 90 },
   { place: 'resort', ...RESORT, radius: 120, from: 40, top: CLOUDS_AT },
 ];
 /** From higher up than this, what is on the sea is too far away to be seen well. */
@@ -176,7 +180,7 @@ const STEP_UP = 0.6;
 /** Without `y` it is asked for something that floats, and then everything is too high. */
 const isWall = ({ top = Infinity, foot = -Infinity }: { top?: number; foot?: number }, y?: number): boolean => y === undefined || (y < top - STEP_UP && y > foot - TALL);
 /** Everything that flies is at most this high itself. */
-const TALL = 5;
+export const TALL = 5;
 
 /** All blocks stand in here, so that most of the fjord need not look at each of them. */
 const LAND: Block = {
@@ -216,9 +220,10 @@ export interface Push {
 /**
  * How far something round has to be moved to be clear of quays, skerries and
  * shore, and of what else is `there`. Nothing when it is clear. `y` is how high
- * something that flies is: it goes over what is lower. `far` is the edge of where it can go.
+ * something that flies is: it goes over what is lower. `far` is the edge of where it can go. Left out, that is
+ * where a boat can go: the fjord, and the fairway under the bridge.
  */
-export function pushOff(x: number, z: number, radius: number, there: readonly Round[] = [], y?: number, far = edge): Push | null {
+export function pushOff(x: number, z: number, radius: number, there: readonly Round[] = [], y?: number, far?: (angle: number) => number): Push | null {
   const [blocks, rounds] = y === undefined ? [BLOCKS, ROUNDS] : [FLOWN_BLOCKS, FLOWN_ROUNDS];
   let [toX, toZ] = [x, z];
   // One push may lead into the next thing, as in a corner.
@@ -250,10 +255,19 @@ export function pushOff(x: number, z: number, radius: number, there: readonly Ro
       }
     }
     const out = Math.hypot(toX, toZ);
-    const most = far(Math.atan2(-toZ, toX)) - radius;
+    const most = (far ?? edge)(Math.atan2(-toZ, toX)) - radius;
     if (out > most) {
-      toX *= most / out;
-      toZ *= most / out;
+      const way = far ? null : inFairway(toX, toZ);
+      const lacks = way ? radius - way.inside : Infinity;
+      // Back to where it is nearest: out in the fjord, or in the fairway.
+      if (way && lacks > 0 && lacks < out - most) {
+        const share = (way.wide - radius) / Math.hypot(toX - way.x, toZ - way.z);
+        toX = way.x + (toX - way.x) * share;
+        toZ = way.z + (toZ - way.z) * share;
+      } else if (lacks > 0) {
+        toX *= most / out;
+        toZ *= most / out;
+      }
     }
     if (toX === beforeX && toZ === beforeZ) break;
   }

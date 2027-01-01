@@ -16,7 +16,7 @@ export default defineVehicle({
     empty: { nb: 'Batteriet er tomt. Autopiloten flyr hjem.', en: 'The battery is empty. The autopilot flies home.' },
     home: { nb: 'Hjem nå', en: 'Home now' },
     engine: 'rotors',
-    places: ['lighthouse', 'seals', 'wreck', 'nest', 'town', 'village', 'cabin'],
+    places: ['lighthouse', 'seals', 'wreck', 'nest', 'summit', 'town', 'village', 'resort', 'cabin'],
     lever: 'height',
     rests: 1.25,
   },

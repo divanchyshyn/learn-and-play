@@ -1,6 +1,7 @@
-import { edge, floorAt, mooredAt, ON_SLIP, pushOff } from '../driving/world';
+import { edge, floorAt, inland, mooredAt, ON_SLIP, pushOff } from '../driving/world';
 import type { Round } from '../driving/world';
 import { rockAt } from '../driving/ground';
+import { belowAt } from '../driving/overland';
 import type { Hull } from '../driving/floating';
 import { COURSES, roundsOfVessel } from '../driving/traffic';
 import { between, wallsAt } from '../driving/ruins';
@@ -30,16 +31,17 @@ export function depthIn({ hull, level: { y } }: Trip, { shape, flies }: Drive, t
   const { radius } = shape.fenders[0]!;
   const high = flies?.keel !== undefined || (flies?.floats && y < 1) ? undefined : y;
   const room = flies?.keel === undefined ? null : { keel: flies.keel, tall: flies.tall! };
-  const push = pushOff(hull.x, hull.z, radius, room ? [...there, ...wallsAt(hull.x, hull.z, y, room)] : there, high);
+  const push = pushOff(hull.x, hull.z, radius, room ? [...there, ...wallsAt(hull.x, hull.z, y, room)] : there, high, high === undefined ? undefined : inland);
   if (room) {
     const { floor, roof } = between(hull, shape, y, room);
     return Math.max(push ? Math.hypot(push.x, push.z) : 0, floor - y, y - roof);
   }
-  const ground = high === undefined ? y : Math.max(rockAt(hull.x, hull.z), floorAt(hull.x, hull.z, y, radius, there));
+  const below = belowAt(hull.x, hull.z, radius, y);
+  const ground = high === undefined ? y : Math.max(below.ground, below.stands, rockAt(hull.x, hull.z), floorAt(hull.x, hull.z, y, radius, there));
   return Math.max(push ? Math.hypot(push.x, push.z) : 0, ground - y);
 }
 
-/** Somewhere clear between two heights, and at least so many metres from the edge of the fjord. */
+/** Somewhere clear between two heights, and at least so many metres from the edge of the fjord. With less than 0 it can be so far in over land. */
 export function somewhere(rng: Rng, berth: number, drive: Drive, there: readonly Round[], low: number, high: number, inshore = 8): Trip {
   for (let tries = 0; tries < 40; tries += 1) {
     const angle = rng.next() * Math.PI * 2;
