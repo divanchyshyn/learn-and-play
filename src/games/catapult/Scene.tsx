@@ -1,4 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber';
+import type { ThreeEvent } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { RefObject } from 'react';
 import { AdditiveBlending, BufferAttribute, BufferGeometry, NormalBlending } from 'three';
@@ -9,7 +10,8 @@ import { useReducedMotion } from '../../ui';
 import { arm, ARM, ball, crew, DECK, DRUM, drum, floats, frame, raft, spar, tape, wire } from './models';
 import { armAngle, ballAt, DONE, inCup, LANDS, SCALE, STANDS, tumbled } from './motion';
 import type { Tumble } from './motion';
-import type { Landing, Shot } from './rules';
+import { helpOn, stepsOn } from './rules';
+import type { Landing, LineShot, Shot, SumShot } from './rules';
 
 /** Small steel boxes, so that a miss of 1 m is seen beside them. */
 const BOX = 0.4;
@@ -60,7 +62,7 @@ function Ball({ clock, fired }: { clock: Clock; fired: Fired | null }) {
     const at = Math.min(OUT_OF_SIGHT, fired?.at ?? 0);
     const [x, y] = time < 0 ? inCup(ARM.ready) : ballAt(Math.min(time, LANDS), at);
     // It has done its work when it reaches the boxes or the water.
-    place.current!.visible = time < LANDS - (fired?.hit ? 0.03 : 0);
+    place.current!.visible = time < LANDS - (fired?.found === 'hit' ? 0.03 : 0);
     place.current!.position.set(x, y, 0);
   });
   return <group ref={place} scale={SCALE}><Model make={ball} /></group>;
@@ -109,8 +111,11 @@ function Splash({ clock, x }: { clock: Clock; x: number }) {
   );
 }
 
+/** Where something to hit lies, in the picture. */
+type Raft = Pick<SumShot, 'from' | 'to' | 'target'>;
+
 /** The boxes on the raft, and how each is thrown when it is hit. */
-function stack({ from, to, target }: Shot, count: number): Tumble[] {
+function stack({ from, to, target }: Raft, count: number): Tumble[] {
   const { next } = createRng(`${from} ${target} ${count}`);
   const long = to - from > 2;
   return Array.from({ length: count }, (_, i) => {
@@ -127,11 +132,16 @@ function stack({ from, to, target }: Shot, count: number): Tumble[] {
   });
 }
 
-function Boxes({ clock, shot, count, hit }: { clock: Clock; shot: Shot; count: number; hit: boolean }) {
-  const all = useMemo(() => stack(shot, count), [shot, count]);
+/** Boxes that have sunk. Nobody sees them before they are hit, and then they are thrown up through the water. */
+const sunk = (all: readonly Tumble[]): Tumble[] =>
+  all.map(({ from, speed, spin }) => ({ from: [from[0], -0.8, from[2] * 0.7], speed: [speed[0] * 0.7, speed[1] + 3, speed[2] * 0.7], spin }));
+
+function Boxes({ clock, shot, count, hit, under = false }: { clock: Clock; shot: Raft; count: number; hit: boolean; under?: boolean }) {
+  const all = useMemo(() => (under ? sunk(stack(shot, count)) : stack(shot, count)), [shot, count, under]);
   const group = useRef<Group>(null);
   useFrame(() => {
     const time = hit ? clock.current - LANDS : -1;
+    group.current!.visible = !under || time > 0;
     group.current!.children.forEach((box, i) => {
       const { at, turn } = time > 0 ? tumbled(all[i]!, time) : { at: all[i]!.from, turn: [0, 0, 0] as const };
       box.position.set(at[0], at[1], at[2]);
@@ -149,17 +159,18 @@ function Boxes({ clock, shot, count, hit }: { clock: Clock; shot: Shot; count: n
   );
 }
 
-function Marker({ x, make, text, turn, size }: { x: number; make: () => BufferGeometry; text: string; turn: number; size: number }) {
+/** A buoy with a pole, and a sign when there is something to say. */
+function Marker({ x, z = 0, make, text = null, turn = 0, size }: { x: number; z?: number; make: () => BufferGeometry; text?: string | null; turn?: number; size: number }) {
   return (
-    <group position={[x, 0, 0]} scale={size}>
+    <group position={[x, 0, z]} scale={size}>
       <Model make={make} />
-      <Sign text={text} height={0.62} position={[0, 1.75, 0]} rotation-y={turn} />
+      {text !== null && <Sign text={text} height={0.62} position={[0, 1.75, 0]} rotation-y={turn} />}
     </group>
   );
 }
 
 /** The numbers along the range. */
-function Range({ shot, landed, turn, size }: { shot: Shot; landed: number | null; turn: number; size: number }) {
+function Range({ shot, landed, turn, size }: { shot: SumShot; landed: number | null; turn: number; size: number }) {
   const { range, labels, metres, kind, target, from, to, start, known } = shot;
   // The line goes straight to the raft, and nothing floats where something else does.
   const free = useCallback((n: number) => (n < from - 0.3 || n > to + 0.3) && n !== start && n !== known && n !== landed, [from, to, start, known, landed]);
@@ -184,17 +195,24 @@ function Range({ shot, landed, turn, size }: { shot: Shot; landed: number | null
 
 interface Props {
   shot: Shot;
-  /** How many boxes stand on the raft. */
+  /** How many boxes there are. */
   count: number;
-  /** What the player has set, for the crank. */
-  winding: number;
+  /** What the player has set, for the crank, or where the aim stands on a line. */
+  set: number | null;
   fired: Fired | null;
   /** Looks at where the shot landed, instead of along the range. */
   landing: boolean;
+  /** Where the last miss lies, until the task is over. */
+  lies: number | null;
+  /** The help on a line is there. */
+  helped: boolean;
+  /** How much the game has shown so far. Null while the player does it. */
+  shown: number | null;
+  onAim: (at: number) => void;
   label: string;
 }
 
-function View({ shot, fired, landing, around }: Pick<Props, 'shot' | 'fired' | 'landing'> & { around: number }) {
+function View({ shot, fired, landing, around }: { shot: SumShot; fired: Fired | null; landing: boolean; around: number }) {
   const wide = useThree((state) => state.size.width > state.size.height * 1.15);
   if (fired && landing) {
     const at = Math.min(OUT_OF_SIGHT, fired.at);
@@ -207,12 +225,11 @@ function View({ shot, fired, landing, around }: Pick<Props, 'shot' | 'fired' | '
   return <FitCamera size={[long, wide ? 7 : 6, 5]} center={[long / 2 - back, 2.2, -1]} around={around} above={shot.range > 20 ? 14 : 17} margin={0.98} />;
 }
 
-function World(props: Props) {
-  const { shot, count, winding, fired, landing } = props;
+/** The seconds since the shot was fired, or below zero. Everything that flies reads it. */
+function useShotClock(id: number | null): Clock {
   const calm = useReducedMotion();
   const invalidate = useThree((state) => state.invalidate);
-  const clock = useRef(fired ? DONE : -1);
-  const id = fired?.id ?? null;
+  const clock = useRef(id === null ? -1 : DONE);
   useEffect(() => {
     clock.current = id === null ? -1 : calm ? DONE : 0;
     invalidate();
@@ -222,14 +239,34 @@ function World(props: Props) {
     clock.current += Math.min(delta, 0.1);
     invalidate();
   });
+  return clock;
+}
 
+/** The sea, the quay and the catapult on it. */
+const Place = ({ clock, winding }: { clock: Clock; winding: number }) => (
+  <>
+    <Water />
+    <Hills />
+    <Quay x={[-9, 0]} z={[-6, 5]} top={STANDS[1]} />
+    <Shade position={[STANDS[0] - 0.9, STANDS[1] + 0.02, 0]} size={[6.4, 3]} strength={0.55} />
+    {[-4.6, 3.8].map((z) => <Model key={z} make={mooring} position={[-0.8, STANDS[1], z]} scale={0.7} />)}
+    <Catapult clock={clock} winding={winding} />
+    <Model make={crew} position={[-3.3, STANDS[1], 2.9]} rotation-y={1.05} />
+  </>
+);
+
+/** A shot that is worked out: a raft on a range with numbers. */
+function SumWorld({ shot, count, set, fired, landing, lies, shown }: Props & { shot: SumShot }) {
+  const clock = useShotClock(fired?.id ?? null);
   const small = useThree((state) => state.size.width < 500);
   const size = (small ? 1.35 : 1) * (1 + (shot.range - 20) / 40);
-  const told = shot.kind === 'more' || shot.kind === 'less' || shot.kind === 'turns' || shot.kind === 'round';
+  const told = shot.kind === 'more' || shot.kind === 'less' || shot.kind === 'turns' || shot.kind === 'round' || (shown !== null && shown > 0);
   const length = shot.to - shot.from;
   const middle = (shot.from + shot.to) / 2;
   const makeRaft = useCallback(() => raft(length, RAFT_WIDE), [length]);
-  const missed = fired && landing && !fired.hit ? Math.min(OUT_OF_SIGHT, fired.at) : null;
+  const hit = fired?.found === 'hit';
+  const red = lies === null ? null : Math.min(OUT_OF_SIGHT, lies);
+  const missed = fired && landing && !hit ? red : null;
   const gap = missed === null ? 0 : Math.abs(missed - shot.target);
   const makeTape = useCallback(() => tape(gap), [gap]);
   // From the side when it landed close by, so that the boxes do not hide it.
@@ -240,28 +277,67 @@ function World(props: Props) {
   return (
     <>
       <View shot={shot} fired={fired} landing={landing} around={around} />
-      <Water />
-      <Hills />
-      <Quay x={[-9, 0]} z={[-6, 5]} top={STANDS[1]} />
-      <Shade position={[STANDS[0] - 0.9, STANDS[1] + 0.02, 0]} size={[6.4, 3]} strength={0.55} />
-      {[-4.6, 3.8].map((z) => <Model key={z} make={mooring} position={[-0.8, STANDS[1], z]} scale={0.7} />)}
-      <Catapult clock={clock} winding={winding} />
-      <Model make={crew} position={[-3.3, STANDS[1], 2.9]} rotation-y={1.05} />
+      <Place clock={clock} winding={set ?? 0} />
       <Ball clock={clock} fired={fired} />
-      <Range shot={shot} landed={missed} turn={turn} size={size} />
+      <Range shot={shot} landed={red} turn={turn} size={size} />
       <Model make={makeRaft} position={[middle, 0, 0]} />
-      <group position={[middle, 0, 0]}><Boxes clock={clock} shot={shot} count={count} hit={fired?.hit ?? false} /></group>
-      {!fired?.hit && <Sign text={told ? `${shot.target} m` : '?'} height={0.75 * (landing ? near : size)} position={[shot.target, top + 0.6 * size, 0]} rotation-y={turn} />}
+      <group position={[middle, 0, 0]}><Boxes clock={clock} shot={shot} count={count} hit={hit} /></group>
+      {!hit && <Sign text={told ? `${shot.target} m` : '?'} height={0.75 * (landing ? near : size)} position={[shot.target, top + 0.6 * size, 0]} rotation-y={turn} />}
       {shot.start > 0 && !landing && <Marker x={shot.start} make={yellowSpar} text={`${shot.start} m`} turn={turn} size={size} />}
       {shot.known !== null && !landing && <Marker x={shot.known} make={yellowSpar} text={`${shot.known} m`} turn={turn} size={size} />}
       {fired && <Splash clock={clock} x={Math.min(OUT_OF_SIGHT, fired.at)} />}
-      {missed !== null && (
-        <>
-          <Marker x={missed} make={redSpar} text={`${fired!.at} m`} turn={turn} size={near} />
-          <Model make={makeTape} position={[Math.min(missed, shot.target), 0.1, RAFT_WIDE / 2 + 0.5]} />
-          <Sign text={`${gap} m`} height={0.6 * near} colour={paint.black} background={paint.safetyYellow} position={[(missed + shot.target) / 2, 0.35 * near + 0.1, RAFT_WIDE / 2 + 0.7]} rotation-y={turn} />
-        </>
-      )}
+      {red !== null && red !== shot.start && red !== shot.known && <Marker x={red} make={redSpar} size={missed === null ? size : near} />}
+      {missed !== null && <Model make={makeTape} position={[Math.min(missed, shot.target), 0.1, RAFT_WIDE / 2 + 0.5]} />}
+    </>
+  );
+}
+
+/** The line begins so far from the quay, and is this long in the picture, whatever its numbers are. */
+const LINE_FROM = 1.4;
+const LINE_LONG = 20;
+
+/** A line on the water that shows its two ends. It is seen straight from the side, so that half of it looks like half. */
+function LineWorld({ shot, count, set, fired, lies, helped, shown, onAim }: Props & { shot: LineShot }) {
+  const { max, target } = shot;
+  const clock = useShotClock(fired?.id ?? null);
+  const small = useThree((state) => state.size.width < 500);
+  const size = small ? 1.3 : 1;
+  const metre = LINE_LONG / max;
+  const at = (n: number): number => LINE_FROM + n * metre;
+  const numbers = useMemo(() => {
+    const between = shown !== null ? stepsOn(shot).slice(0, shown) : helped ? helpOn(shot) : [];
+    return [0, ...between, max];
+  }, [shot, shown, helped, max]);
+  // Large on a phone, as long as there is room between them.
+  const high = 0.72 * (small ? (numbers.length > 5 ? 1.35 : 1.9) : 1.15);
+  const make = useCallback(() => floats([], numbers.map((n) => n * metre), size), [numbers, metre, size]);
+  const place = useMemo<Raft>(() => ({ from: -0.6, to: 0.6, target }), [target]);
+  const hit = fired?.found === 'hit';
+  const aim = (event: ThreeEvent<PointerEvent>) => {
+    event.stopPropagation();
+    onAim(((event.point.x - LINE_FROM) / LINE_LONG) * max);
+  };
+  const landed = useMemo(() => fired && { ...fired, at: LINE_FROM + fired.at * (LINE_LONG / max) }, [fired, max]);
+  return (
+    <>
+      <FitCamera size={[LINE_LONG + 9.4, 6.4, 4]} center={[LINE_LONG / 2 - 1.9, 1.7, 0]} around={0} above={13} margin={0.98} />
+      <Place clock={clock} winding={((set ?? 0) * 20) / max} />
+      <Ball clock={clock} fired={landed} />
+      <group position={[LINE_FROM, 0, 0]}>
+        <Model make={make} />
+        {numbers.map((n) => <Sign key={n} text={String(n)} height={high} position={[n * metre, 1.2 * size + high / 2, 0]} />)}
+      </group>
+      {/* All of the water by the line can be pressed. */}
+      <mesh position={[LINE_FROM + LINE_LONG / 2, 1, 0.5]} onPointerDown={aim} onPointerMove={(event) => event.buttons > 0 && aim(event)}>
+        <planeGeometry args={[LINE_LONG + 2, 4.5]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+      {/* The aim is gone from where the last shot fell until it is moved. */}
+      {set !== null && !hit && set !== lies && <Marker x={at(set)} z={0.9} make={yellowSpar} size={size * 1.15} />}
+      {lies !== null && <Marker x={at(lies)} z={0.45} make={redSpar} size={size} />}
+      <group position={[at(target), 0, 0]}><Boxes clock={clock} shot={place} count={count} hit={hit} under /></group>
+      {hit && <Sign text={String(target)} height={0.9 * size} position={[at(target), 2.6 * size, 0]} />}
+      {landed && <Splash clock={clock} x={landed.at} />}
     </>
   );
 }
@@ -270,8 +346,14 @@ export function Scene(props: Props) {
   const calm = useReducedMotion();
   const { shot, fired, label } = props;
   return (
-    <Stage label={label} still={calm} shadowReach={26} fallback={<p>{fired ? `${fired.at} m` : shot.start > 0 ? `${shot.start} m` : '…'}</p>}>
-      <World {...props} />
+    <Stage label={label} still={calm} shadowReach={26} fallback={<p>{fallback(shot, fired)}</p>}>
+      {shot.kind === 'line' ? <LineWorld {...props} shot={shot} /> : <SumWorld {...props} shot={shot} />}
     </Stage>
   );
+}
+
+/** Where there is no 3D. */
+function fallback(shot: Shot, fired: Fired | null): string {
+  if (shot.kind === 'line') return `0 – ${shot.max}`;
+  return fired ? `${fired.at} m` : shot.start > 0 ? `${shot.start} m` : '…';
 }

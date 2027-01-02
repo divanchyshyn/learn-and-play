@@ -1,5 +1,6 @@
 import { problemOf } from '../../maths';
 import type { Problem, Rng, SkillId } from '../../maths';
+import { limit, nearestWay, offer, pieces, staysOf, sumOf, sumsAlong, TOO_EASY } from '../offer';
 
 /** Bridges in each level. */
 export const BRIDGES_PER_LEVEL = 4;
@@ -14,24 +15,26 @@ export const SKILLS_USED = [
 /** Different beams, each there once, that together fill the opening. */
 export interface Mixed {
   kind: 'mixed';
-  /** Metres from edge to edge, and metres that are bridged already. */
+  /** Metres from edge to edge, and the beam that lies there already and stays. 0 when there is none. */
   gap: number;
   laid: number;
   stock: readonly number[];
-  /** Problems in the way it was made. The pay never counts more than these. */
+  /** The beams the bridge was made with, as places in the stock. */
+  way: readonly number[];
+  /** What it is practised as. Null when it is the sum the player makes. */
+  problem: Problem | null;
+  /** Sums the player makes that are told too. */
   most: number;
-  /** What the last beam is practised as: adding, taking away, or finding what is missing. */
-  as: 'plus' | 'minus' | 'missing';
 }
 
 /** As many beams as wanted, but all of the same length. */
 export interface Equal {
   kind: 'equal';
   gap: number;
-  laid: 0;
+  /** The lengths there are, and the one it was made with. */
   stock: readonly number[];
-  /** What it is practised as. A doubling takes two beams. */
-  as: 'times' | 'divide' | 'double';
+  length: number;
+  problem: Problem;
 }
 
 /** Beams side by side, that together carry the lorry. */
@@ -40,110 +43,162 @@ export interface Carry {
   /** Tonnes: the lorry, and what one beam carries. */
   weight: number;
   each: number;
+  problem: Problem;
 }
 
-export type Bridge = Mixed | Equal | Carry;
+/** One beam that is too long: say how much to cut off. */
+export interface Cut {
+  kind: 'cut';
+  gap: number;
+  beam: number;
+  problem: Problem;
+}
 
-/** What the player chose: places in the stock, or a length and how many. */
-export type Choice = { beams: readonly number[] } | { length: number; count: number };
+export type Bridge = Mixed | Equal | Carry | Cut;
 
-const STOCK = 6;
+/** What the player chose: places in the stock, a length and how many, or metres to cut off. */
+export type Choice = { beams: readonly number[] } | { length: number; count: number } | { off: number };
+
+/** `short` and `long` is the bridge, `few` and `many` are beams that carry. */
+export type Outcome = 'right' | 'short' | 'long' | 'few' | 'many';
+
 const SMALLEST_GAP = 6;
-/** Not more equal beams than the tables go to. */
-export const MOST_EQUAL = 10;
+/** With a shorter beam a blind number would be right too often. */
+const SHORTEST_TO_CUT = 9;
+/** One that is alone in being right needs more around it. */
+const FOR_ONE = 8;
+/** Lengths to choose among when all are to be the same. */
+const LENGTHS = 4;
+/** More equal beams than the tables go to, so that the end of the counter is not an answer. */
+export const MOST_EQUAL = 12;
 
-const sum = (numbers: readonly number[]): number => numbers.reduce((total, n) => total + n, 0);
+const stockIn = (level: number): number => (level >= 6 ? 8 : level >= 3 ? 7 : 6);
 
-/** Beams that nearly fit, so that the numbers decide and not the eye. */
-function mixedStock(rng: Rng, parts: readonly number[], rest: number): number[] {
-  const near = rng.shuffle(parts.flatMap((n) => [n - 1, n + 1, n - 2, n + 2, n - 10, n + 10]));
-  const any = rng.shuffle(Array.from({ length: Math.min(rest - 1, 40) }, (_, i) => i + 1));
-  const others = [...new Set([...near, ...any])].filter((n) => n >= 1 && n < rest && !parts.includes(n));
-  return rng.shuffle([...parts, ...others.slice(0, STOCK - parts.length)]);
+function toMixed(rng: Rng, level: number, laid: number, needed: readonly number[], problem: Problem | null, most: number): Mixed | null {
+  const rest = sumOf(needed);
+  const gap = laid + rest;
+  const made = offer(rng, {
+    needed, size: needed.length === 1 ? FOR_ONE : stockIn(level), most: limit(gap), never: [rest, gap],
+    // Adding what is laid once more, or taking it for what is missing.
+    mistakes: laid > 0 ? [gap + laid, Math.abs(rest - laid), laid].filter((n) => n !== rest) : [],
+  });
+  return made && { kind: 'mixed', gap, laid, stock: made.offered, way: made.at, problem, most };
+}
+
+/** Lengths near the right one, and the number of beams, which is easily taken for the length. */
+function toEqual(rng: Rng, count: number, length: number, problem: Problem): Equal | null {
+  const gap = count * length;
+  if (count < 2 || length < 2 || length === TOO_EASY || count > MOST_EQUAL || gap < SMALLEST_GAP) return null;
+  // Of two equal beams no other length goes up, so that it is a doubling.
+  const fits = (n: number): boolean => n > 1 && n !== TOO_EASY && n !== length && n !== gap && !(problem.operation === 'double' && gap % n === 0);
+  const near = rng.shuffle([length - 1, length + 1, length - 2, length + 2]);
+  const others = [...new Set([count, ...near, length + 3, length + 5, length + 7])].filter(fits);
+  const stock = [length, ...others.slice(0, LENGTHS - 1)].sort((x, y) => x - y);
+  return { kind: 'equal', gap, stock, length, problem };
 }
 
 /** Turns a problem into a bridge, or null when the numbers are too small for one. */
 export function toBridge(problem: Problem, level: number, rng: Rng): Bridge | null {
   const { operation, a, b, c, missing } = problem;
-  if (operation === 'double') {
-    if (c < SMALLEST_GAP) return null;
-    // No other length goes up in it, so two is the only way.
-    const others = rng.shuffle([a - 2, a - 1, a + 1, a + 2, a + 10]).filter((n) => n > 1 && c % n !== 0);
-    return { kind: 'equal', gap: c, laid: 0, stock: [a, ...others.slice(0, 2)].sort((x, y) => x - y), as: 'double' };
-  }
-  if (operation === 'times' || operation === 'divide') {
-    const [count, length, gap] = operation === 'times' ? [a, b, c] : [c, b, a];
-    if (count < 2 || length < 2) return null;
-    if (operation === 'divide' && rng.chance(0.5)) return { kind: 'carry', weight: gap, each: length };
-    const other = rng.pick([2, 5, 10, 3, 4].filter((n) => n !== length && n !== count));
-    return { kind: 'equal', gap, laid: 0, stock: [...new Set([length, count, other])].sort((x, y) => x - y), as: operation };
+  if (operation === 'double') return toEqual(rng, 2, a, problem);
+  if (operation === 'times') return b === TOO_EASY ? toEqual(rng, b, a, problem) : toEqual(rng, a, b, problem);
+  if (operation === 'divide') {
+    if (c < 2 || b < 2) return null;
+    return b === TOO_EASY || rng.chance(0.5) ? { kind: 'carry', weight: a, each: b, problem } : toEqual(rng, c, b, problem);
   }
   const gap = Math.max(a, b, c);
-  const parts = operation === 'plus' ? [a, b] : [b, c];
-  if (gap < SMALLEST_GAP || parts.some((n) => n < 1)) return null;
-  const as = missing !== 'c' ? 'missing' : operation === 'plus' ? 'plus' : 'minus';
+  const parts = operation === 'plus' ? [a, b] as const : [b, c] as const;
+  if (gap < SMALLEST_GAP || parts[0] < 1 || parts[1] < 1) return null;
+  const later = level >= 3 && rng.chance(0.5);
+  if (operation === 'minus' && missing !== 'a') {
+    const [left, off] = missing === 'c' ? parts : [parts[1], parts[0]];
+    if (gap >= SHORTEST_TO_CUT && rng.chance(0.6)) {
+      // So little would be left that the lorry is longer than the bridge: then that little is cut off instead.
+      const other: Problem = { ...problem, missing: missing === 'c' ? 'b' : 'c', answer: left };
+      return left * 4 < gap || left < 3 ? { kind: 'cut', gap: off, beam: gap, problem: other } : { kind: 'cut', gap: left, beam: gap, problem };
+    }
+    return toMixed(rng, level, left, pieces(rng, off, later), problem, 0);
+  }
+  if (operation === 'plus' && missing !== 'c') {
+    const [laid, rest] = missing === 'a' ? [b, a] : [a, b];
+    const needed = pieces(rng, rest, later);
+    return toMixed(rng, level, laid, needed, problem, needed.length - 1);
+  }
+  // 10 is never among the beams, but it can lie there already.
+  const [fixed, rest] = parts[0] === TOO_EASY ? parts : parts[1] === TOO_EASY ? [parts[1], parts[0]] : [0, 0];
+  if (fixed > 0) return toMixed(rng, level, fixed, pieces(rng, rest, later), problem, 0);
+  const told = operation === 'minus' ? problem : null;
   const [first, second] = rng.shuffle(parts) as [number, number];
-  // Later some of it is bridged already, and the rest takes two beams.
-  if (level >= 3 && second >= 4 && rng.chance(0.5)) {
-    const piece = rng.int(1, second - 1);
-    return { kind: 'mixed', gap, laid: first, stock: mixedStock(rng, [piece, second - piece], second), most: 2, as };
-  }
-  // And later still, one of the beams is missing and has to be made of two.
-  if (level >= 5 && second >= 4 && rng.chance(0.5)) {
-    const piece = rng.int(1, second - 1);
-    const parts3 = [first, piece, second - piece];
-    return { kind: 'mixed', gap, laid: 0, stock: mixedStock(rng, parts3, gap).filter((n) => n !== second || parts3.includes(n)), most: 2, as };
-  }
-  return { kind: 'mixed', gap, laid: 0, stock: mixedStock(rng, [first, second], gap), most: 1, as };
+  const needed = [first, ...pieces(rng, second, later)];
+  return toMixed(rng, level, 0, needed, told, told ? 0 : needed.length - 1);
 }
 
 /** The bridges of a level. `choose` gives problems that suit the player. */
 export function bridgesFor(choose: (count: number) => readonly Problem[], level: number, rng: Rng, count = BRIDGES_PER_LEVEL): Bridge[] {
   const bridges: Bridge[] = [];
+  const same = (one: Bridge, other: Bridge): boolean => one.kind === other.kind && spanOf(one) === spanOf(other);
   for (let tries = 0; tries < 20 && bridges.length < count; tries += 1) {
     for (const problem of choose(count)) {
       const made = toBridge(problem, level, rng);
-      if (made && bridges.length < count) bridges.push(made);
+      // Nothing is asked twice in a row.
+      if (made && bridges.length < count && !(bridges.length > 0 && same(made, bridges.at(-1)!))) bridges.push(made);
     }
   }
-  while (bridges.length < count) bridges.push(toBridge(problemOf('plus', 8, 3 + bridges.length), 1, rng)!);
+  for (let more = 1; bridges.length < count; more += 1) {
+    const made = toBridge(problemOf('plus', 7, 2 + (more % 7)), 1, rng);
+    if (made) bridges.push(made);
+  }
   return bridges;
 }
 
-export interface Outcome {
-  /** Metres from the first edge to the end of the bridge, or tonnes it carries. */
-  total: number;
-  /** Below zero is too little, above is too much, 0 fits. */
-  off: number;
-}
+/** What has to be reached: metres, or tonnes. */
+export const spanOf = (bridge: Bridge): number => (bridge.kind === 'carry' ? bridge.weight : bridge.gap);
 
-export const chosenBeams = (bridge: Bridge, choice: Choice): number[] =>
-  'beams' in choice
-    ? choice.beams.map((place) => (bridge.kind === 'mixed' ? bridge.stock[place]! : 0))
-    : Array.from({ length: choice.count }, () => choice.length);
+/** The beams that are chosen, as lengths. Side by side they are tonnes. */
+export function chosenBeams(bridge: Bridge, choice: Choice): number[] {
+  if ('off' in choice) return bridge.kind === 'cut' ? [Math.max(0, bridge.beam - choice.off)] : [];
+  if ('beams' in choice) return bridge.kind === 'mixed' ? choice.beams.map((place) => bridge.stock[place]!) : [];
+  return Array.from({ length: choice.count }, () => choice.length);
+}
 
 export function build(bridge: Bridge, choice: Choice): Outcome {
-  const chosen = sum(chosenBeams(bridge, choice));
-  if (bridge.kind === 'carry') return { total: chosen, off: chosen - bridge.weight };
-  const total = bridge.laid + chosen;
-  return { total, off: total - bridge.gap };
+  const off = (bridge.kind === 'mixed' ? bridge.laid : 0) + sumOf(chosenBeams(bridge, choice)) - spanOf(bridge);
+  if (off === 0) return 'right';
+  return bridge.kind === 'carry' ? (off < 0 ? 'few' : 'many') : off < 0 ? 'short' : 'long';
 }
 
-/** The problems in a bridge that fits, as the player built it. */
-export function problemsIn(bridge: Bridge, choice: Choice): Problem[] {
-  if ('count' in choice) {
-    const { count, length } = choice;
-    if (bridge.kind === 'equal' && bridge.as === 'double') return [problemOf('double', length, 2)];
-    return [bridge.kind === 'equal' && bridge.as === 'times' ? problemOf('times', count, length) : problemOf('divide', count * length, length)];
+/** Whether this length goes up in the opening, within the tables. 12 × 2 is right too, but nobody practises it here. */
+const inTables = (gap: number, length: number): boolean => length > 1 && length <= 10 && gap % length === 0 && gap / length <= 10;
+
+/** A choice that is right, and as much as possible like the one that was given. */
+export function rightChoice(bridge: Bridge, given: Choice): Choice {
+  if (bridge.kind === 'mixed') return { beams: nearestWay(bridge.stock, bridge.gap - bridge.laid, 'beams' in given ? given.beams : [], bridge.way) };
+  if (bridge.kind === 'cut') return { off: bridge.beam - bridge.gap };
+  if (bridge.kind === 'carry') return { length: bridge.each, count: bridge.weight / bridge.each };
+  const length = 'length' in given && inTables(bridge.gap, given.length) ? given.length : bridge.length;
+  return { length, count: bridge.gap / length };
+}
+
+/** What is chosen before anything is pressed. */
+export function nothing(bridge: Bridge): Choice {
+  if (bridge.kind === 'mixed') return { beams: [] };
+  return bridge.kind === 'cut' ? { off: 0 } : { length: bridge.kind === 'carry' ? bridge.each : 0, count: 0 };
+}
+
+/** What is chosen when the second try starts: the beams that were right, or a length that goes up. */
+export function afterMiss(bridge: Bridge, given: Choice): Choice {
+  const right = rightChoice(bridge, given);
+  if ('beams' in right && bridge.kind === 'mixed') return { beams: staysOf(bridge.stock, right.beams, 'beams' in given ? given.beams : []) };
+  // The number of beams stays when the length does, to be made more or fewer.
+  return 'length' in right ? { length: right.length, count: 'length' in given && given.length === right.length ? given.count : 0 } : nothing(bridge);
+}
+
+/** What is told when a bridge is filled with this choice. */
+export function practisedIn(bridge: Bridge, choice: Choice): Problem[] {
+  if (bridge.kind === 'mixed') return [...(bridge.problem ? [bridge.problem] : []), ...(bridge.most > 0 ? sumsAlong(chosenBeams(bridge, choice)).slice(-bridge.most) : [])];
+  if (bridge.kind === 'equal' && 'length' in choice && choice.length !== bridge.length && inTables(bridge.gap, choice.length)) {
+    // Another length than it was made with, which goes up too.
+    return [bridge.problem.operation === 'divide' ? problemOf('divide', bridge.gap, choice.length) : problemOf('times', choice.count, choice.length)];
   }
-  if (bridge.kind !== 'mixed') return [];
-  const beams = chosenBeams(bridge, choice);
-  let at = bridge.laid || beams.shift()!;
-  const problems = beams.map((beam, i) => {
-    const last = i === beams.length - 1;
-    const step = last && bridge.as === 'minus' ? problemOf('minus', bridge.gap, at) : problemOf('plus', at, beam, last && bridge.as === 'missing' ? 'b' : 'c');
-    at += beam;
-    return step;
-  });
-  return problems.slice(-bridge.most);
+  return [bridge.problem];
 }

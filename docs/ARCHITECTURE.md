@@ -265,6 +265,12 @@ miss shows, the picture, the voice, and the button to go on. It keeps the focus 
 screen reader about the miss and the help. `missed` is one of `MISSES` (`src/games/misses.ts`). Do not write lines of your own with
 how far off it was.
 
+**`useSteps(running, count, seconds)`** (`src/games/useSteps.ts`) counts the steps while the scene shows how it is done.
+
+**`offer`** (`src/games/offer.ts`) makes what a player chooses among when several numbers make a sum: the right ones among
+likely mistakes, never a 10, and so that neither luck nor the last digit finds them. It gives null when the numbers allow no such
+choice. `nearestWay` and `staysOf` say which of the chosen ones were right and stay for the second try.
+
 **`lesson`** is the picture, from `src/teach`:
 
 | | |

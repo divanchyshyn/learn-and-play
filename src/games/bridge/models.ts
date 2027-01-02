@@ -87,20 +87,34 @@ export function span(lengths: readonly number[]): BufferGeometry {
   return solid.build();
 }
 
-/** Beams side by side under one deck, `long` metres. */
-export function sideBySide(count: number, long: number): BufferGeometry {
+/**
+ * Beams side by side under one deck, `long` metres. There is room for `fits` of them: more stick out towards the player. Too few
+ * give way under the load, `bend` metres in the middle.
+ */
+export function sideBySide(count: number, long: number, { fits = count, bend = 0, deck = true }: { fits?: number; bend?: number; deck?: boolean } = {}): BufferGeometry {
   const solid = new Solid();
-  const apart = Math.min(0.55, (WIDE - 0.5) / Math.max(1, count - 1));
+  const apart = Math.min(0.55, (WIDE - 0.5) / Math.max(1, fits - 1));
+  const flange = Math.min(0.24, apart * 0.8);
+  const sag = (x: number): number => -bend * Math.sin((Math.PI * x) / long);
+  /** As long as the bridge, and bent with it. */
+  const along = (y: number, high: number, wide: number, z: number): BufferGeometry => {
+    const geometry = new BoxGeometry(long, high, wide, bend > 0 ? 8 : 1, 1, 1).translate(long / 2, y, z);
+    const at = geometry.getAttribute('position');
+    if (bend > 0) for (let i = 0; i < at.count; i += 1) at.setY(i, at.getY(i) + sag(at.getX(i)));
+    return geometry;
+  };
   for (let i = 0; i < count; i += 1) {
-    const z = (i - (count - 1) / 2) * apart;
+    const z = (i - (fits - 1) / 2) * apart;
     const colour = colours[i % 2]!;
-    const flange = Math.min(0.24, apart * 0.8);
-    solid.add(bar(long, 0.07, flange).translate(long / 2, -0.13, z), colour);
-    solid.add(bar(long, DEEP - 0.2, 0.06).translate(long / 2, -0.1 - (DEEP - 0.1) / 2, z), colour);
-    solid.add(bar(long, 0.07, flange).translate(long / 2, -DEEP + 0.035, z), colour);
+    solid.add(along(-0.13, 0.07, flange, z), colour);
+    solid.add(along(-0.1 - (DEEP - 0.1) / 2, DEEP - 0.2, 0.06, z), colour);
+    solid.add(along(-DEEP + 0.035, 0.07, flange, z), colour);
   }
-  const planks = Math.round(long / 0.5);
-  for (let k = 0; k < planks; k += 1) solid.add(bar((long / planks) * 0.92, 0.1, WIDE - 0.1).translate((long * (k + 0.5)) / planks, -0.05, 0), { ...finish.timber, colour: BOARDS[(k * 5) % BOARDS.length]! });
+  const planks = deck ? Math.round(long / 0.5) : 0;
+  for (let k = 0; k < planks; k += 1) {
+    const x = (long * (k + 0.5)) / planks;
+    solid.add(bar((long / planks) * 0.92, 0.1, WIDE - 0.1).translate(x, -0.05 + sag(x), 0), { ...finish.timber, colour: BOARDS[(k * 5) % BOARDS.length]! });
+  }
   return solid.build();
 }
 
