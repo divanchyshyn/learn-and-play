@@ -2,7 +2,7 @@
 .plate {
   box-sizing: border-box;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) 1.625rem;
+  grid-template-rows: minmax(0, 1fr) auto;
   width: 100%;
   max-width: 23rem;
   height: 8.5rem;
@@ -21,13 +21,13 @@
 }
 
 .line {
-  overflow: hidden;
+  min-height: 1.625rem;
   font-size: 1.125rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.625rem;
   text-align: center;
-  white-space: nowrap;
+  text-wrap: balance;
 }
 
 .first {
@@ -114,7 +114,14 @@
 /* A phone on its side has little height. */
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
   .plate {
-    height: 6.25rem;
+    height: 5.875rem;
     padding-inline: 0.25rem;
+  }
+
+  /* A long line takes two, and a little from the drawing. */
+  .line {
+    min-height: 0;
+    font-size: 0.9375rem;
+    line-height: 1.25;
   }
 }

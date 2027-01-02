@@ -7,6 +7,12 @@ import type { Shot, SumShot } from './rules';
 /** The picture that helps. */
 export const lessonFor = (shot: Shot, language: Language): Lesson => (shot.kind === 'line' ? lineLesson(shot.target, shot.max, language) : lessonOf(shot.problem, language));
 
+/** The equation with its answer. What was to be found roughly is written as it is, because then the two sides are equal. */
+const hit = ({ kind, problem }: Exclude<Shot, { kind: 'line' }>): string => {
+  const line = problemText(problem, String(problem.answer));
+  return kind === 'estimate' ? line.replace('≈', '=') : line;
+};
+
 const nb = {
   /** What the player is told and asked. */
   task: (shot: Shot): string => (shot.kind === 'line' ? `Sett siktet der ${shot.target} er, og skyt.` : nb.sum(shot)),
@@ -29,7 +35,7 @@ const nb = {
         return `Containerne lå på ${known} m. De drev ${b} m ${problem.operation === 'estimate-plus' ? 'lenger ut' : 'nærmere'}. Omtrent hvor er de nå?`;
     }
   },
-  solved: (shot: Shot): string => (shot.kind === 'line' ? `Treff! Der er ${shot.target}.` : `Treff! ${problemText(shot.problem, String(shot.problem.answer))}`),
+  solved: (shot: Shot): string => (shot.kind === 'line' ? `Treff! Der er ${shot.target}.` : `Treff! ${hit(shot)}`),
   /** The same line for the voice. */
   spoken: (line: string): string =>
     line
@@ -67,7 +73,7 @@ const en: typeof nb = {
         return `The containers were at ${known} m. They drifted ${b} m ${problem.operation === 'estimate-plus' ? 'further out' : 'closer'}. About where are they now?`;
     }
   },
-  solved: (shot) => (shot.kind === 'line' ? `Hit! That is ${shot.target}.` : `Hit! ${problemText(shot.problem, String(shot.problem.answer))}`),
+  solved: (shot) => (shot.kind === 'line' ? `Hit! That is ${shot.target}.` : `Hit! ${hit(shot)}`),
   spoken: (line) =>
     line
       .replace(/(\d+) m(?=[ .,])/g, (_, n) => `${n} ${n === '1' ? 'metre' : 'metres'}`)

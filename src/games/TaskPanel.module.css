@@ -39,7 +39,11 @@
     align-items: center;
   }
 
+  /* The button to read aloud under the words, which get the whole width. */
   .helped .line {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
     font-size: 0.875rem;
     line-height: 1.3;
   }
