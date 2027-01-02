@@ -57,27 +57,36 @@ test('opens the workshop from its place in the harbour, and mounts a part', asyn
   expect(problems).toEqual([]);
 });
 
-test('marks a small square first, and chooses it with one more press', async ({ page }) => {
+test('puts the flag on the square that is pressed, and only drives when it is told to', async ({ page }) => {
   test.slow();
   const problems = watch(page, demo);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(demo);
   await page.getByRole('link', { name: 'Slanger og stiger' }).click();
   await page.getByRole('button', { name: 'To spillere' }).click();
-  await page.getByRole('button', { name: /^Pluss/ }).first().click();
+  await page.getByRole('button', { name: 'Pluss' }).click();
   const canvas = page.locator('canvas');
   await expect(canvas).toHaveCSS('opacity', '1', { timeout: 60_000 });
   const { x, y, width, height } = (await canvas.boundingBox())!;
-  const press = () => page.mouse.click(x + width * 0.55, y + height * 0.5);
-  const asks = page.getByText(/^Rute \d+\? Trykk en gang til\.$/);
-  await expect(async () => {
-    await press();
-    await expect(asks).toBeVisible({ timeout: 2000 });
-  }).toPass({ timeout: 60_000 });
-  const square = (await asks.innerText()).match(/\d+/)![0];
-  await press();
-  // Either it is too much or too little, or the crawler goes there.
-  await expect(page.getByText(new RegExp(`^${square} er \\d+ for (lite|mye)|= ${square}\\.`))).toBeVisible({ timeout: 30_000 });
+  const flag = page.getByText(/^Flagget står på \d+\.$/);
+  const drive = page.getByRole('button', { name: 'Kjør' });
+  const put = async (across: number): Promise<number> => {
+    const before = (await flag.allInnerTexts())[0] ?? 'none';
+    await page.mouse.click(x + width * across, y + height * 0.5);
+    await expect(flag).not.toHaveText(before, { timeout: 30_000 });
+    return Number((await flag.innerText()).match(/\d+/)![0]);
+  };
+  await expect(drive).toBeDisabled();
+  const first = await put(0.55);
+  // A finger covers more than a small square. So a press is never an answer: it can be moved, by one square too.
+  const second = await put(0.75);
+  expect(second - first).toBe(2);
+  await page.getByRole('button', { name: 'Én tilbake' }).click();
+  await expect(flag).toHaveText(`Flagget står på ${second - 1}.`);
+  await expect(page.getByText('Trykk Kjør.')).toBeVisible();
+  await drive.click();
+  // Either it was not there, or the vehicle goes there.
+  await expect(page.getByText(new RegExp(`^Det var ikke der\\.|= ${second - 1}\\.`)).first()).toBeVisible({ timeout: 30_000 });
   expect(problems).toEqual([]);
 });
 

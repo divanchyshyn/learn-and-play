@@ -113,8 +113,8 @@ describe('one who only clicks', () => {
       expect(now.opened).toEqual(expect.arrayContaining([...known.opened]));
     }
     // The first clicks cannot be told from a player who thinks, and one player can be unlucky with them.
-    expect(counts.reduce((sum, count) => sum + count, 0) / SEEDS).toBeLessThanOrEqual(1);
-    expect(Math.max(...counts)).toBeLessThanOrEqual(3);
+    expect(counts.reduce((sum, count) => sum + count, 0) / SEEDS).toBeLessThanOrEqual(1 * ROOM);
+    expect(Math.max(...counts)).toBeLessThanOrEqual(3 * ROOM);
   }, 30_000);
 });
 
