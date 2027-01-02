@@ -4,7 +4,7 @@ import type { Skill } from '../skill';
 /** Building and picturing, for `stack`. Whoever builds the game may change the facts, and nothing else. */
 export const BUILDING: readonly Skill[] = [
   practised({ id: 'build', topic: 'building', strand: 'space', stage: 1, name: { nb: 'Bygge etter en tegning', en: 'Build from a drawing' }, after: [] }, [
-    'row', 'tower', 'stairs', 'corner', 'two-deep', 'bridge', 'hidden',
+    'row', 'angle', 'tower', 'apart', 'stairs', 'corner', 'peak', 'diagonal', 'wall', 'tall', 'two-deep', 'winding', 'bridge', 'high-bridge', 'hidden',
   ]),
   practised({ id: 'cubes', topic: 'building', strand: 'space', stage: 2, name: { nb: 'Telle også det som er skjult', en: 'Count what is hidden too' }, after: ['build'] }, [
     'row', 'one-hidden', 'two-high', 'stairs', 'two-hidden', 'three-high', 'many-hidden',
