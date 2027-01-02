@@ -135,4 +135,3 @@ const en: typeof nb = {
 };
 
 export const WORDS = { nb, en };
-export type GrownUpWords = typeof nb;

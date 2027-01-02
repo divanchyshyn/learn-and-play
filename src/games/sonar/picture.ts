@@ -305,7 +305,6 @@ export function paintOver(context: Context, size: number, kind: Kind, marks: rea
 /** The pictures of the sonar: a little more than twice as wide as they are high. */
 const WIDTH = 690;
 const HIGH = 300;
-export const SONAR_SHAPE = WIDTH / HIGH;
 /** Where the wreck lies in it. */
 const MIDDLE = [WIDTH * 0.56, HIGH * 0.5] as const;
 /** The bottom straight below the sonar: a dark stripe with a bright edge. */

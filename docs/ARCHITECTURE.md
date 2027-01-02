@@ -250,7 +250,7 @@ const next = () => tries.goOn(() => {
 | `reading` | Seconds it takes to read the task and answer. A **wrong** answer that is quicker is a click. Set it to what the quickest thoughtful player needs, not to what most need |
 | `tries` | 2 unless the game says something else |
 | `ready` | False while the question cannot be seen or answered yet. Time does not count then, nor while the page is hidden |
-| `tell(how)` | Called exactly once for each task that got an answer, when its end is **seen**. Also when the player leaves after a miss, or while the scene still shows the last answer. Call `solveTask` only here |
+| `tell(how)` | Called exactly once for each task that got an answer, when its end is **seen**. Also when the player leaves after a miss, or while the scene still shows the last answer, and when the page is closed. Call `solveTask` only here |
 | `phase` | `asking`, `helping` (a miss has been shown), `showing` (the game does it), `done` |
 | `open` | The only thing that opens the controls |
 | `answer(right, seconds)` | `seconds` is how long the scene takes to show it. Until then `busy` is true and nothing else changes. It plays the sounds `solved` and `missed` |
