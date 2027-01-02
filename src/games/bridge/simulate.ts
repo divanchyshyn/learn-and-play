@@ -1,4 +1,4 @@
-import { blindly, defineSimulation, someOf } from '../../test/simulation';
+import { blindly, defineSimulation, someOf, sumsTake, sumTakes, TAKES } from '../../test/simulation';
 import type { Task } from '../../test/simulation';
 import { afterMiss, bridgesFor, build, chosenBeams, MOST_EQUAL, nothing, practisedIn, rightChoice } from './rules';
 import type { Bridge, Choice } from './rules';
@@ -30,12 +30,26 @@ export function luckOf(bridge: Bridge): Task['blind'] {
   return [best(sizes), best(sizes.filter(({ beams }) => beams.length > start.length && start.every((i) => beams.includes(i)) && !(start.length === 0 && beams.length === 1 && beams[0] === wrong.beams[0])))];
 }
 
+/** Beams are looked through, worked out and lifted, and a lorry drives over. */
+function secondsFor(bridge: Bridge, right: Choice): number {
+  const around = TAKES.question + TAKES.press + TAKES.picture;
+  if (bridge.kind === 'mixed') {
+    const beams = [...(bridge.laid > 0 ? [bridge.laid] : []), ...chosenBeams(bridge, right)];
+    const sum = { a: bridge.gap, b: 0, c: 0 };
+    // One sum for each beam after the first, and when there are several of them, one that did not fit.
+    const sums = Math.max(1, beams.length - 1) + ('beams' in right && right.beams.length > 1 ? 1 : 0);
+    return around + TAKES.look * bridge.stock.length + sums * sumTakes(sum) + TAKES.place * ('beams' in right ? right.beams.length : 1);
+  }
+  // A length and how many, or how much to cut off.
+  const choices = bridge.kind === 'equal' ? TAKES.look * bridge.stock.length + TAKES.place : 0;
+  return around + sumsTake([bridge.problem]) + choices + TAKES.place;
+}
+
 export default defineSimulation({
-  // Beams are looked through and lifted, and a lorry drives over.
   tasks: ({ chooseProblems }, level, rng) => bridgesFor((count) => chooseProblems(count), level, rng).map((bridge) => {
     const right = rightChoice(bridge, nothing(bridge));
     const problems = practisedIn(bridge, right);
     const offered = bridge.kind === 'mixed' || bridge.kind === 'equal' ? bridge.stock : [];
-    return { problems, seconds: 14 + 6 * Math.max(1, bridge.kind === 'mixed' ? chosenBeams(bridge, right).length - 1 : 1), offered, blind: luckOf(bridge) };
+    return { problems, seconds: secondsFor(bridge, right), offered, blind: luckOf(bridge) };
   }),
 });

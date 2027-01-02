@@ -47,8 +47,20 @@ export const FIRST_TANK = TANK / 2;
  */
 export const PAID_PER_TASK = 3;
 
+/** How a game pays for its tasks: for how many of the problems in each, and how many times what they are worth. */
+export interface Tariff {
+  paid?: number | undefined;
+  worth?: number | undefined;
+}
+
+/**
+ * The share that is paid between many clicks, when a right answer is most likely luck. Without it, somebody who presses at random in a
+ * game with long tasks earns nearly as much a minute as one who works them out. After a few tasks that are thought about, all of it is paid again.
+ */
+export const RUSHED_SHARE = 0.25;
+
 /** Whole kroner for a task: the dearest problems in it, so that their order does not matter. */
-export function payFor(solved: readonly Solved[], paid = PAID_PER_TASK): number {
+export function payFor(solved: readonly Solved[], { paid = PAID_PER_TASK, worth = 1 }: Tariff = {}, rushed = false): number {
   const kroner = solved.map(({ problem, how }) => worthOf(problem.skill) * SHARE[how]).sort((a, b) => b - a);
-  return Math.ceil(kroner.slice(0, paid).reduce((sum, pay) => sum + pay, 0));
+  return Math.ceil(kroner.slice(0, paid).reduce((sum, pay) => sum + pay, 0) * worth * (rushed ? RUSHED_SHARE : 1));
 }

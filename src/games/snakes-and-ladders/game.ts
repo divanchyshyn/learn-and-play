@@ -9,5 +9,7 @@ export default defineGame({
   levels: 20,
   // A turn has two sums, and is paid as one task.
   paid: 1,
+  // A turn takes twice as long as a task in the other games. It still never pays as two sums do.
+  worth: 1.5,
   load: () => import('./Play'),
 });

@@ -63,7 +63,7 @@ describe('pay', () => {
     const solved = [sum, sum, sum, sum, product].map((problem) => ({ problem, how: 'alone' as const }));
     expect(progress.solveTask(solved).kroner).toBe(worthOf('table7') + 2 * worthOf('plus20'));
     expect(progress.store.getState().memory.solved).toBe(5);
-    expect(progress.solveTask(solved, 1).kroner).toBe(worthOf('table7'));
+    expect(progress.solveTask(solved, { paid: 1 }).kroner).toBe(worthOf('table7'));
   });
 
   it('pays something for every skill', () => {

@@ -87,7 +87,7 @@ export const TASKS = [3, 4, 6] as const;
 export const newShifts = (): Shifts => ({ jobs: 3, tasks: 4, now: null, nr: 0, turn: 0, played: {}, offered: {}, before: [], weather: null, unpaid: 0, owed: 0 });
 
 /** Two open places, so that there is a choice and it is easy. */
-const CHOICE = 2;
+export const CHOICE = 2;
 /** So many times as many clicks as tasks end a job too. Each takes long enough that clicking is not the quickest way. */
 const PATIENCE = 2;
 /** This share of the tasks in a job has to go well before the next level of the game opens. */

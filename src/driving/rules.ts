@@ -18,11 +18,11 @@ export const litresIn = (ml: number): number => Math.ceil(ml / LITRE);
 /** Litres. Never less at once. */
 const LEAST_SOLD = 2;
 /**
- * The price of a litre, 3 kr for a new player: some kroner that never change, and a share of what a solved problem pays. So it rises more
+ * The price of a litre, about 2.60 kr for a new player: some kroner that never change, and a share of what a solved problem pays. So it rises more
  * slowly than the pay. `driving/rules.test.ts` checks that a minute of play buys about a minute at full speed or more.
  */
-const LITRE_BASE = 1.2;
-const LITRE_SHARE = 0.36;
+const LITRE_BASE = 1;
+const LITRE_SHARE = 0.32;
 
 export interface FuelOffer {
   litres: number;

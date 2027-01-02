@@ -7,5 +7,7 @@ export default defineGame({
   order: 40,
   skills: SKILLS_USED,
   levels: 20,
+  // Many clues are read for one code.
+  worth: 1.2,
   load: () => import('./Play'),
 });

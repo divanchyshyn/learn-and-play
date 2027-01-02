@@ -1,56 +1,41 @@
+import { workplaces, comeHome } from '../shift/shift';
 import type { GameDefinition } from '../games/contract';
 import { INSTALLED } from '../games/installed';
 import { games } from '../games/registry';
-import { createRng, skillOf, SKILLS } from '../maths';
-import type { How, Practice, Rng, SkillId, Strand, TopicId } from '../maths';
+import { createRng } from '../maths';
+import type { How, Practice, Rng, SkillId } from '../maths';
+import { TANK } from '../progress';
 import { createProgress } from '../progress/store';
 import type { ProgressStore } from '../progress/store';
-import { defineSimulation } from './simulation';
+import { activeShift, countTask, isOver, refresh, startShift } from '../shift/rules';
 import type { Simulation, Task } from './simulation';
 
-export interface SimulatedGame extends Pick<GameDefinition, 'skills' | 'levels' | 'paid'>, Simulation {
+export interface SimulatedGame extends Pick<GameDefinition, 'skills' | 'levels' | 'paid' | 'worth' | 'alike'>, Simulation {
   slug: string;
 }
 
 const SIMULATIONS = import.meta.glob<{ default: Simulation }>('../games/*/simulate.ts', { eager: true });
 
 /** Every game there is, with how it is played. */
-export const simulated: readonly SimulatedGame[] = games.map(({ slug, skills, levels, paid }) => {
+export const simulated: readonly SimulatedGame[] = games.map(({ slug, skills, levels, paid, worth, alike }) => {
   const simulation = SIMULATIONS[`../games/${slug}/simulate.ts`]?.default;
   if (!simulation) throw new Error(`Add src/games/${slug}/simulate.ts, so that the simulated players can play it`);
-  return { slug, skills, levels, paid, ...simulation };
+  return { slug, skills, levels, ...(paid !== undefined && { paid }), ...(worth !== undefined && { worth }), ...(alike !== undefined && { alike }), ...simulation };
 });
-
-/** What the games that are not made yet will practise. */
-const PLANNED: Readonly<Record<string, readonly TopicId[]>> = {
-  line: ['line'], balance: ['balance'], sonar: ['map'], plates: ['shapes'], stack: ['building'], signals: ['patterns'], clock: ['time'],
-};
-
-/**
- * Stand-ins for them, so that the whole ladder can be climbed already. Each goes away by itself when a real game lists its
- * skills.
- */
-export const pretended: readonly SimulatedGame[] = Object.entries(PLANNED).flatMap(([slug, topics]): SimulatedGame[] => {
-  const [first, ...others] = SKILLS.filter(({ id, topic }) => topics.includes(topic) && !INSTALLED.has(id)).map(({ id }) => id);
-  return first === undefined ? [] : [{
-    slug: `pretend-${slug}`, skills: [first, ...others], levels: 20,
-    ...defineSimulation({
-      tasks: ({ choosePractice }) => choosePractice(4).map((practice) => ({ problems: [practice], seconds: skillOf(practice.skill).stage === 1 ? 20 : 30, offered: [], blind: [0.08, 0.1] })),
-    }),
-  }];
-});
-
-/** All that is planned, and the progress of somebody who has all of it. */
-export const everyGame: readonly SimulatedGame[] = [...simulated, ...pretended];
-export const everySkill: ReadonlySet<SkillId> = new Set<SkillId>([...INSTALLED, ...pretended.flatMap(({ skills }) => skills)]);
 
 export interface Player {
   /** One who thinks: how often the first try is right, and the second after a miss. Null for one who only clicks. */
   thinks: { alone: number; helped: number } | null;
 }
 
+/** One who is sure of what is asked, one who thinks, one who has to practise, one who struggles, and one who is right half of the time. */
+export const SURE: Player = { thinks: { alone: 0.95, helped: 0.8 } };
 export const THINKER: Player = { thinks: { alone: 0.85, helped: 0.7 } };
+export const LEARNER: Player = { thinks: { alone: 0.8, helped: 0.8 } };
 export const STRUGGLER: Player = { thinks: { alone: 0.55, helped: 0.5 } };
+export const HALF: Player = { thinks: { alone: 0.5, helped: 0.5 } };
+/** One who takes the time, but does not know it: right one time in four. */
+export const GUESSER: Player = { thinks: { alone: 0.25, helped: 0.25 } };
 export const CLICKER: Player = { thinks: null };
 
 /** Seconds a press without thought takes, with the picture that follows, and for the game to show how it is done. */
@@ -58,84 +43,112 @@ const PRESS = 5;
 const SHOWS = 5;
 
 /** How a task ends for a player, and how long it took. */
-export function attempt({ thinks }: Player, { seconds, blind }: Task, rng: Rng, endless = false): { how: How; seconds: number } {
+export function attempt({ thinks }: Player, { seconds, blind }: Task, rng: Rng): { how: How; seconds: number } {
   const [first, second] = thinks ? [thinks.alone, thinks.helped] : blind;
   const each = thinks ? seconds : PRESS;
   // The second try is shorter: the most of it is known.
   const again = thinks ? seconds / 2 : PRESS;
   if (rng.chance(first)) return { how: 'alone', seconds: each };
-  let tries = 1;
-  while (endless && !rng.chance(second)) tries += 1;
-  if (endless || rng.chance(second)) return { how: 'helped', seconds: each + tries * again };
+  if (rng.chance(second)) return { how: 'helped', seconds: each + again };
   return { how: thinks ? 'shown' : 'clicked', seconds: each + again + SHOWS };
 }
 
 export interface Played extends Practice {
   how: How;
   slug: string;
+  task: Task;
+  seconds: number;
+  /** What the task paid, without what the shift gives. */
+  kroner: number;
+  /** The number of the shift, from 1. */
+  shift: number;
+}
+
+export interface Visits {
+  seed: number | string;
+  games?: readonly SimulatedGame[];
+  installed?: ReadonlySet<SkillId>;
+  /** A saved file to go on from, instead of an empty memory. */
+  from?: string;
+  /** Which of the open places the player goes to. Left out: any of them. */
+  chooses?: (open: readonly string[], rng: Rng) => string;
+  /** The date where the player is. */
+  today?: () => string;
+}
+
+/**
+ * Somebody who plays one shift after the other, with the rules and the weather of `src/shift/`, and a memory that learns from every
+ * task, as on a device. `next` plays one task. What a shift gives is used at once: kroner are kept, and fuel is burnt.
+ */
+export function visit(player: Player, { seed, games: some = simulated, installed = INSTALLED, from, chooses = (open, rng) => rng.pick(open), today = () => '2027-01-01' }: Visits) {
+  const rng = createRng(`simulated ${seed}`);
+  const progress = createProgress(null, { installed, today });
+  if (from !== undefined) {
+    progress.importFile(from);
+    // The shift goes on, with the games that are here.
+    progress.changeShifts((shifts) => refresh(shifts, workplaces(some, progress), today()));
+  }
+  const shiftsNow = () => progress.store.getState().shifts;
+  let game: SimulatedGame | undefined;
+  let left: Task[] = [];
+
+  const next = (): Played => {
+    while (!activeShift(shiftsNow())) progress.changeShifts((shifts) => startShift(shifts, workplaces(some, progress), today()));
+    if (!game) {
+      const slug = chooses(activeShift(shiftsNow())!.job.open, rng);
+      game = some.find((one) => one.slug === slug)!;
+      left = game.tasks(hostOf(progress, game, rng), Math.min(game.levels, progress.levelOf(slug)), rng);
+    }
+    const { slug, levels } = game;
+    const level = Math.min(levels, progress.levelOf(slug));
+    const task = left.shift();
+    if (!task || task.problems.length === 0) throw new Error(`${slug} gives a task without a problem at level ${level}`);
+    const { how, seconds } = attempt(player, task, rng);
+    const { kroner } = progress.solveTask(task.problems.map((problem) => ({ problem, how })), game);
+    const played: Played = { skill: task.problems[0]!.skill, fact: task.problems[0]!.fact, how, slug, task, seconds, kroner, shift: shiftsNow().nr };
+    progress.changeShifts((shifts) => countTask(shifts, slug, task.problems.map(() => how), level));
+    if (left.length === 0) progress.reachLevel(slug, Math.min(levels, level + 1));
+    if (isOver(activeShift(shiftsNow())!)) {
+      const launched = Object.entries(progress.store.getState().vehicles).filter(([, one]) => one.launched).map(([name]) => name).reverse();
+      comeHome(some, launched, progress, today());
+      for (const name of launched) progress.burnFuel(name, TANK);
+      game = undefined;
+    } else if (left.length === 0) {
+      left = game.tasks(hostOf(progress, game, rng), Math.min(levels, progress.levelOf(slug)), rng);
+    }
+    return played;
+  };
+  return { progress, next, rng };
 }
 
 export interface Run {
   progress: ProgressStore;
   /** The first problem of every task, in order. */
   tasks: readonly Played[];
+  /** What the tasks paid and how long they took. */
   kroner: number;
   seconds: number;
 }
 
-export interface Plan {
+export interface Plan extends Visits {
   tasks: number;
-  seed: number | string;
-  games?: readonly SimulatedGame[];
-  installed?: ReadonlySet<SkillId>;
-  /** A saved file to go on from, instead of an empty memory. */
-  from?: string;
   /** Called after each task. */
   after?: (progress: ProgressStore, tasks: number) => void;
 }
 
-const JOB = 4;
-
-/** The games in the order of a shift, as in `docs/LEARNING.md`: one with numbers, one with space or patterns in turn, and one that is free. */
-function turns(some: readonly SimulatedGame[], rng: Rng): () => SimulatedGame {
-  const of = (...strands: readonly Strand[]): readonly SimulatedGame[] => {
-    const fit = some.filter(({ skills }) => strands.includes(skillOf(skills[0]).strand));
-    return fit.length > 0 ? fit : some;
-  };
-  const kinds = [of('number'), of('space'), some, of('number'), of('pattern'), some];
-  let [done, game] = [0, some[0]!];
-  return () => {
-    if (done % JOB === 0) game = rng.pick(kinds[(done / JOB) % kinds.length]!);
-    done += 1;
-    return game;
-  };
-}
-
-/** Plays tasks in shifts, from an empty memory that learns from every one of them, as on a device. */
-export function play(player: Player, { tasks: most, seed, games: some = everyGame, installed = everySkill, from, after }: Plan): Run {
-  const rng = createRng(`simulated ${seed}`);
-  const progress = createProgress(null, { installed, today: () => '2027-01-01' });
-  if (from !== undefined) progress.importFile(from);
-  const begun = new Map<string, { left: Task[]; level: number }>();
+/** So many tasks in a row. */
+export function play(player: Player, { tasks: most, after, ...visits }: Plan): Run {
+  const { progress, next } = visit(player, visits);
   const tasks: Played[] = [];
-  const next = turns(some, rng);
-  let [kroner, spent] = [0, 0];
+  let [kroner, seconds] = [0, 0];
   while (tasks.length < most) {
-    const game = next();
-    let now = begun.get(game.slug);
-    if (!now) begun.set(game.slug, now = { left: [], level: 0 });
-    if (now.left.length === 0) {
-      now.level = Math.min(game.levels, now.level + 1);
-      now.left = game.tasks(hostOf(progress, game, rng), now.level, rng);
-    }
-    const task = now.left.shift()!;
-    const { how, seconds } = attempt(player, task, rng, game.endless);
-    kroner += progress.solveTask(task.problems.map((problem) => ({ problem, how })), game.paid).kroner;
-    spent += seconds;
-    tasks.push({ skill: task.problems[0]!.skill, fact: task.problems[0]!.fact, how, slug: game.slug });
+    const played = next();
+    tasks.push(played);
+    kroner += played.kroner;
+    seconds += played.seconds;
     after?.(progress, tasks.length);
   }
-  return { progress, tasks, kroner, seconds: spent };
+  return { progress, tasks, kroner, seconds };
 }
 
 /** What a game gets to choose with, as from the app. */

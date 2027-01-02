@@ -7,5 +7,7 @@ export default defineGame({
   order: 80,
   skills: SKILLS_USED,
   levels: LEVELS,
+  // The line is looked along, and two places are filled.
+  worth: 1.2,
   load: () => import('./Play'),
 });

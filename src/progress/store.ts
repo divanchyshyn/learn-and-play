@@ -1,11 +1,12 @@
 import { createStore } from 'zustand/vanilla';
 import { INSTALLED } from '../games/installed';
-import { choosePractice, chooseProblems, createRng, isSkillId, remember } from '../maths';
+import { choosePractice, chooseProblems, createRng, isRushed, isSkillId, remember } from '../maths';
 import type { Language } from '../language';
 import type { Course, MathsMemory, Practice, Problem, SkillId, Solved } from '../maths';
 import { addSeconds, addTask, dateOf } from './days';
 import type { Days } from './days';
 import { payFor, TANK } from './pay';
+import type { Tariff } from './pay';
 import { fuelIn, newProgress, readProgress, writeProgress } from './saved';
 import type { Price, Progress, Reading } from './saved';
 import type { Reward, Shifts } from '../shift/rules';
@@ -93,7 +94,8 @@ export function createProgress(storage: SaveStorage | null, { installed = INSTAL
   /** What was in the storage when this page last looked. */
   let latest: string | null = null;
   const save = (): void => {
-    if (newer) return;
+    // Simulated players have no storage, and writing is a tenth of their time.
+    if (newer || !storage) return;
     latest = writeProgress(store.getState());
     attempt((to) => to.setItem(SAVE_KEY, latest!));
   };
@@ -129,12 +131,12 @@ export function createProgress(storage: SaveStorage | null, { installed = INSTAL
 
     /**
      * Games call this when a task has ended, with every problem in it. It
-     * updates the memory and pays, for `paid` of them at most. Nothing is ever taken away.
+     * updates the memory and pays, as the game does. Nothing is ever taken away.
      */
-    solveTask(solved: readonly Solved[], paid?: number): Payment {
+    solveTask(solved: readonly Solved[], tariff?: Tariff): Payment {
       const before = get();
       const learned = learn(solved);
-      const kroner = payFor(solved, paid);
+      const kroner = payFor(solved, tariff, isRushed(learned.memory));
       store.setState({ ...learned, kroner: before.kroner + kroner });
       return { kroner, opened: learned.memory.opened.filter((id) => !before.memory.opened.includes(id)) };
     },

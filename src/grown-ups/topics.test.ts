@@ -56,7 +56,7 @@ it('shows a topic only when a game practises it, and says nothing of what is mis
 it.each(['nb', 'en'] as const)('says why an open skill rests, in %s', (language) => {
   const memory: MathsMemory = {
     ...emptyMemory(), tasks: 20, opened: ['bonds20', 'plus20', 'minus20', 'table3'],
-    facts: { '2+3': { strength: 1, last: 1 } }, recent: { plus20: { answers: '', until: 40 } },
+    facts: { '2+3': { strength: 1, last: 1 } }, recent: { plus20: { answers: '', until: 40, points: 0, passed: false } },
   };
   const statusOf = (course: Course, id: SkillId) => topicsOf(memory, course, language).flatMap(({ skills }) => skills).find((skill) => skill.id === id)!.status;
   const { early, tired } = WORDS[language].skill;

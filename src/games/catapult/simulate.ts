@@ -1,4 +1,4 @@
-import { blindly, defineSimulation } from '../../test/simulation';
+import { blindly, defineSimulation, sumTakes, TAKES } from '../../test/simulation';
 import type { Task } from '../../test/simulation';
 import { land, levers, practisedIn, shotsFor, snapOf } from './rules';
 import type { Shot } from './rules';
@@ -11,8 +11,11 @@ export function luckOf(shot: Shot): Task['blind'] {
   return blindly(all.filter((given) => land(shot, given).found === 'hit').length, all.length);
 }
 
+/** One number is worked out, wound in and shot, or found on the line by halving it twice in thought. */
+const secondsFor = (shot: Shot): number => TAKES.question
+  + (shot.kind === 'line' ? 3 * TAKES.look + TAKES.place : sumTakes(shot.problem) + 2 * TAKES.press) + TAKES.press + TAKES.picture;
+
 export default defineSimulation({
-  // One number is worked out, wound in and shot, or found on the line.
   tasks: ({ choosePractice }, level, rng) => shotsFor((count) => choosePractice(count), level, rng)
-    .map((shot) => ({ problems: [practisedIn(shot)], seconds: shot.kind === 'line' ? 11 : 15, offered: [], blind: luckOf(shot) })),
+    .map((shot) => ({ problems: [practisedIn(shot)], seconds: secondsFor(shot), offered: [], blind: luckOf(shot) })),
 });

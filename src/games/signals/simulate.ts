@@ -1,9 +1,17 @@
-import { defineSimulation, blindly } from '../../test/simulation';
+import { blindly, defineSimulation, TAKES } from '../../test/simulation';
 import { MOST, secondTry, tasksFor } from './rules';
 import type { Task } from './rules';
 
-/** How long each takes one who thinks: looking along the line, and for a pattern that grows also working out the step. */
-const seconds = (task: Task): number => (task.kind === 'numbers' ? (task.practice.skill === 'grow' ? 35 : 22) : 18);
+/** Looking along the line, and for numbers finding the step and working out each of the two that are dark. */
+function secondsFor(task: Task): number {
+  const around = TAKES.question + TAKES.press + TAKES.picture;
+  switch (task.kind) {
+    case 'repeat': return around + TAKES.look * (task.line.length - task.gaps.length) + TAKES.place * task.gaps.length;
+    case 'fault': return around + TAKES.look * task.shown.length + TAKES.place;
+    // Counting in equal steps is as quick as a small sum. Where the step is to be found, two or three pairs are compared.
+    case 'numbers': return around + task.hidden.length * (TAKES.small + TAKES.place) + (task.practice.skill === 'grow' ? 3 : 1) * TAKES.small;
+  }
+}
 
 /**
  * One who only clicks hoists any flags of the locker, changes any flag of the line to any other in the locker, or sets the
@@ -18,6 +26,6 @@ const blind = (task: Task): readonly [number, number] => {
 
 export default defineSimulation({
   tasks: ({ choosePractice }, level, rng) => tasksFor(choosePractice, level, rng).map((task) => ({
-    problems: [task.practice], seconds: seconds(task), offered: [], blind: blind(task),
+    problems: [task.practice], seconds: secondsFor(task), offered: [], blind: blind(task),
   })),
 });

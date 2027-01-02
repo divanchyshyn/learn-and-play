@@ -1,4 +1,4 @@
-import { defineSimulation } from '../../test/simulation';
+import { defineSimulation, sumTakes, TAKES } from '../../test/simulation';
 import type { Task } from '../../test/simulation';
 import { luckIn, waysIn } from '../offer';
 import { afterMiss, deliver, ordersFor, practisedIn, rightAnswer } from './rules';
@@ -19,10 +19,24 @@ export function luckOf(order: Order): Task['blind'] {
   return [first, best(sets.filter((set) => set.length > start.length && start.every((i) => set.includes(i)) && !(start.length === 0 && set.length === 1 && set[0] === wrong[0])))];
 }
 
+/** The fish are looked through, worked out, caught and hoisted. */
+function secondsFor(order: Order): number {
+  const around = TAKES.question + TAKES.press + TAKES.picture;
+  if (order.kind === 'release') return around + sumTakes(order.problem) + TAKES.place;
+  const caught = order.way.length;
+  const largest = order.kind === 'catch' ? order.goal : order.kind === 'off' ? order.has : order.kind === 'balance' ? order.against[0] + order.against[1] : Math.max(...order.fish);
+  const sum = sumTakes({ a: largest, b: 0, c: 0 });
+  // To cut, every fish is tried against the table, and most are seen at once. A balance has a sum on each side.
+  const sums = order.kind === 'cut' ? caught
+    : order.kind === 'balance' ? 2
+      // One for each after the first, and when several are caught, one that did not fit.
+      : Math.max(1, caught - 1 + ((order.kind === 'catch' && order.crate > 0) || order.kind === 'off' ? 1 : 0)) + (caught > 1 ? 1 : 0);
+  return around + TAKES.look * order.fish.length + sums * sum + TAKES.place * caught;
+}
+
 export default defineSimulation({
-  // The fish are looked through, caught and hoisted.
   tasks: ({ choosePractice }, level, rng) => ordersFor((count) => choosePractice(count), level, rng).map((order) => {
     const problems = practisedIn(order, rightAnswer(order));
-    return { problems, seconds: 14 + 6 * Math.max(1, order.kind === 'release' ? 1 : order.way.length - 1), offered: order.kind === 'release' ? [] : order.fish, blind: luckOf(order) };
+    return { problems, seconds: secondsFor(order), offered: order.kind === 'release' ? [] : order.fish, blind: luckOf(order) };
   }),
 });

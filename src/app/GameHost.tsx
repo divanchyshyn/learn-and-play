@@ -20,7 +20,7 @@ const jobIsOver = (): boolean => {
 
 /** Runs a game, and connects it to the player's progress and to the job in the shift. */
 function Running({ game }: { game: Game }) {
-  const { slug, levels, skills, paid, outside, Component } = game;
+  const { slug, levels, skills, outside, Component } = game;
   const title = game.title[useLanguage()];
   useTitle(title);
   // A game may get fewer levels later, so a saved level can be too high.
@@ -31,7 +31,7 @@ function Running({ game }: { game: Game }) {
       chooseProblems: (count, some = skills) => progress.chooseProblems(some, count, newSeed()),
       choosePractice: (count, some = skills) => progress.choosePractice(some, count, newSeed()),
       solveTask: (solved) => {
-        const pay = progress.solveTask(solved, paid);
+        const pay = progress.solveTask(solved, game);
         noteTask(game, Math.min(progress.levelOf(slug), levels), solved);
         return pay;
       },
@@ -45,7 +45,7 @@ function Running({ game }: { game: Game }) {
       newSeed,
       leave: home,
     }),
-    [game, slug, levels, skills, paid, outside],
+    [game, slug, levels, skills, outside],
   );
   return (
     <>

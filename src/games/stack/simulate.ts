@@ -1,23 +1,18 @@
-import { defineSimulation } from '../../test/simulation';
+import { defineSimulation, TAKES } from '../../test/simulation';
 import { countOf, luck, ON_WHEELS, tasksFor } from './rules';
 import type { Task } from './rules';
 
-/** Looking at where the next container goes, and a press. The crane does not have to be waited for. */
-const PUTS = 1.5;
-/** Setting two wheels, and a press. */
-const SETS = 4;
-/** From the answer until the next task, with a look at the picture. */
-const GOES_ON = 2;
-
-/** Looking and thinking, the presses, and the picture that follows (`LOADS` and `FILLS` in `Scene.tsx`). */
+/** Looking and thinking, the presses, and the picture that follows. */
 function secondsFor(task: Task): number {
+  const around = TAKES.question + TAKES.press + TAKES.picture;
   switch (task.kind) {
-    case 'build': return 4 + PUTS * countOf(task.stack) + 1 + GOES_ON;
-    case 'cubes': return 4 + 0.7 * countOf(task.stack) + SETS + 3 + GOES_ON;
+    case 'build': return around + TAKES.place * countOf(task.stack);
+    // Each is counted, with a sum for what is hidden, and two wheels are set.
+    case 'cubes': return around + TAKES.look * countOf(task.stack) + TAKES.small + 2 * TAKES.press;
     // Each drawing is held against the stack.
-    case 'views': return 5 + 4 * task.given.length + PUTS * countOf(task.stack) + 1 + GOES_ON;
+    case 'views': return around + 2 * TAKES.look * task.given.length + TAKES.place * countOf(task.stack);
     // Two sides are read and multiplied, then the third.
-    case 'volume': return 12 + SETS + 2 + GOES_ON;
+    case 'volume': return around + 3 * TAKES.look + TAKES.small + TAKES.large + 2 * TAKES.press;
   }
 }
 

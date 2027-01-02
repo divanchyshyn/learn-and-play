@@ -2,19 +2,20 @@ import { describe, expect, it } from 'vitest';
 import { INSTALLED } from '../games/installed';
 import { createRng, SKILL_IDS, SKILLS, TOPICS } from '../maths';
 import type { SkillId, TopicId } from '../maths';
-import { createProgress } from '../progress/store';
-import { simulated } from '../test/players';
-import type { Task } from '../test/simulation';
+import { LEARNER, play, simulated, visit } from '../test/players';
+import type { Played } from '../test/players';
 import { vehicles } from '../vehicles/registry';
 import { dearestSeen, LEAST, makeBill, MOST_DEARER, pricedFor, shelfOf } from './rules';
-import { ROOM } from '../test/room';
 
 const PLAYERS = 12;
 
-interface Player {
+interface Builder {
   /** Tasks right at the first try, of ten. */
   sure: number;
-  skills: readonly SkillId[];
+  /** The share of the others that are right at the second. Left out: all of them. */
+  helped?: number;
+  /** An adult has turned everything else off. */
+  skills?: readonly SkillId[];
   /** The games that are played. Left out: all of them. */
   plays?: readonly string[];
   /** Which part is bought next. */
@@ -25,45 +26,25 @@ interface Player {
   on?: readonly SkillId[];
 }
 
-/** Progress after 300 problems, for a few different players. It is slow to make, so they share it. */
+/** Progress after 300 tasks, for a few different players. It is slow to make, so they share it. */
 const practised = Array.from({ length: 4 }, (_, seed) => {
-  const progress = createProgress(null);
-  for (let i = 0; i < 300; i += 1) {
-    progress.solveTask(progress.chooseProblems(SKILL_IDS, 1, `${seed} ${i}`).map((problem) => ({ problem, how: i % 5 > 0 ? 'alone' : 'helped' })));
-  }
+  const { progress } = play(LEARNER, { tasks: 150, seed: `practised ${seed}` });
   progress.buyPart({ vehicle: 'tugboat', part: 'engine', price: progress.store.getState().kroner });
   return progress.exportFile();
 });
 
-/** Plays the games until every vehicle is built and launched. Gives what was solved for each part of each of them. */
-function build(seed: number, { sure, skills, plays, wants, practised: ready, on = [] }: Player): Task[][][] {
-  const rng = createRng(`player ${seed}`);
-  const progress = createProgress(null);
-  /** The tasks left in the level that is begun, and how many levels are begun, for each game. */
-  const begun: Record<string, { left: Task[]; level: number }> = {};
-  const playable = simulated.filter((game) => game.skills.some((id) => skills.includes(id)) && (plays?.includes(game.slug) ?? true));
-  /** The next task in any game. */
-  const solve = (): Task => {
-    const { slug, skills: used, levels, paid, tasks } = rng.pick(playable);
-    const game = (begun[slug] ??= { left: [], level: ready ? 5 : 0 });
-    const some = (only: readonly SkillId[] = used) => only.filter((id) => skills.includes(id));
-    const host = {
-      chooseProblems: (count: number, only?: readonly SkillId[]) => progress.chooseProblems(some(only), count, `${seed} ${rng.next()}`),
-      choosePractice: (count: number, only?: readonly SkillId[]) => progress.choosePractice(some(only), count, `${seed} ${rng.next()}`),
-    };
-    if (game.left.length === 0) {
-      game.level = Math.min(levels, game.level + 1);
-      game.left = tasks(host, game.level, rng);
-    }
-    const task = game.left.shift()!;
-    const how = rng.chance(sure / 10) ? 'alone' : 'helped';
-    progress.solveTask(task.problems.map((problem) => ({ problem, how })), paid);
-    return task;
-  };
-  if (ready) progress.importFile(practised[seed % practised.length]!);
+/** Plays shifts until every vehicle is built and launched. Gives what was solved for each part of each of them. */
+function build(seed: number, { sure, helped = 1, skills, plays, wants, practised: ready, on = [] }: Builder): Played[][][] {
+  const rng = createRng(`builds ${seed}`);
+  const { progress, next: solve } = visit({ thinks: { alone: sure / 10, helped } }, {
+    seed: `player ${seed}`,
+    ...(plays && { games: simulated.filter(({ slug }) => plays.includes(slug)) }),
+    ...(ready && { from: practised[seed % practised.length]! }),
+  });
+  if (skills) progress.switchSkills(SKILL_IDS.filter((id) => !skills.includes(id)), false);
   progress.switchSkills(on, true);
-  const all: Task[][][] = [];
-  let parts: Task[][] = [];
+  const all: Played[][][] = [];
+  let parts: Played[][] = [];
   /** The price of what stood on the shelf before the last purchase. */
   const seen = new Map<string, number>();
   for (;;) {
@@ -91,7 +72,7 @@ function build(seed: number, { sure, skills, plays, wants, practised: ready, on 
     }
     const sorted = [...shelf].sort((a, b) => a.offer.price - b.offer.price);
     const { offer } = wants === 'any' ? rng.pick(shelf) : wants === 'cheapest' ? sorted[0]! : sorted.at(-1)!;
-    const solved: Task[] = [];
+    const solved: Played[] = [];
     while (progress.store.getState().kroner < offer.price) {
       solved.push(solve());
       if (solved.length > 60) throw new Error(`Stuck: ${offer.price} kr for ${offer.part}`);
@@ -104,19 +85,22 @@ function build(seed: number, { sure, skills, plays, wants, practised: ready, on 
 
 const TO_20: SkillId[] = ['bonds20', 'plus20', 'minus20', 'missing20'];
 /** Help pays half, so one who needs much of it solves more for the same part. */
-const players: [string, Player, [least: number, most: number]][] = [
-  ['new, plays everything', { sure: 8, skills: SKILL_IDS, wants: 'any' }, [50, 140]],
-  ['new, takes the dearest part', { sure: 5, skills: SKILL_IDS, wants: 'dearest' }, [50, 190]],
-  ['new, plays three games', { sure: 8.5, skills: SKILL_IDS, plays: ['catapult', 'bridge', 'fishing'], wants: 'any' }, [50, 140]],
+const players: [string, Builder, [least: number, most: number]][] = [
+  ['new, plays everything', { sure: 8, wants: 'any' }, [50, 140]],
+  ['new, takes the dearest part', { sure: 5, wants: 'dearest' }, [50, 190]],
+  ['new, plays three games', { sure: 8.5, plays: ['catapult', 'bridge', 'fishing'], wants: 'any' }, [35, 140]],
+  ['struggles', { sure: 5.5, helped: 0.5, wants: 'any' }, [50, 190]],
   ['only ever practises to 20', { sure: 3, skills: TO_20, wants: 'dearest' }, [50, 190]],
-  ['has practised 300 problems', { sure: 8, skills: SKILL_IDS, wants: 'any', practised: true }, [60, 150]],
+  ['has practised 300 problems', { sure: 8, wants: 'any', practised: true }, [50, 150]],
 ];
 
 describe('a player who only earns from solved problems', () => {
   it.each(players)('%s: always reaches the next part, and finishes', (name, player, [least, most]) => {
     const runs = Array.from({ length: PLAYERS }, (_, seed) => build(seed, player));
-    const problems = (tasks: readonly Task[]) => tasks.reduce((sum, task) => sum + task.problems.length, 0);
+    const problems = (tasks: readonly Played[]) => tasks.reduce((sum, { task }) => sum + task.problems.length, 0);
     let before = 0;
+    // A quarter of an hour a day finishes the first vehicle within four days.
+    for (const run of runs) expect(run[0]!.flat().reduce((sum, { seconds }) => sum + seconds, 0) / 60).toBeLessThanOrEqual(60);
     vehicles.forEach(({ slug }, place) => {
       const built = runs.map((run) => run[place]!);
       const totals = built.map((parts) => problems(parts.flat())).sort((a, b) => a - b);
@@ -124,13 +108,14 @@ describe('a player who only earns from solved problems', () => {
       const longest = Math.max(...built.flat().map((tasks) => tasks.length));
       console.log(`${name}, ${slug}: ${totals[0]}–${totals.at(-1)} problems, ${totals[PLAYERS / 2]} in the middle and ${minutes[PLAYERS / 2]!.toFixed(0)} minutes, at most ${longest} tasks for one part`);
       // The first vehicle is quick, so that something is finished soon. It is half as much for one who has practised, too.
-      expect(totals[PLAYERS / 2]).toBeGreaterThanOrEqual((place === 0 ? least / 2 : least) / ROOM);
-      expect(totals[PLAYERS / 2]).toBeLessThanOrEqual(most * ROOM);
-      expect(longest).toBeLessThanOrEqual(30 * ROOM);
+      expect(totals[PLAYERS / 2]).toBeGreaterThanOrEqual(place === 0 ? least / 2 : least);
+      expect(totals[PLAYERS / 2]).toBeLessThanOrEqual(most);
+      // There is something to buy at least every second shift.
+      expect(longest).toBeLessThanOrEqual(24);
       // Every vehicle is at least about as much work as the one before.
-      expect(minutes[PLAYERS / 2]!).toBeGreaterThanOrEqual((before * 0.9) / ROOM);
+      expect(minutes[PLAYERS / 2]!).toBeGreaterThanOrEqual(before * 0.9);
       before = minutes[PLAYERS / 2]!;
-      expect(Math.max(...built.flat().map((tasks) => tasks.reduce((sum, { seconds }) => sum + seconds, 0) / 60))).toBeLessThanOrEqual(6 * ROOM);
+      expect(Math.max(...built.flat().map((tasks) => tasks.reduce((sum, { seconds }) => sum + seconds, 0) / 60))).toBeLessThanOrEqual(player.helped === undefined ? 6 : 12);
     });
     if (!player.practised) expect(runs.every(([tugboat]) => tugboat![0]!.length === 0)).toBe(true);
   }, 20_000);
@@ -144,11 +129,12 @@ const topics: [string, readonly SkillId[]][] = [
 
 /** An adult may open numbers long before the player has come to them. The prices must still be what the games can pay. */
 it.each(topics)('takes no longer when an adult turns on %s for a new player', (name, on) => {
-  const runs = Array.from({ length: PLAYERS / 2 }, (_, seed) => build(seed, { sure: 8.5, skills: SKILL_IDS, wants: 'any', on }));
-  const minutes = (tasks: readonly Task[]) => tasks.reduce((sum, { seconds }) => sum + seconds, 0) / 60;
+  const runs = Array.from({ length: PLAYERS / 2 }, (_, seed) => build(seed, { sure: 8.5, wants: 'any', on }));
+  const minutes = (tasks: readonly Played[]) => tasks.reduce((sum, { seconds }) => sum + seconds, 0) / 60;
   const slowest = Math.max(...runs.flat().map((parts) => minutes(parts.flat())));
   const longest = Math.max(...runs.flat(2).map(minutes));
   console.log(`${name}: at most ${slowest.toFixed(0)} minutes for a vehicle, and ${longest.toFixed(1)} for a part`);
-  expect(slowest).toBeLessThanOrEqual(40 * ROOM);
-  expect(longest).toBeLessThanOrEqual(5 * ROOM);
+  expect(slowest).toBeLessThanOrEqual(40);
+  // Three long tasks in Roveren are nearly five minutes of it.
+  expect(longest).toBeLessThanOrEqual(5.5);
 });

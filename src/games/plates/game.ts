@@ -7,5 +7,7 @@ export default defineGame({
   // As in `rules.ts`, which is not loaded before the game is opened.
   skills: ['shapes', 'compose', 'mirror', 'parts', 'area'],
   levels: 12,
+  // Plates are looked at one by one, turned and put.
+  worth: 1.2,
   load: () => import('./Play'),
 });

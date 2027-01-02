@@ -7,5 +7,5 @@ export type { Operation, Place, Practice, Problem } from './problem';
 export { STRANDS, TOPICS } from './skill';
 export type { Skill, SkillId, Stage, Strand, TopicId } from './skill';
 export { hasEquations, isSkillId, makeProblem, moneyOf, problemOf, skillOf, SKILL_IDS, SKILLS } from './skills';
-export { choosePractice, chooseProblems, emptyMemory, HOWS, MOST_BACK, MOST_RUSHED, openSkills, remember, resting, RESTS, skillProgress, stagesOf } from './memory';
+export { choosePractice, chooseProblems, emptyMemory, HOWS, isPassed, isRushed, LATELY, MOST_BACK, MOST_POINTS, MOST_RUSHED, openSkills, remember, resting, RESTS, skillProgress, stagesOf } from './memory';
 export type { Course, FactMemory, How, MathsMemory, Rest, SkillProgress, SkillRecord, SkillSwitches, Solved } from './memory';

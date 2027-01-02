@@ -12,12 +12,16 @@ export interface FactMemory {
   last: number;
 }
 
-/** The latest answers in one skill. */
+/** The latest answers in one skill. A task is one answer, however many problems of the skill were in it: they were right or wrong together. */
 export interface SkillRecord {
   /** `1` for each that was right alone and `0` for each that was not, the latest last. At most `JUDGED`. */
   answers: string;
   /** It rests until this many tasks are done. 0 when it never has. */
   until: number;
+  /** One up for each task that was right alone, and one down for each that was not. Never below 0 or above `MOST_POINTS`. */
+  points: number;
+  /** It has been shown well enough once. What builds on it may open, and that is never taken back. */
+  passed: boolean;
 }
 
 export interface MathsMemory {
@@ -31,6 +35,8 @@ export interface MathsMemory {
   /** What was not done alone, with the number of the task it was in. It comes back soon. */
   back: readonly (Practice & { task: number })[];
   recent: Readonly<Partial<Record<SkillId, SkillRecord>>>;
+  /** The latest tasks of every kind, written as in `SkillRecord`. At most `LATELY`. */
+  lately: string;
   /** From 0 to `MOST_RUSHED`: up for every click, and down for every answer that was thought about. */
   rushed: number;
 }
@@ -82,15 +88,36 @@ const COMES_BACK = [0, 0, 0.4, 0.6, 0.8] as const;
 /** So much can wait to come back. The oldest is then left to the rest of the memory. */
 export const MOST_BACK = 16;
 
+/**
+ * So many points show that a skill is known, or known well enough to go on from. How much one answer says depends on how the
+ * others go: somebody who gets nearly everything right shows it in three tasks, and somebody who is right half of the time needs more.
+ * Of those who are right less often than `LEAST_SHARE`, nothing is believed: there a few right answers in a row are luck.
+ */
+const LEAST_SHARE = 0.45;
+const NEEDED_POINTS: readonly { share: number; after: number; points: number }[] = [
+  { share: 0.9, after: 10, points: 2 }, { share: 0.85, after: 8, points: 3 }, { share: 0.7, after: 12, points: 4 }, { share: LEAST_SHARE, after: 30, points: 5 },
+];
+/** Tasks that are looked at for this, and the fewest that say anything. */
+export const LATELY = 40;
+const FEWEST_LATELY = 8;
+export const MOST_POINTS = 6;
+/** With so many points a skill that has passed sticks. With fewer it is practised as one that is being learned. */
+const STICKS_AT = 3;
+/** Sorts that were right, one of them in the hardest third. */
+const SORTS = 3;
+
 export const MOST_RUSHED = 10;
 /** While there are more clicks than this, no answer counts: what luck gets right must not open anything. */
 const RUSHING = 5;
+
+/** True while there are so many clicks that a right answer is most likely luck. */
+export const isRushed = ({ rushed }: Pick<MathsMemory, 'rushed'>): boolean => rushed > RUSHING;
 
 /** A strand may be so many stages ahead of the others. */
 const AHEAD = 1;
 
 export function emptyMemory(): MathsMemory {
-  return { solved: 0, tasks: 0, facts: {}, opened: SKILLS.filter((skill) => skill.after.length === 0).map((skill) => skill.id), back: [], recent: {}, rushed: 0 };
+  return { solved: 0, tasks: 0, facts: {}, opened: SKILLS.filter((skill) => skill.after.length === 0).map((skill) => skill.id), back: [], recent: {}, lately: '', rushed: 0 };
 }
 
 const isDue = (fact: FactMemory, solved: number): boolean => solved - fact.last >= PAUSE[fact.strength as 0]!;
@@ -104,10 +131,57 @@ function strengthAfter(before: FactMemory | undefined, how: Exclude<How, 'clicke
   return isDue(before, solved) ? Math.min(STRONGEST, before.strength + 1) : before.strength;
 }
 
-function recordAfter(before: SkillRecord | undefined, alone: boolean, tasks: number): SkillRecord {
-  const answers = ((before?.answers ?? '') + (alone ? '1' : '0')).slice(-JUDGED);
-  if (answers.length === JUDGED && answers.split('1').length - 1 < ENOUGH_ALONE) return { answers: '', until: tasks + RESTS };
-  return { answers, until: before?.until ?? 0 };
+const NO_RECORD: SkillRecord = { answers: '', until: 0, points: 0, passed: false };
+
+const onesIn = (answers: string): number => {
+  let ones = 0;
+  for (let i = 0; i < answers.length; i += 1) if (answers[i] === '1') ones += 1;
+  return ones;
+};
+
+function recordAfter(before: SkillRecord = NO_RECORD, alone: boolean, tasks: number): SkillRecord {
+  const answers = (before.answers + (alone ? '1' : '0')).slice(-JUDGED);
+  const points = alone ? Math.min(MOST_POINTS, before.points + 1) : Math.max(0, before.points - 1);
+  if (answers.length === JUDGED && onesIn(answers) < ENOUGH_ALONE) return { ...before, answers: '', until: tasks + RESTS, points };
+  return { ...before, answers, points };
+}
+
+/** Points that are needed now. Infinity when nothing can be told. */
+function pointsNeeded(lately: string): number {
+  const share = onesIn(lately) / Math.max(1, lately.length);
+  return NEEDED_POINTS.find((level) => share >= level.share && lately.length >= level.after)?.points ?? Infinity;
+}
+
+/** Whether a skill has been shown well enough to go on from: by its facts, or by the latest tasks. */
+function passes(memory: MathsMemory, id: SkillId, before: MathsMemory): boolean {
+  const { lately, recent, facts } = memory;
+  const enough = lately.length < FEWEST_LATELY || onesIn(lately) >= LEAST_SHARE * lately.length;
+  if (!enough) return false;
+  // Also what stuck before this task: a mistake now takes nothing back.
+  if (sticksByFacts(memory, id) || sticksByFacts(before, id)) return true;
+  const needed = pointsNeeded(lately);
+  if ((recent[id]?.points ?? 0) < needed) return false;
+  const { bands } = skillOf(id);
+  const right = (fact: string): boolean => (facts[fact]?.strength ?? 0) >= STICKS - 1;
+  return bands.at(-1)!.some(right) && bands.reduce((sum, band) => sum + band.filter(right).length, 0) >= Math.min(SORTS, needed);
+}
+
+/** True when what builds on it may open. */
+export const isPassed = (memory: Pick<MathsMemory, 'facts' | 'recent'>, id: SkillId): boolean =>
+  memory.recent[id]?.passed === true || sticksByFacts(memory, id);
+
+/**
+ * Which of these facts a mistake in the task is about. Somebody who missed one of five sums most likely missed the one that sticks
+ * least, and the others are as they were. Without this, one lucky second try over a long way weakens all of it.
+ */
+function blamed(task: readonly Solved[], facts: MathsMemory['facts']): Solved | undefined {
+  let [found, weakest]: [Solved | undefined, number] = [undefined, Infinity];
+  for (const one of task) {
+    if (one.how === 'alone' || one.how === 'clicked') continue;
+    const strength = facts[one.problem.fact]?.strength ?? -1;
+    if (strength <= weakest) [found, weakest] = [one, strength];
+  }
+  return found;
 }
 
 /** The memory after one task, with every problem in it. Of a task that was only clicked, it keeps nothing but that. */
@@ -119,31 +193,47 @@ export function remember(memory: MathsMemory, task: readonly Solved[], course: C
 
   const tasks = memory.tasks + 1;
   // Between many clicks a right answer is luck. It neither strengthens nor weakens anything until there are fewer of them.
-  if (rushed > RUSHING) return { ...memory, solved: memory.solved + considered.length, tasks, rushed };
+  if (isRushed({ rushed })) return { ...memory, solved: memory.solved + considered.length, tasks, rushed };
   const facts = { ...memory.facts };
   const recent = { ...memory.recent };
   let { solved, back } = memory;
-  for (const { problem: { skill, fact }, how } of considered) {
-    const strength = strengthAfter(facts[fact], how as Exclude<How, 'clicked'>, solved);
+  const missed = blamed(considered, facts);
+  const skills = new Map<SkillId, boolean>();
+  for (const one of considered) {
+    const { problem: { skill, fact }, how } = one;
+    const before = facts[fact];
     solved += 1;
-    facts[fact] = { strength, last: solved };
-    recent[skill] = recordAfter(recent[skill], how === 'alone', tasks);
+    skills.set(skill, (skills.get(skill) ?? true) && how === 'alone');
+    if (how !== 'alone' && one !== missed) {
+      if (before) facts[fact] = { strength: before.strength, last: solved };
+      continue;
+    }
+    facts[fact] = { strength: strengthAfter(before, how as Exclude<How, 'clicked'>, solved - 1), last: solved };
     back = back.filter((item) => item.fact !== fact);
     if (how !== 'alone') back = [...back, { skill, fact, task: tasks }].slice(-MOST_BACK);
   }
-  const next = { ...memory, solved, tasks, facts, recent, back, rushed };
+  for (const [skill, alone] of skills) recent[skill] = recordAfter(recent[skill], alone, tasks);
+  const lately = (memory.lately + (missed ? '0' : '1')).slice(-LATELY);
+  const next = { ...memory, solved, tasks, facts, recent, lately, back, rushed };
   keepProgress(memory, next, considered);
+  for (const skill of skills.keys()) {
+    const record = recent[skill]!;
+    if (!record.passed && passes(next, skill, memory)) recent[skill] = { ...record, passed: true };
+  }
   return { ...next, opened: openedIn(next, course) };
 }
 
 /** What has opened, in the learning order. */
 function openedIn(memory: MathsMemory, course: Course): readonly SkillId[] {
+  const { lately } = memory;
+  // One who guesses opens nothing, however long it goes on.
+  if (lately.length >= FEWEST_LATELY && onesIn(lately) < LEAST_SHARE * lately.length) return memory.opened;
   const stages = stagesOf(memory, course);
   const opens = ({ strand, after }: Skill): boolean => after.every((other) => {
     if (!course.installed.has(other)) return true;
     // An adult who leaves out patterns does not leave out the tables with them.
     if (course.switches?.[other] === false && skillOf(other).strand !== strand) return true;
-    return skillProgress(memory, other).sticks;
+    return isPassed(memory, other);
   });
   const opened = SKILLS.filter((skill) =>
     memory.opened.includes(skill.id) || (course.installed.has(skill.id) && !isEarly(skill, stages) && opens(skill)));
@@ -174,7 +264,16 @@ function keepProgress(before: MathsMemory, after: MathsMemory, solved: readonly 
   counted.set(after.facts, kept);
 }
 
-export function skillProgress({ facts }: Pick<MathsMemory, 'facts'>, id: SkillId): SkillProgress {
+const sticksByFacts = ({ facts }: Pick<MathsMemory, 'facts'>, id: SkillId): boolean => factProgress(facts, id).sticks;
+
+/** How far the facts of a skill have come. It sticks by them, or by the latest tasks in it, whichever comes first. */
+export function skillProgress({ facts, recent }: Pick<MathsMemory, 'facts' | 'recent'>, id: SkillId): SkillProgress {
+  const progress = factProgress(facts, id);
+  const record = recent[id];
+  return !progress.sticks && record?.passed && record.points >= STICKS_AT ? { ...progress, sticks: true } : progress;
+}
+
+function factProgress(facts: MathsMemory['facts'], id: SkillId): SkillProgress {
   let known = counted.get(facts);
   if (!known) counted.set(facts, known = new Map<SkillId, SkillProgress>());
   let progress = known.get(id);
@@ -208,23 +307,25 @@ function countProgress(facts: MathsMemory['facts'], { bands }: Skill): SkillProg
 
 /** Where a strand is when everything in it sticks. */
 const DONE = 5;
+/** This share of the skills at a stage must have passed before the strand goes on: plus and minus are enough to leave the numbers to 20. */
+const ENOUGH_PASSED = 0.4;
 type Stages = Readonly<Record<Strand, number>>;
 
 /**
- * Where each strand is: the first stage where fewer than half of its skills stick. Only skills that are installed count,
+ * Where each strand is: the first stage where fewer than half of its skills have passed. So it never falls back. Only skills that are installed count,
  * and a strand that has none, or that an adult has turned off, is done.
  */
-export function stagesOf(memory: Pick<MathsMemory, 'facts'>, { installed, switches = {} }: Course): Stages {
+export function stagesOf(memory: Pick<MathsMemory, 'facts' | 'recent'>, { installed, switches = {} }: Course): Stages {
   const stages = { number: DONE, space: DONE, pattern: DONE };
   for (const strand of STRANDS) {
     const [all, sticking] = [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]];
     for (const skill of SKILLS) {
       if (skill.strand !== strand || !installed.has(skill.id) || switches[skill.id] === false) continue;
       all[skill.stage]! += 1;
-      if (skillProgress(memory, skill.id).sticks) sticking[skill.stage]! += 1;
+      if (isPassed(memory, skill.id)) sticking[skill.stage]! += 1;
     }
     for (let stage = 1; stage < DONE; stage += 1) {
-      if (sticking[stage]! * 2 >= all[stage]!) continue;
+      if (sticking[stage]! >= all[stage]! * ENOUGH_PASSED) continue;
       stages[strand] = stage;
       break;
     }
@@ -326,7 +427,7 @@ function choose<T>(options: ChooseOptions, make: (skill: SkillId, fact: string) 
     if (sticks) return [skill, goBackTo.has(skill.id) ? LEARNING : OLDEST ** ((usable.length - 1 - i) / Math.max(1, usable.length - 1))];
     // First comes what is nearly learned, what opens the most, and what is oldest.
     const waiting = [...leadsTo.get(skill.id)!].filter((id) => course.installed.has(id) && !open.includes(id)).length;
-    return [skill, LEARNING * (0.6 + known / needed) * (1 + Math.sqrt(waiting) / 2) * (1 + 0.6 * (1 - i / usable.length)) * (goBackTo.has(skill.id) ? BACK_TO : 1)];
+    return [skill, LEARNING * (0.6 + known / needed) * (1 + Math.sqrt(waiting)) * (1 + 0.6 * (1 - i / usable.length)) * (isPassed(memory, skill.id) ? 0.3 : 1) * (goBackTo.has(skill.id) ? BACK_TO : 1)];
   }));
   const learned = usable.filter((skill) => !skillProgress(memory, skill.id).sticks).sort((a, b) => weights.get(b)! - weights.get(a)!);
   for (const skill of learned.slice(AT_ONCE)) if (!goBackTo.has(skill.id)) weights.set(skill, REST);
@@ -393,7 +494,10 @@ function chooseFact(memory: MathsMemory, skill: Skill, from: readonly string[], 
     .find((facts) => facts.length > 0) ?? [];
   // New facts come from the easiest band where too few have been met. One is enough while all of them are right.
   const unseen = from.filter((fact) => !met(fact));
+  const quick = pointsNeeded(memory.lately) <= 3;
   const lacking = skill.bands.find((band, i) => {
+    // Somebody who is sure goes from the easiest right to the hardest.
+    if (quick && i > 0 && i < skill.bands.length - 1) return false;
     const seen = band.filter((fact) => met(fact) || chosen.has(fact));
     const sure = i < skill.bands.length - 1 && seen.every((fact) => (met(fact)?.strength ?? 0) >= 2);
     return seen.length < (sure ? 1 : neededIn(band));

@@ -65,11 +65,12 @@ export function earns(skills: readonly SkillId[]): number {
 
 /**
  * So many solved problems a part is worth, for each vehicle in the order they are
- * built: each one is a little more work than the one before.
+ * built: each one is a little more work than the one before. The first has fewer parts, of
+ * which two are nearly free, and the shifts help to pay it: later they give fuel.
  */
-const EFFORT = [3.8, 4.3, 5.1, 5.8, 6.4] as const;
+const EFFORT = [3.9, 3.2, 3.5, 3.8, 4.1] as const;
 /** The same for paint. */
-const PAINT_EFFORT = 7.5;
+const PAINT_EFFORT = 5;
 /** Parts of a vehicle cost this much more or less than each other. */
 const SPREAD = 0.15;
 /** A price may be so far from what it aims for, to be written in another way. */

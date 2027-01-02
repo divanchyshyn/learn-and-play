@@ -1,6 +1,6 @@
 import { isLanguage } from '../language';
 import type { Language } from '../language';
-import { emptyMemory, isSkillId, MOST_BACK, MOST_RUSHED, RESTS, skillOf } from '../maths';
+import { emptyMemory, isSkillId, LATELY, MOST_BACK, MOST_POINTS, MOST_RUSHED, RESTS, skillOf } from '../maths';
 import type { FactMemory, MathsMemory, SkillId, SkillRecord, SkillSwitches } from '../maths';
 import { newShifts, readShifts } from '../shift/rules';
 import type { Shifts } from '../shift/rules';
@@ -127,8 +127,14 @@ function offersOf({ offers }: Json): Pick<Vehicle, 'offers'> {
 }
 
 /** One skill's latest answers, or null when they make no sense. */
-const recordOf = (entry: unknown): SkillRecord | null =>
-  isObject(entry) && typeof entry.answers === 'string' && /^[01]{0,10}$/.test(entry.answers) && isCount(entry.until) ? { answers: entry.answers, until: entry.until } : null;
+function recordOf(entry: unknown): SkillRecord | null {
+  if (!isObject(entry) || typeof entry.answers !== 'string' || !/^[01]{0,10}$/.test(entry.answers) || !isCount(entry.until)) return null;
+  const { answers, until, points, passed } = entry;
+  // The last two are newer than the first saves that have the others.
+  return { answers, until, points: isCount(points) ? Math.min(MOST_POINTS, points) : 0, passed: passed === true };
+}
+
+const isAnswers = (value: unknown): value is string => typeof value === 'string' && /^[01]*$/.test(value);
 
 const skillsIn = (list: readonly unknown[]): SkillId[] => list.filter((id): id is SkillId => typeof id === 'string' && isSkillId(id));
 
@@ -213,6 +219,7 @@ function clean(data: Json): { progress: Progress; whole: boolean } {
       // A skill that was renamed or removed is left out in silence: it is not damage.
       opened: [...new Set([...empty.memory.opened, ...field(memory.opened, isList, []).filter((id) => typeof id === 'string' && isSkillId(id))])] as MathsMemory['opened'],
       tasks,
+      lately: field(memory.lately, isAnswers, '').slice(-LATELY),
       // It never rests longer than it would have if it began now.
       recent: Object.fromEntries(recent.map(([id, { answers, until }]) => [id, { answers, until: Math.min(until, tasks + RESTS) }])),
       back: back.slice(-MOST_BACK),

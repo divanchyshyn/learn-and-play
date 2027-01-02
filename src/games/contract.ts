@@ -44,6 +44,8 @@ export interface GameDefinition {
   alike?: string;
   /** How many problems in one task are paid for, when the tasks are so small that it should be fewer than usual. */
   paid?: number;
+  /** A task pays so many times what its problems are worth, when it takes longer than in the other games, or is done sooner. See `src/games/pay.test.ts`. */
+  worth?: number;
   /** Loaded only when the game is opened: `() => import('./Play')`. */
   load: () => Promise<{ default: ComponentType<GameProps> }>;
 }
