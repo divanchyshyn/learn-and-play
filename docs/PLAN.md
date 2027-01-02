@@ -25,18 +25,30 @@ checks are green. Nobody starts a release but the user.
 | 0 | This plan and `LEARNING.md` | coordinator | | done |
 | 1 | `foundation`: memory, pay, strands and stages, log, games that bring everything themselves | Opus, high | 0 | done |
 | 2 | `tries`: two tries and the help pictures | Opus, medium | 1 | done |
-| 3 | `snakes` | Opus, medium | 2 | |
-| 4 | `sums`: Tallfiske, Brua, Catapulten, and no 10 | Opus, medium | 2 | |
-| 5 | `rover-vault` | Sonnet, medium | 2 | |
+| 3 | `snakes` | Opus, medium | 2 | done |
+| 4 | `sums`: Tallfiske, Brua, Catapulten, and no 10 | Opus, medium | 2 | done |
+| 5 | `rover-vault` | Sonnet, medium | 2 | done |
 | 6 | `shift`: jobs, closed places, weather | Opus, medium | 2 | done |
-| 7 | `sonar`: Ekkoloddet | Opus, medium | 2 | |
-| 8 | `plates`: Platene | Opus, medium | 2 | |
-| 9 | `stack`: Stabelen | Opus, medium | 2 | |
-| 10 | `signals`: Signalmasten | Sonnet, medium | 2 | |
-| 11 | `clock`: Fergeklokka | Sonnet, medium | 2 | |
-| 12 | `overview`: what was done, for adults | Sonnet, medium | 6 | |
-| 13 | `balance`: pay, prices, fuel, how fast things open | Opus, medium | 3–12 | |
-| 14 | Review, play-through, documents | coordinator and Opus, high | 13 | |
+| 7 | `sonar`: Ekkoloddet | Opus, medium | 2 | done |
+| 8 | `plates`: Platene | Opus, medium | 2 | done |
+| 9 | `stack`: Stabelen | Opus, medium | 2 | done |
+| 10 | `signals`: Signalmasten | Sonnet, medium | 2 | done |
+| 11 | `clock`: Fergeklokka | Sonnet, medium | 2 | done |
+| 12 | `overview`: what was done, for adults | Sonnet, medium | 6 | done |
+| 13 | `balance`: pay, prices, fuel, how fast things open | Opus, medium | 3–12 | in work, `claude/learning-balance` |
+| 14 | Review, play-through, documents | coordinator and Opus, high | 13 | in work, `claude/learning-review-looks` and `claude/learning-review-code` |
+
+### To go on from here (2 January)
+
+All eleven games and the overview are on `main`. Left, in this order:
+
+1. The three branches in the table. Each has a `HANDOFF.md` at its root that says what is done and what is next, until its pull request is open. Somebody who goes on with one works on
+   the same branch. The instructions they were given, the points for the review and the small scripts are on the branch `claude/learning-handoff`, which is never merged.
+2. Read and merge them when all checks are green: the code first, then the looks, then the balance, each brought up to date with `main` before.
+3. On the finished `main`: a save from before the rework opens with everything kept in the finished build, the simulated players go through 30 shifts, and lint, types, unit tests, build and browser tests are green.
+4. `PRODUCT.md`, `ARCHITECTURE.md` and `AGENTS.md` true, this file away, and the trial page made new from `npm run build:demo`.
+
+The user does not want a release before all of it is finished and balanced, and starts it alone.
 
 ## How a piece is done
 
