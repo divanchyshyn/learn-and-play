@@ -7,11 +7,12 @@ type Known = Exclude<Route, { page: 'not-found' }>;
 
 /**
  * The demo is one file that may be opened from anywhere, so its address means
- * nothing and cannot be changed. There the page is only remembered here.
+ * nothing and cannot be changed. There the page is only remembered here. It
+ * can start at another one, as in `index.html#/games/example/`.
  */
 const inAddress = import.meta.env.MODE !== 'demo';
 
-let path = inAddress ? window.location.pathname : '/';
+let path = inAddress ? window.location.pathname : window.location.hash.slice(1) || '/';
 let route = parsePath(path);
 const listeners = new Set<() => void>();
 let load: (() => void) | null = null;

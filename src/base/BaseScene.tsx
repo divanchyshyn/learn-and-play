@@ -96,13 +96,14 @@ function useHand(): (over: boolean) => void {
   };
 }
 
-/** Something at its berth that can be pressed. The box is a little larger than it is, for a finger. */
+/** Something at its berth that can be pressed. The box is a little larger than it is, for a finger. It is not drawn, but a press hits it. */
 function Waiting({ entry, onTrip }: { entry: InHarbour; onTrip: (slug: string) => void }) {
   const { size: [long, high, wide], waterline } = useVehicle(entry.vehicle);
   const hand = useHand();
   return (
     <InPose {...moored(entry.berth, waterline)}>
       <mesh
+        visible={false}
         position={[0, high / 2, 0]}
         onClick={(event) => {
           event.stopPropagation();
@@ -113,7 +114,6 @@ function Waiting({ entry, onTrip }: { entry: InHarbour; onTrip: (slug: string) =
         onPointerOut={() => hand(false)}
       >
         <boxGeometry args={[long + 2, high + 2, wide + 3]} />
-        <meshBasicMaterial colorWrite={false} depthWrite={false} />
       </mesh>
     </InPose>
   );
@@ -199,9 +199,8 @@ function Places({ activities, pointed, onOpen }: Pick<Props, 'activities' | 'poi
         };
         return (
           <group key={slug} position={[...at]}>
-            <mesh position={[...press.middle]} {...events}>
+            <mesh visible={false} position={[...press.middle]} {...events}>
               <boxGeometry args={[...press.size]} />
-              <meshBasicMaterial colorWrite={false} depthWrite={false} />
             </mesh>
             <Sign
               text={state === 'closed' ? closed : title}

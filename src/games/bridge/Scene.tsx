@@ -224,7 +224,7 @@ function World({ bridge, view, outcome }: Props) {
   return (
     <>
       {missed
-        ? <FitCamera size={[far - near + 9, 5, 5]} center={[(near + far) / 2, TOP + 0.6, 0]} around={AROUND} above={17} margin={1} />
+        ? <FitCamera size={[far - near + 9, 6, 5]} center={[(near + far) / 2, TOP + 0.1, 0]} around={AROUND} above={17} margin={1} />
         // The lorry waits to the left. When the bridge fits, the picture goes over with it.
         : <FitCamera size={[gap + 14 + more, 6.4 + high, 7]} center={[(gap + more) / 2 + (crossed ? 2.8 : -2.8), TOP + 0.9 + high / 2, -0.5]} around={AROUND} above={19} margin={small ? 1.03 : 0.94} />}
       <Water />

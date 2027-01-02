@@ -36,6 +36,9 @@ interface Props {
   children: ReactNode;
 }
 
+/** A number and its unit stay on one line: never `5` at the end of it and `kg` on the next. */
+const together = (line: string): string => line.replace(/(\d) (?=\p{L}{1,2}(?!\p{L}))/gu, '$1\u00a0');
+
 /**
  * Everything beside the scene but the controls of the game: the question, what a miss shows, the picture that helps, the voice, and
  * the button to go on. Every game uses it, so that two tries look and work the same everywhere.
@@ -84,7 +87,7 @@ export function TaskPanel({ tries, question, missed, solved, lesson, spoken = (l
         <div className={styles.line}>
           <p>
             <span role="status">
-              {phase === 'asking' ? question : phase === 'done' ? solved : (
+              {phase === 'asking' ? together(question) : phase === 'done' ? together(solved) : (
                 <>
                   <span className={styles.missed}>{missed}</span>
                   {showing && ` ${t.how}`}
@@ -92,7 +95,7 @@ export function TaskPanel({ tries, question, missed, solved, lesson, spoken = (l
                 </>
               )}
             </span>
-            {helping && <><br />{question}</>}
+            {helping && <><br />{together(question)}</>}
           </p>
           <ReadAloud text={says} />
         </div>

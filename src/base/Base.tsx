@@ -73,12 +73,11 @@ export function Base({ games }: { games: readonly Game[] }) {
 
   const shift = activeShift(shifts);
   const reward = useReward();
-  const places = games.map(({ slug, title, outside }) => ({ slug, title: title[language], outside }));
-  const inShift = places.filter(({ outside }) => !outside);
-  const isClosed = (slug: string): boolean => shift !== null && !shift.job.open.includes(slug) && inShift.some((place) => place.slug === slug);
+  const places = games.filter(({ outside }) => !outside).map(({ slug, title }) => ({ slug, title: title[language] }));
+  const isClosed = (slug: string): boolean => shift !== null && slug !== WORKSHOP && !shift.job.open.includes(slug);
   const activities = [
     { slug: WORKSHOP, title: workshop },
-    ...places.map(({ slug, title, outside }) => ({ slug, title, state: !shift || outside ? undefined : isClosed(slug) ? 'closed' as const : 'lit' as const })),
+    ...places.map(({ slug, title }) => ({ slug, title, state: !shift ? undefined : isClosed(slug) ? 'closed' as const : 'lit' as const })),
   ];
   const open = (slug: string) => {
     if (isClosed(slug)) setAsked(slug);
@@ -123,9 +122,8 @@ export function Base({ games }: { games: readonly Game[] }) {
         )}
       </div>
       {shift ? (
-        <ShiftPanel shift={shift} places={inShift} asked={asked} onPoint={setPointed}>
+        <ShiftPanel shift={shift} places={places} asked={asked} onPoint={setPointed}>
           {link(activities[0]!)}
-          {places.filter(({ outside }) => outside).map((place) => link(place))}
           {trip}
           {grownUps}
         </ShiftPanel>

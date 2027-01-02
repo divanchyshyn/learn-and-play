@@ -315,7 +315,7 @@ function World({ time, sweep, ferry: state, side, face, board, onPull }: ScenePr
   const cos = Math.cos(TURNED);
   const wide = upright ? 5.8 : 8.8;
   // In the world, where the whole quay is turned.
-  const [x, y, z] = [upright ? -1 : -0.15, board ? 5.45 : 4.9, -0.5];
+  const [x, y, z] = [upright ? -1.4 : -0.15, board ? 5.45 : 4.9, -0.5];
   return (
     <>
       <FitCamera size={[wide * Math.abs(cos) + Math.abs(sin), board ? 6.3 : 5.7, wide * Math.abs(sin) + Math.abs(cos)]} center={[x * cos + z * sin, y, z * cos - x * sin]} around={FACES + 3} above={7} margin={0.9} />

@@ -49,6 +49,15 @@ describe('NumberLine', () => {
     expect(change.mock.calls).toEqual([[90], [100]]);
   });
 
+  it('never tells a screen reader a number that is hidden', () => {
+    const { rerender } = render(<NumberLine min={0} max={20} value={13} hideValue onChange={vi.fn()} />);
+    const line = screen.getByRole('slider');
+    expect(line).toHaveAttribute('aria-valuetext', 'Mellom midten og 20');
+    expect(line).not.toHaveAttribute('aria-valuenow', '13');
+    rerender(<NumberLine min={0} max={20} value={10} hideValue onChange={vi.fn()} />);
+    expect(line).toHaveAttribute('aria-valuetext', 'På midten');
+  });
+
   it('puts marks on round numbers', () => {
     expect(marksBetween(7, 31, 10)).toEqual([10, 20, 30]);
   });

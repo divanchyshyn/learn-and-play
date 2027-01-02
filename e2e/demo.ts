@@ -10,8 +10,7 @@ export const demo = pathToFileURL(resolve(import.meta.dirname, '../dist-demo/ind
 /** Opens the one-file demo from disk, where any request at all would fail, and starts the example game. */
 export async function openExample(page: Page): Promise<string[]> {
   const problems = watch(page, demo);
-  await page.goto(demo);
-  await page.getByRole('link', { name: 'Røret' }).click();
+  await page.goto(`${demo}#/games/example/`);
   return problems;
 }
 

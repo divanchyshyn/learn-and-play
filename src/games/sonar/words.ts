@@ -26,7 +26,7 @@ const nb = {
   compass: { north: 'N', east: 'Ø', south: 'S', west: 'V' } as Readonly<Record<Way, string>>,
   task: (task: Task): string => {
     const { kind, target, legs, back } = task;
-    if (kind === 'distance') return 'Hvor er vraket? Tallene er ruter fra bøyene, ikke på skrå.';
+    if (kind === 'distance') return 'Hvor er vraket? Bøyene sier hvor mange ruter unna det er. Ikke på skrå.';
     if (kind !== 'steps') return `Senk sonaren i ${nameIn(task, target)}.`;
     return back ? `Vi seilte ${cameBy(legs).map(wayNb).join(', så ')}. Vraket er der vi startet.` : `Fra båten: ${legs.map(wayNb).join(', så ')}.`;
   },
@@ -62,7 +62,7 @@ const nb = {
   lower: 'Senk',
   lowerSonar: 'Senk sonaren',
   finds: (wrecks: readonly Wreck[]): string => (wrecks.length === 0 ? '' : `På kartet: ${listed('nb', wrecks.map((wreck) => ({ boat: 'fiskebåt', anchor: 'anker', plane: 'fly', cannon: 'kanon', containers: 'containere', car: 'bil' })[wreck]))}.`),
-  level: (level: number, at: number, of: number): string => `Nivå ${level} · vrak ${at} av ${of}`,
+  level: (level: number, at: number, of: number): string => `Nivå ${level}, vrak ${at} av ${of}`,
 };
 
 const en: typeof nb = {
@@ -70,7 +70,7 @@ const en: typeof nb = {
   compass: { north: 'N', east: 'E', south: 'S', west: 'W' },
   task: (task) => {
     const { kind, target, legs, back } = task;
-    if (kind === 'distance') return 'Where is the wreck? The numbers are squares from the buoys, not diagonally.';
+    if (kind === 'distance') return 'Where is the wreck? The buoys say how many squares away it is. Not diagonally.';
     if (kind !== 'steps') return `Lower the sonar at ${nameIn(task, target)}.`;
     return back ? `We sailed ${cameBy(legs).map(wayEn).join(', then ')}. The wreck is where we started.` : `From the boat: ${legs.map(wayEn).join(', then ')}.`;
   },
@@ -104,7 +104,7 @@ const en: typeof nb = {
   lower: 'Lower',
   lowerSonar: 'Lower the sonar',
   finds: (wrecks) => (wrecks.length === 0 ? '' : `On the chart: ${listed('en', wrecks.map((wreck) => ({ boat: 'fishing boat', anchor: 'anchor', plane: 'plane', cannon: 'cannon', containers: 'containers', car: 'car' })[wreck]))}.`),
-  level: (level, at, of) => `Level ${level} · wreck ${at} of ${of}`,
+  level: (level, at, of) => `Level ${level}, wreck ${at} of ${of}`,
 };
 
 export const WORDS = { nb, en };

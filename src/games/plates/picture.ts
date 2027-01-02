@@ -498,7 +498,7 @@ function making(task: TaskOf<'make'>, now: Now, t: Said): Picture {
   if (plate && now.moment !== 'showing' && (!helps || now.changed)) sheets.push(strip(`made ${plate.join()}`, plate[0], plate[1], left, low, Z.hung, { coat: now.moment === 'done' ? 'paint' : 'steel' }));
   const all: Cover = { wide: TABLE.long, high: TABLE.high, cells: [] };
   return {
-    ...EMPTY, frame: [left - 0.66, 0.3, -left + 0.04, low + TABLE.high + 0.2], board: [left - 0.8, 0.15, -left + 0.3, low + TABLE.high + 0.35],
+    ...EMPTY, frame: [left - 0.66, 0.3, -left + 0.3, low + TABLE.high + 0.2], board: [left - 0.8, 0.15, -left + 0.5, low + TABLE.high + 0.35],
     grid: [...gridIn(all, left, low, Z.board + 0.012), { from: [left, low], to: [-left, low], z: Z.board + 0.012, heavy: true }, { from: [left, low], to: [left, low + TABLE.high], z: Z.board + 0.012, heavy: true }],
     sheets, chalk,
     joint: plate ? block(left, low, left + plate[0], low + plate[1]) : null,

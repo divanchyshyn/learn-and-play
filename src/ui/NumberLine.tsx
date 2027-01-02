@@ -55,13 +55,18 @@ export function NumberLine({ min, max, value = null, onChange, snap = 1, marks, 
     move(to);
   };
 
+  // With the number hidden, a screen reader says what the eye sees: which half the marker is in. The presses can be counted from an end.
+  const part = value === null ? 0 : (value - min) / length;
+  const seen = part === 0 ? min : part < 0.5 ? min + length / 4 : part === 0.5 ? min + length / 2 : part < 1 ? max - length / 4 : max;
+  const seenText = part === 0 ? `${min}` : part < 0.5 ? t.inFirstHalf(min) : part === 0.5 ? t.inMiddle : part < 1 ? t.inLastHalf(max) : `${max}`;
+
   const slider = onChange && {
     role: 'slider',
     tabIndex: 0,
     'aria-valuemin': min,
     'aria-valuemax': max,
-    'aria-valuenow': value ?? min,
-    'aria-valuetext': value === null ? t.notChosen : undefined,
+    'aria-valuenow': hideValue ? seen : value ?? min,
+    'aria-valuetext': value === null ? t.notChosen : hideValue ? seenText : undefined,
     onKeyDown: press,
     onPointerDown: (event: PointerEvent<HTMLDivElement>) => {
       event.currentTarget.setPointerCapture?.(event.pointerId);
