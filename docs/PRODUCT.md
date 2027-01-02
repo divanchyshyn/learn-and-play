@@ -164,8 +164,7 @@ to 1000 the ten times table. For a player who gets 95 % right, to 100 opens afte
 guessing. What sticks comes back now and then, and what went wrong comes back a few tasks later. A topic that goes wrong too
 often rests for a while, and what it builds on is practised instead.
 
-Time is in the engine already, and appears when there is a game for it. Numbers, space
-and patterns then grow side by side: what is far ahead of the rest waits for it. [`LEARNING.md`](./LEARNING.md) says why.
+Numbers, space and patterns grow side by side: what is far ahead of the rest waits for it. [`LEARNING.md`](./LEARNING.md) says why.
 
 ## For voksne
 
