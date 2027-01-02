@@ -33,9 +33,21 @@ jobs:
         run: npm run build
 
   browser:
-    name: Run browser tests
+    name: Run browser tests (${{ matrix.project }} ${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # The projects in playwright.config.ts, side by side. One after another they come near the time limit.
+        # 3D is drawn without a graphics chip and takes ten times as long as the others, so it is shared among four.
+        project: [phone, tablet, desktop]
+        shard: [1/1]
+        include:
+          - { project: 3d, shard: 1/4 }
+          - { project: 3d, shard: 2/4 }
+          - { project: 3d, shard: 3/4 }
+          - { project: 3d, shard: 4/4 }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -46,10 +58,11 @@ jobs:
       - name: Install the browser
         run: npx playwright install --with-deps --only-shell chromium
       - name: Run browser tests
-        run: npm run test:e2e
+        # 3D waits for the others when all run on one computer. Here it has its own.
+        run: npm run test:e2e -- --project=${{ matrix.project }} --no-deps --shard=${{ matrix.shard }}
       - name: Keep what went wrong
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: browser-test-results
+          name: browser-test-results-${{ matrix.project }}-${{ strategy.job-index }}
           path: test-results/
