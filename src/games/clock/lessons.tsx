@@ -28,6 +28,7 @@ export interface Pictures {
 }
 
 const nb = {
+  from: (hour: number, by: number) => `Begynn på ${hour}, og gå ${Math.abs(by) === 1 ? 'en time' : 'to timer'} ${by > 0 ? 'fram' : 'tilbake'}.`,
   hourHand: 'Den korte viser timen.',
   halfway: (next: number) => `Halv er halvveis til ${next}.`,
   quarter: 'Et kvarter er 15 minutter.',
@@ -45,6 +46,7 @@ const nb = {
   inAll: (length: string) => `Det er ${length} til.`,
 };
 const en: typeof nb = {
+  from: (hour, by) => `Start at ${hour}, and go ${Math.abs(by) === 1 ? 'one hour' : 'two hours'} ${by > 0 ? 'on' : 'back'}.`,
   hourHand: 'The short hand shows the hour.',
   halfway: (next) => `Half past is half way to ${next}.`,
   quarter: 'A quarter of an hour is 15 minutes.',
@@ -69,6 +71,7 @@ export function helpFace(task: SetTask): Face {
   const [hour, minute] = [hourOf(target), target % 60];
   if (task.kind === 'digital') return { rim: FIVES, inner: true };
   if (task.kind === 'arrives') return { rim: FIVES };
+  if (task.moved) return { lit: task.moved.from };
   if (minute === 0) return {};
   if (minute === 30) return { shade: [30, 60], lit: (hour % 12) + 1 };
   return { sector: hour, rim: minute % 15 === 0 ? QUARTERS : FIVES };
@@ -78,6 +81,13 @@ function setPictures(task: SetTask & { kind: 'words' | 'digital' }, t: typeof nb
   const { target } = task;
   const [hour, minute] = [hourOf(target), target % 60];
   const face = helpFace(task);
+  const moved = task.kind === 'words' ? task.moved : undefined;
+  if (moved) {
+    // Where to start is shown, and the going is left to the player.
+    const start: Moment = { face: { ...face, hour: moved.from * 60, minute: 0 }, line: t.from(moved.from, moved.by) };
+    const end: Moment = { face: { hour: target, minute }, line: t.shortAt(hour, minute) };
+    return { help: { ...start, says: start.line }, show: { moments: [start, end], says: `${start.line} ${end.line}` } };
+  }
   const help: Moment =
     task.kind === 'digital' ? { face, line: task.step === 1 ? t.marks : t.turnsOver }
     : minute === 0 ? { face: { minute: 0 }, line: t.hourHand }
@@ -155,7 +165,7 @@ function Jumps({ timeline: { times, jumps }, steps, language }: { timeline: Time
 function Drawn({ moment, steps, language }: { moment: Moment; steps: number; language: Language }) {
   return moment.timeline
     ? <Jumps timeline={moment.timeline} steps={steps} language={language} />
-    : <g transform={`translate(${WIDE / 2} ${HIGH / 2})`}><ClockFace face={moment.face!} radius={48} /></g>;
+    : <g transform={`translate(${WIDE / 2} ${HIGH / 2})`}><ClockFace face={{ ...moment.face!, rim: [] }} radius={49} /></g>;
 }
 
 function Show({ moments, says, language }: { moments: readonly Moment[]; says: string; language: Language }) {

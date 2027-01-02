@@ -17,9 +17,16 @@ export const LENGTHS = (MOST_HOURS + 1) * (60 / MINUTE_STEP) - 1;
 /** The smallest turn of the minute hand that the task offers, in minutes. */
 export type Step = 1 | 5 | 15 | 30;
 
+/** So many hours after an hour of the clock, or before it: `one hour after 3`. */
+export interface Moved {
+  from: number;
+  by: -1 | 1 | 2;
+}
+const BY: Readonly<Record<string, Moved['by']>> = { later: 1, earlier: -1, 'two-later': 2 };
+
 export type Task =
   /** Set the clock to a time that is said in words. */
-  | { kind: 'words'; practice: Practice; target: number; step: Step; start: number }
+  | { kind: 'words'; practice: Practice; target: number; step: Step; start: number; moved?: Moved }
   /** Set the clock to a time that is written in figures, such as 17:25. */
   | { kind: 'digital'; practice: Practice; at: number; target: number; step: Step; start: number }
   /** The ferry leaves at `from` and the crossing takes `lasts`: when is it there? */
@@ -56,6 +63,23 @@ export function startsFor(target: number, step: Step): number[] {
 
 /** The chance that somebody who only clicks is right at the first try. */
 export const luck = (task: Task): number => 1 / (isSet(task) ? startsFor(task.target, task.step).length : LENGTHS);
+
+/**
+ * And at the second try, when the first has missed and the help is there. What the help lays open is counted, also for one who does not
+ * think: an hour that is lit or drawn as a wedge leaves only the places inside it. The hands stay where they were put.
+ */
+export function secondLuck(task: Task): number {
+  if (isSet(task) && task.kind === 'words') {
+    const minute = task.target % 60;
+    // The long hand is drawn at twelve: one of the hours, and not the one that missed.
+    if (!task.moved && minute === 0) return 1 / (ROUND / 60 - 1);
+    // The hour to start from is shown, or the next hour is lit: before it or after it.
+    if (task.moved || minute === 30) return 1 / 2;
+    // The wedge of the hour, with the places the steps of the task give in it.
+    return 1 / (60 / task.step);
+  }
+  return 1 / (1 / luck(task) - 1);
+}
 
 const without = ({ fact }: Practice): string => fact.slice(fact.indexOf('/') + 1);
 
@@ -101,8 +125,13 @@ function crossing(fact: string, rng: Rng): [from: number, lasts: number] {
 function make(practice: Practice, rng: Rng): Task {
   const fact = without(practice);
   switch (practice.skill) {
-    case 'hours':
-      return setTask('words', practice, (Number(fact) % 12) * 60, 30, rng);
+    case 'hours': {
+      const by = BY[fact];
+      if (by === undefined) return setTask('words', practice, (Number(fact) % 12) * 60, 30, rng);
+      const from = rng.int(1, 12);
+      const target = onDial((from + by) * 60);
+      return { kind: 'words', practice, target, step: 30, start: rng.pick(startsFor(target, 30)), moved: { from, by } };
+    }
     case 'halfHours':
       return setTask('words', practice, (Number(fact) % 12) * 60 + 30, 30, rng);
     case 'quarterHours': {
@@ -139,7 +168,8 @@ export const SKILLS: readonly [SkillId, ...SkillId[]] = ['hours', 'halfHours', '
 export const keyOf = (task: Task): string =>
   task.kind === 'until' ? `until ${task.from} ${task.to}`
   : task.kind === 'arrives' ? `arrives ${task.from} ${task.lasts}`
-  : `${task.kind} ${task.kind === 'digital' ? task.at : task.target}`;
+  : task.kind === 'digital' ? `digital ${task.at}`
+  : `words ${task.target} ${task.moved?.by ?? 0}`;
 
 /** The tasks of a level. None is like the one before it, nor like `before`, the last one of the level before. */
 export function tasksFor(choosePractice: (count: number) => readonly Practice[], rng: Rng, before?: Task): Task[] {

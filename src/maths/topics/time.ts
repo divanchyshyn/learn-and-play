@@ -4,7 +4,7 @@ import type { Skill } from '../skill';
 /** Telling the time, for `clock`. Whoever builds the game may change the facts, and nothing else. */
 export const TIME: readonly Skill[] = [
   practised({ id: 'hours', topic: 'time', strand: 'pattern', stage: 1, name: { nb: 'Hele timer', en: 'Whole hours' }, after: [] }, [
-    '12', '3', '6', '9', '1', '2', '4', '5', '7', '8', '10', '11',
+    '12', '3', '6', '9', '1', '2', '4', '5', '7', '8', '10', '11', 'later', 'earlier', 'two-later',
   ]),
   practised({ id: 'halfHours', topic: 'time', strand: 'pattern', stage: 1, name: { nb: 'Halv', en: 'Half past' }, after: ['hours'] }, [
     '3', '6', '9', '12', '1', '2', '4', '5', '7', '8', '10', '11',

@@ -1,11 +1,17 @@
+import { englishNumber, norwegianNumber } from '../../maths';
 import { figuresSpoken, handsSaid, inFigures, inWords, lengthShort, lengthSpoken } from './time';
 import type { Task } from './rules';
+
+const MOVED = {
+  nb: { '-1': 'en time før', '1': 'en time etter', '2': 'to timer etter' },
+  en: { '-1': 'one hour before', '1': 'one hour after', '2': 'two hours after' },
+} as const;
 
 const nb = {
   /** The question as it is written. Almost nothing: the rest is on the board. */
   question: (task: Task): string => {
     switch (task.kind) {
-      case 'words': return `Still klokka på ${inWords(task.target, 'nb')}.`;
+      case 'words': return task.moved ? `Still klokka ${MOVED.nb[task.moved.by]} ${task.moved.from}.` : `Still klokka på ${inWords(task.target, 'nb')}.`;
       case 'digital': return `Still klokka på ${inFigures(task.at)}.`;
       case 'arrives': return 'Når er ferga framme? Still klokka.';
       case 'until': return 'Hvor lenge er det til ferga går?';
@@ -14,7 +20,7 @@ const nb = {
   /** And as it is read aloud. */
   questionSpoken: (task: Task): string => {
     switch (task.kind) {
-      case 'words': return `Still klokka på ${inWords(task.target, 'nb', true)}.`;
+      case 'words': return task.moved ? `Still klokka ${MOVED.nb[task.moved.by]} ${norwegianNumber(task.moved.from)}.` : `Still klokka på ${inWords(task.target, 'nb', true)}.`;
       case 'digital': return `Still klokka på ${figuresSpoken(task.at, 'nb')}.`;
       case 'arrives': return `Ferga går ${figuresSpoken(task.from, 'nb')}. Overfarten tar ${lengthSpoken(task.lasts, 'nb')}. Når er den framme? Still klokka.`;
       case 'until': return `Klokka er ${figuresSpoken(task.from, 'nb')}. Ferga går ${figuresSpoken(task.to, 'nb')}. Hvor lenge er det til?`;
@@ -63,7 +69,7 @@ const nb = {
 const en: typeof nb = {
   question: (task) => {
     switch (task.kind) {
-      case 'words': return `Set the clock to ${inWords(task.target, 'en')}.`;
+      case 'words': return task.moved ? `Set the clock to ${MOVED.en[task.moved.by]} ${task.moved.from} o'clock.` : `Set the clock to ${inWords(task.target, 'en')}.`;
       case 'digital': return `Set the clock to ${inFigures(task.at)}.`;
       case 'arrives': return 'When is the ferry there? Set the clock.';
       case 'until': return 'How long until the ferry leaves?';
@@ -71,7 +77,7 @@ const en: typeof nb = {
   },
   questionSpoken: (task) => {
     switch (task.kind) {
-      case 'words': return `Set the clock to ${inWords(task.target, 'en', true)}.`;
+      case 'words': return task.moved ? `Set the clock to ${MOVED.en[task.moved.by]} ${englishNumber(task.moved.from)} o'clock.` : `Set the clock to ${inWords(task.target, 'en', true)}.`;
       case 'digital': return `Set the clock to ${figuresSpoken(task.at, 'en')}.`;
       case 'arrives': return `The ferry leaves at ${figuresSpoken(task.from, 'en')}. The crossing takes ${lengthSpoken(task.lasts, 'en')}. When is it there? Set the clock.`;
       case 'until': return `It is ${figuresSpoken(task.from, 'en')}. The ferry leaves at ${figuresSpoken(task.to, 'en')}. How long is it until then?`;

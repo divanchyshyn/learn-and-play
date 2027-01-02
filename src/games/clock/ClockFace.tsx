@@ -19,7 +19,7 @@ export function ClockFace({ face, radius }: { face: Face; radius: number }) {
     return <text key={`${text} ${far}`} className={className} x={x} y={y} fontSize={size} textAnchor="middle" dominantBaseline="central">{text}</text>;
   };
   // With the minutes written at the rim, the rest moves in to make room.
-  const shrink = face.rim ? 0.84 : 1;
+  const shrink = face.rim?.length ? 0.84 : 1;
   return (
     <g>
       <circle className={styles.dial} r={r} />
