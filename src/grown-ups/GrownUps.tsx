@@ -1,5 +1,5 @@
-import { useId, useRef, useState } from 'react';
-import type { ChangeEvent } from 'react';
+import { useRef, useState } from 'react';
+import type { ChangeEvent, ReactNode } from 'react';
 import { Link } from '../app/router';
 import { useTitle } from '../app/useTitle';
 import { WORDS as APP } from '../app/words';
@@ -9,49 +9,30 @@ import { useLanguage, useWords } from '../language/useLanguage';
 import { skillOf } from '../maths';
 import { progress, readProgress, useProgress } from '../progress';
 import type { Progress } from '../progress';
-import { JOBS, setLength, TASKS } from '../shift/rules';
 import { Button, buttonClass, Dialog } from '../ui';
 import { vehicles } from '../vehicles/registry';
+import { Overview } from './Overview';
+import { OVERVIEW } from './overviewWords';
+import { ShiftChoices, TopicChoice } from './Settings';
 import { topicsOf } from './topics';
-import type { Choice, TopicView } from './topics';
+import type { TopicView } from './topics';
 import { WORDS } from './words';
 import styles from './GrownUps.module.css';
+import overview from './Overview.module.css';
 
 const STRANDS_HERE = new Set([...INSTALLED].map((id) => skillOf(id).strand)).size;
 
-const CHOICES = [
-  { choice: 'auto', on: null },
-  { choice: 'on', on: true },
-  { choice: 'off', on: false },
-] as const satisfies readonly { choice: Choice; on: boolean | null }[];
-
-const Bar = ({ share }: { share: number }) => (
+const Share = ({ share }: { share: number }) => (
   <span className={styles.bar} aria-hidden="true"><span style={{ width: `${Math.round(share * 100)}%` }} /></span>
 );
 
-function Topic({ topic: { title, choice, status, share, skills } }: { topic: TopicView }) {
-  const name = useId();
+function Topic({ topic }: { topic: TopicView }) {
   const t = useWords(WORDS);
+  const { share, skills } = topic;
   return (
     <li className={styles.topic}>
-      <fieldset className={styles.head}>
-        <legend className={styles.title}>{title}</legend>
-        <p className={styles.status}>{status}</p>
-        <div className={styles.choices}>
-          {CHOICES.map((option) => (
-            <label key={option.choice} className={styles.choice}>
-              <input
-                type="radio"
-                name={name}
-                checked={choice === option.choice}
-                onChange={() => progress.switchSkills(skills.map(({ id }) => id), option.on)}
-              />
-              <span>{t[option.choice]}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <Bar share={share} />
+      <TopicChoice topic={topic} />
+      <Share share={share} />
       <details className={styles.details}>
         <summary>{t.seeWhat}</summary>
         <ul className={styles.skills}>
@@ -59,13 +40,23 @@ function Topic({ topic: { title, choice, status, share, skills } }: { topic: Top
             <li key={skill.id} data-open={skill.open}>
               <span>{skill.name}</span>
               <span className={styles.status}>{skill.status}</span>
-              <Bar share={skill.share} />
+              <Share share={skill.share} />
               {skill.difficult.length > 0 && <span className={styles.difficult}>{t.difficult(skill.difficult)}</span>}
             </li>
           ))}
         </ul>
       </details>
     </li>
+  );
+}
+
+/** A part of the page that is folded away until it is asked for. */
+function Fold({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <details className={overview.fold}>
+      <summary><h2>{title}</h2></summary>
+      <div className={styles.section}>{children}</div>
+    </details>
   );
 }
 
@@ -109,8 +100,7 @@ function Saving() {
   };
 
   return (
-    <section className={styles.section}>
-      <h2>{t.saving}</h2>
+    <Fold title={t.saving}>
       <p>{t.savingText}</p>
       <p>{t.now(inWords(now, language))}</p>
       <div className={styles.buttons}>
@@ -138,50 +128,7 @@ function Saving() {
           </div>
         </Dialog>
       )}
-    </section>
-  );
-}
-
-function Choices({ title, options, chosen, onChoose }: { title: string; options: readonly { value: number; name: string }[]; chosen: number; onChoose: (value: number) => void }) {
-  const name = useId();
-  return (
-    <fieldset className={styles.head}>
-      <legend className={styles.title}>{title}</legend>
-      <div className={styles.choices}>
-        {options.map((option) => (
-          <label key={option.value} className={styles.choice}>
-            <input type="radio" name={name} checked={chosen === option.value} onChange={() => onChoose(option.value)} />
-            <span>{option.name}</span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
-/** How long a shift is, or no shifts at all. */
-function ShiftLength() {
-  const t = useWords(WORDS);
-  const { jobs, tasks } = useProgress((p) => p.shifts);
-  return (
-    <section className={styles.section}>
-      <h2>{t.shift}</h2>
-      <p>{t.shiftText}</p>
-      <Choices
-        title={t.jobs}
-        options={[{ value: 0, name: t.noShift }, ...JOBS.map((value) => ({ value, name: t.jobsMany(value) }))]}
-        chosen={jobs}
-        onChoose={(value) => progress.changeShifts((shifts) => setLength(shifts, { jobs: value }))}
-      />
-      {jobs > 0 && (
-        <Choices
-          title={t.tasks}
-          options={TASKS.map((value) => ({ value, name: String(value) }))}
-          chosen={tasks}
-          onChoose={(value) => progress.changeShifts((shifts) => setLength(shifts, { tasks: value }))}
-        />
-      )}
-    </section>
+    </Fold>
   );
 }
 
@@ -189,6 +136,7 @@ function ShiftLength() {
 export default function GrownUps() {
   const language = useLanguage();
   const t = useWords(WORDS);
+  const o = useWords(OVERVIEW);
   const { toBase } = useWords(APP);
   useTitle(t.title);
   const memory = useProgress((p) => p.memory);
@@ -198,21 +146,25 @@ export default function GrownUps() {
   return (
     <div className={styles.page}>
       <h1>{t.title}</h1>
-      <section className={styles.section}>
-        <h2>{t.practised}</h2>
+      <p>{o.private}</p>
+      <Overview topics={topics} />
+      <Fold title={t.practised}>
         <p>{t.practisedText}</p>
         {STRANDS_HERE > 1 && <p>{t.together}</p>}
-        {topics.every(({ choice }) => choice === 'off') && <p role="status">{t.allOff}</p>}
         <ul className={styles.topics}>
           {topics.map((topic) => <Topic key={topic.id} topic={topic} />)}
         </ul>
-      </section>
-      <ShiftLength />
-      <Saving />
+      </Fold>
+      {topics.every(({ choice }) => choice === 'off') && <p role="status">{t.allOff}</p>}
       <section className={styles.section}>
-        <h2>{t.home}</h2>
-        {t.homeText.map((line) => <p key={line}>{line}</p>)}
+        <h2>{t.shift}</h2>
+        <p>{t.shiftText}</p>
+        <ShiftChoices />
       </section>
+      <Saving />
+      <Fold title={t.home}>
+        {t.homeText.map((line) => <p key={line}>{line}</p>)}
+      </Fold>
       <Link to={{ page: 'home' }} className={buttonClass()}>{toBase}</Link>
     </div>
   );
