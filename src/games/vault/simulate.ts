@@ -1,10 +1,11 @@
-import { blindly, defineSimulation } from '../../test/simulation';
+import { defineSimulation } from '../../test/simulation';
 import { vaultsFor } from './rules';
 
 export default defineSimulation({
-  endless: true,
   // Clues are read together, and a door with three dials takes much longer.
-  tasks: ({ chooseProblems }, level, rng) => vaultsFor(chooseProblems, level, rng).map(({ code, clues, problems }) => ({
-    problems, seconds: clues.length === 1 ? 25 : code.length === 2 ? 30 : 50, offered: [], blind: blindly(1, 10 ** code.length),
-  })),
+  // Who only clicks dials a code at random: one of 100 or 1,000. Of the two tries after a miss, each is another code.
+  tasks: ({ chooseProblems }, level, rng) => vaultsFor(chooseProblems, level, rng).map(({ code, problems }) => {
+    const codes = 10 ** code.length;
+    return { problems, seconds: code.length === 2 ? 25 : 45, offered: [], blind: [1 / codes, 2 / (codes - 1)] };
+  }),
 });
