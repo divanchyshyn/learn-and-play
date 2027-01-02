@@ -25,11 +25,19 @@
   box-shadow: inset 0 -1px 0 var(--shine);
 }
 
+/* The name of the page, and how far the job has come under it. */
+.title {
+  display: grid;
+  flex: 1;
+  justify-items: start;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
 .name {
   /* A long name takes two lines on a phone. */
   display: -webkit-box;
   overflow: hidden;
-  flex: 1;
   font-weight: 600;
   line-height: 1.15;
   -webkit-box-orient: vertical;

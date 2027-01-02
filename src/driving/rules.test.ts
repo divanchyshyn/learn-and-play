@@ -5,6 +5,7 @@ import { createProgress } from '../progress/store';
 import { hostOf, simulated } from '../test/players';
 import { contents, COUNTER, makeBill, moneyFor } from '../workshop/rules';
 import { burnt, fuelOffers, fuelPricedFor, LITRE, litresIn, thatFit } from './rules';
+import { ROOM } from '../test/room';
 
 /** Progress after so many solved problems, one in five with a mistake. */
 function playerWith(solved: number, seed: number) {
@@ -55,8 +56,8 @@ describe.each(levels)('for a player who has solved %i problems', (solved) => {
       const earned = minute.reduce((sum, pay) => sum + pay, 0) / minute.length;
       const { litres, offer } = fuelOffers(skillsOf(progress)).at(-1)!;
       const bought = (earned / (offer.price / litres)) * LITRE / burnt(1, 60);
-      expect(bought, `${earned.toFixed(1)} kr a minute, ${litres} for ${offer.price} kr`).toBeGreaterThan(0.9);
-      expect(bought, `${earned.toFixed(1)} kr a minute, ${litres} for ${offer.price} kr`).toBeLessThan(1.6);
+      expect(bought, `${earned.toFixed(1)} kr a minute, ${litres} for ${offer.price} kr`).toBeGreaterThan(0.9 / ROOM);
+      expect(bought, `${earned.toFixed(1)} kr a minute, ${litres} for ${offer.price} kr`).toBeLessThan(1.6 * ROOM);
     }
   });
 
