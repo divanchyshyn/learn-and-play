@@ -327,8 +327,9 @@ describe('a save from an earlier version', () => {
     expect(createProgress(storage).store.getState()).toEqual(now);
   });
 
-  it('keeps open what was open', () => {
-    const progress = createProgress(memoryStorage({ [SAVE_KEY]: text }));
+  it('keeps open what was open, as long as there are only numbers', () => {
+    const numbers = new Set(SKILLS.filter(({ strand }) => strand === 'number').map(({ id }) => id));
+    const progress = createProgress(memoryStorage({ [SAVE_KEY]: text }), { installed: numbers });
     const { memory } = progress.store.getState();
     const open = (ids: readonly string[]) => ids.filter((id) => (old.switches as Record<string, boolean>)[id] !== false);
     expect(openSkills(memory, progress.course())).toEqual(expect.arrayContaining(open(old.memory.opened)));

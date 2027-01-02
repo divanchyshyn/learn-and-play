@@ -44,7 +44,7 @@ test('opens the workshop from its place in the harbour, and mounts a part', asyn
   await expect(canvas).toHaveCSS('opacity', '1', { timeout: 60_000 });
   // The boat on the slip is in the middle of the picture. One press is enough when the harbour is shown.
   const { x, y, width, height } = (await canvas.boundingBox())!;
-  await page.mouse.click(x + width * 0.5, y + height * 0.7);
+  await page.mouse.click(x + width * 0.5, y + height * 0.6);
   const motor = page.getByRole('button', { name: /^Motor/ });
   await expect(motor).toBeVisible({ timeout: 60_000 });
 
