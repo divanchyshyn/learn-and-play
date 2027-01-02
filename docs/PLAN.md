@@ -24,11 +24,11 @@ checks are green. Nobody starts a release but the user.
 | --- | --- | --- | --- | --- |
 | 0 | This plan and `LEARNING.md` | coordinator | | done |
 | 1 | `foundation`: memory, pay, strands and stages, log, games that bring everything themselves | Opus, high | 0 | done |
-| 2 | `tries`: two tries and the help pictures | Opus, medium | 1 | |
+| 2 | `tries`: two tries and the help pictures | Opus, medium | 1 | done |
 | 3 | `snakes` | Opus, medium | 2 | |
 | 4 | `sums`: Tallfiske, Brua, Catapulten, and no 10 | Opus, medium | 2 | |
 | 5 | `rover-vault` | Sonnet, medium | 2 | |
-| 6 | `shift`: jobs, closed places, weather | Opus, medium | 2 | |
+| 6 | `shift`: jobs, closed places, weather | Opus, medium | 2 | done |
 | 7 | `sonar`: Ekkoloddet | Opus, medium | 2 | |
 | 8 | `plates`: Platene | Opus, medium | 2 | |
 | 9 | `stack`: Stabelen | Opus, medium | 2 | |
@@ -167,5 +167,11 @@ talk about. Nothing of it is shown to the player.
 
 **13, the balance.** All the simulated players through 30 shifts: numbers in every shift, all three strands within any two, no game
 above a quarter of the tasks, the three with sums together at most a third. Prices and fuel still take as much work as `PRODUCT.md` says.
+
+- Until then the limits for pay, prices and how fast things open have room: `ROOM` in `src/test/room.ts`, used in `economy.test.ts`, `driving/rules.test.ts`,
+  `growth.test.ts` and `players.test.ts`. This piece makes the promises true again and removes `ROOM`. Nobody else changes these four tests.
+- One who is right half of the time hardly gets past the first stage with numbers in 1,000 tasks. It should take about 400.
+- `turns` in `src/test/players.ts` picks games in its own way. It should play real shifts.
+- The base has 135 draw calls on a phone with all vehicles afloat. The guide is about 90.
 
 **14, the end.** Code review of everything, every page looked at, `PRODUCT.md`, `ARCHITECTURE.md` and `AGENTS.md` true again.
