@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { INSTALLED } from '../games/installed';
-import { chooseProblems, createRng, emptyMemory, remember, SKILL_IDS, SKILLS, skillOf, TOPICS } from '../maths';
+import { choosePractice, createRng, emptyMemory, remember, SKILL_IDS, SKILLS, skillOf, TOPICS } from '../maths';
 import type { Course, MathsMemory, SkillId, SkillSwitches } from '../maths';
 import { topicsOf } from './topics';
 import { WORDS } from './words';
@@ -29,7 +29,7 @@ it('tells the choice of an adult apart from the learning order', () => {
 it('shows what is difficult without the answer, and everything that sticks in the end', () => {
   let memory: MathsMemory = emptyMemory();
   for (let i = 0; i < 6000; i += 1) {
-    const [problem] = chooseProblems({ memory, course: COURSE, skills: SKILL_IDS, count: 1, rng: createRng(i) });
+    const [problem] = choosePractice({ memory, course: COURSE, skills: SKILL_IDS, count: 1, rng: createRng(i) });
     memory = remember(memory, [{ problem: problem!, how: i > 400 || i % 3 > 0 ? 'alone' : 'shown' }], COURSE);
     if (i % 100 === 0) {
       for (const { skills } of topicsOf(memory, COURSE, 'nb')) for (const { difficult, share } of skills) {
