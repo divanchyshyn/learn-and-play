@@ -1,0 +1,241 @@
+/* A flag on a button, with the hoist edge of cloth around it. */
+.flag {
+  display: block;
+  width: 100%;
+  aspect-ratio: 10 / 8;
+  border-radius: 2px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 60%);
+}
+
+.stock,
+.place {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--key-side);
+  border-radius: var(--radius);
+  background: var(--key);
+  box-shadow: var(--key-high);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.stock:disabled,
+.place:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.locker {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.stock {
+  width: 4.5rem;
+  min-height: var(--touch);
+  padding: 0.375rem 0.5rem;
+}
+
+/* The line as it flies, six to a row as at the mast. */
+.line {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(var(--touch), 3.25rem));
+  gap: var(--space-1);
+}
+
+.place {
+  min-height: var(--touch);
+  padding: 0.25rem;
+}
+
+.place[aria-pressed='true'] {
+  outline: 3px solid var(--action);
+  outline-offset: -1px;
+  background: var(--key-on);
+}
+
+.place[data-limp='true'] .flag {
+  opacity: 0.6;
+  transform: skewY(16deg) scaleX(0.5);
+}
+
+.answer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.buttons {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.buttons button {
+  min-width: 7rem;
+}
+
+.numbers {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-4);
+}
+
+.number {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--seam);
+  border-radius: var(--radius);
+  background: var(--sunken);
+}
+
+.number[data-locked='true'] output {
+  color: var(--solved);
+}
+
+.wheel {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  width: 3.5rem;
+}
+
+.wheel button {
+  width: 100%;
+}
+
+.wheel output {
+  width: 100%;
+  border: 1px solid var(--seam);
+  border-radius: var(--radius);
+  color: var(--on-display);
+  background: var(--display);
+  box-shadow: var(--display-edge);
+  font-size: var(--text-number);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1.05;
+  text-align: center;
+}
+
+.wheel[data-next='true'] output {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.12em;
+}
+
+/* Drawn on the plate and in place of the scene. */
+.flatView {
+  width: min(100%, 30rem);
+  max-height: 100%;
+  overflow: visible;
+}
+
+.hole {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 0.5;
+  stroke-dasharray: 1.4 1;
+  opacity: 0.6;
+}
+
+.bracket {
+  fill: none;
+  stroke: var(--plate-second);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.flatView .bracket {
+  stroke: var(--action);
+}
+
+.board {
+  fill: #101a20;
+  stroke: #5c6a72;
+  stroke-width: 1.5;
+}
+
+.setBoard {
+  fill: #101a20;
+  stroke: var(--action);
+  stroke-width: 2;
+}
+
+.digits {
+  fill: #ffbe55;
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+}
+
+.arc {
+  fill: none;
+  stroke: var(--plate-second);
+  stroke-width: 2;
+}
+
+.jump {
+  fill: var(--plate-ink);
+  font-size: 13px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.flatView .jump {
+  fill: var(--ink);
+}
+
+.flatView .arc {
+  stroke: var(--action);
+}
+
+/* A phone on its side: less of everything. */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .line {
+    grid-template-columns: repeat(6, var(--touch));
+    gap: 2px;
+  }
+
+  .stock {
+    width: 4rem;
+  }
+
+  .wheel {
+    width: 3.25rem;
+  }
+
+  .numbers {
+    gap: var(--space-2);
+  }
+}
+
+/* Little height: what sends stands beside what makes the answer, so that nothing falls below the screen. */
+@media (max-height: 700px) {
+  .answer {
+    gap: var(--space-2);
+  }
+
+  .beside {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .beside .stock {
+    width: 3.5rem;
+  }
+
+  .beside .buttons button {
+    min-width: 4rem;
+  }
+
+  .beside .numbers {
+    gap: var(--space-2);
+  }
+}
