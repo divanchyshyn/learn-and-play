@@ -24,7 +24,9 @@ const nb = {
       case 'sort': return ({
         round: 'Legg alle uten hjørner i kassa.', three: 'Legg alle trekantene i kassa.', square: 'Legg alle kvadratene i kassa.',
         rectangle: 'Legg alle rektanglene i kassa.', four: 'Legg alle med fire hjørner i kassa.', five: 'Legg alle med fem hjørner i kassa.',
-        six: 'Legg alle med seks hjørner i kassa.', 'equal-four': 'Legg alle med fire like lange sider i kassa.',
+        six: 'Legg alle med seks hjørner i kassa.', eight: 'Legg alle med åtte hjørner i kassa.',
+        'equal-three': 'Legg alle trekantene med tre like lange sider i kassa.', 'square-three': 'Legg alle trekantene med et rett hjørne i kassa.',
+        'square-corners': 'Legg alle med bare rette hjørner i kassa.', 'equal-four': 'Legg alle med fire like lange sider i kassa.',
         halves: 'Legg alle som er delt i to like deler, i kassa.', quarters: 'Legg alle som er delt i fire like deler, i kassa.',
       } satisfies Record<Rule, string>)[task.rule];
       case 'compose': return 'Fyll hullet med plater.';
@@ -47,7 +49,7 @@ const nb = {
   /** What the scene shows after a miss, for the voice and for a screen reader. */
   help: (task: Task): string => {
     switch (task.kind) {
-      case 'sort': return task.rule === 'halves' || task.rule === 'quarters' ? 'Hver del er merket.' : task.rule === 'equal-four' ? 'Sider som er like lange, har like mange streker.' : 'Hjørnene er merket.';
+      case 'sort': return task.rule === 'halves' || task.rule === 'quarters' ? 'Hver del er merket.' : task.rule === 'equal-four' || task.rule === 'equal-three' ? 'Sider som er like lange, har like mange streker.' : 'Hjørnene er merket.';
       case 'compose': return 'Platen som ligger i hullet, er riktig.';
       case 'mirror': return 'Pilene er like lange på begge sider av streken.';
       case 'parts': return `Platene er delt i ${['', '', 'to', 'tre', 'fire'][task.share.of]} like store deler.`;
@@ -109,7 +111,9 @@ const en: typeof nb = {
       case 'sort': return ({
         round: 'Put all without corners in the crate.', three: 'Put all the triangles in the crate.', square: 'Put all the squares in the crate.',
         rectangle: 'Put all the rectangles in the crate.', four: 'Put all with four corners in the crate.', five: 'Put all with five corners in the crate.',
-        six: 'Put all with six corners in the crate.', 'equal-four': 'Put all with four sides of the same length in the crate.',
+        six: 'Put all with six corners in the crate.', eight: 'Put all with eight corners in the crate.',
+        'equal-three': 'Put all triangles with three sides of the same length in the crate.', 'square-three': 'Put all triangles with a square corner in the crate.',
+        'square-corners': 'Put all with only square corners in the crate.', 'equal-four': 'Put all with four sides of the same length in the crate.',
         halves: 'Put all that are cut in two equal parts in the crate.', quarters: 'Put all that are cut in four equal parts in the crate.',
       } satisfies Record<Rule, string>)[task.rule];
       case 'compose': return 'Fill the hole with plates.';
@@ -131,7 +135,7 @@ const en: typeof nb = {
   },
   help: (task) => {
     switch (task.kind) {
-      case 'sort': return task.rule === 'halves' || task.rule === 'quarters' ? 'Each part is marked.' : task.rule === 'equal-four' ? 'Sides of the same length have the same number of lines.' : 'The corners are marked.';
+      case 'sort': return task.rule === 'halves' || task.rule === 'quarters' ? 'Each part is marked.' : task.rule === 'equal-four' || task.rule === 'equal-three' ? 'Sides of the same length have the same number of lines.' : 'The corners are marked.';
       case 'compose': return 'The plate that is in the hole is right.';
       case 'mirror': return 'The arrows are equally long on both sides of the line.';
       case 'parts': return `The plates are cut in ${['', '', 'two', 'three', 'four'][task.share.of]} parts of the same size.`;

@@ -134,7 +134,8 @@ function until<T>(make: () => T, fits: (made: T) => boolean): T {
 const SHAPES: Readonly<Record<string, readonly [Exclude<Rule, 'halves' | 'quarters'>, Tilt]>> = {
   circle: ['round', 'any'], square: ['square', 'little'], triangle: ['three', 'little'], rectangle: ['rectangle', 'little'],
   'turned-square': ['square', 'corner'], 'turned-triangle': ['three', 'any'], 'turned-rectangle': ['rectangle', 'any'], 'four-corners': ['four', 'any'],
-  pentagon: ['five', 'any'], hexagon: ['six', 'any'], rhombus: ['equal-four', 'any'],
+  pentagon: ['five', 'any'], hexagon: ['six', 'any'], octagon: ['eight', 'any'], 'square-corners': ['square-corners', 'any'],
+  'square-triangle': ['square-three', 'any'], 'equal-triangle': ['equal-three', 'any'], rhombus: ['equal-four', 'any'],
 };
 
 const SQUARES = ['square', 'bar', 'big-square', 'long-bar'] as const;

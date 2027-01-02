@@ -10,11 +10,14 @@ function fits(question: string, plate: string): boolean {
   const sides = (/sidene: ([\d, ]+)/.exec(plate)?.[1] ?? '').split(', ').map(Number);
   const equal = Math.max(...sides) - Math.min(...sides) <= 1;
   if (question.includes('uten hjørner')) return corners === 0;
+  if (question.includes('tre like lange')) return corners === 3 && equal;
+  // The harder sorts come later than this test plays. A plate does not say which of its corners is square.
+  if (question.includes('et rett hjørne')) throw new Error('Too early for this one');
   if (question.includes('trekantene')) return corners === 3;
   if (question.includes('kvadratene')) return plate.includes('alle rette') && equal;
-  if (question.includes('rektanglene')) return plate.includes('alle rette');
+  if (/rektanglene|bare rette/.test(question)) return plate.includes('alle rette');
   if (question.includes('like lange')) return corners === 4 && equal;
-  return corners === ['fire', 'fem', 'seks'].findIndex((word) => question.includes(`${word} hjørner`)) + 4;
+  return corners === ['fire', 'fem', 'seks', '', 'åtte'].findIndex((word) => word !== '' && question.includes(`${word} hjørner`)) + 4;
 }
 
 /** Chooses exactly these plates, whatever was chosen before, and answers. */

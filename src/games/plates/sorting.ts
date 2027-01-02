@@ -3,7 +3,7 @@ import { areaOf, middleOf, movedBy, rectangle, splitBy, turnedBy } from './flat'
 import type { Cut, P2 } from './flat';
 
 /** What to put in the crate. */
-export type Rule = 'round' | 'three' | 'square' | 'rectangle' | 'four' | 'five' | 'six' | 'equal-four' | 'halves' | 'quarters';
+export type Rule = 'round' | 'three' | 'square' | 'rectangle' | 'four' | 'five' | 'six' | 'eight' | 'equal-four' | 'equal-three' | 'square-three' | 'square-corners' | 'halves' | 'quarters';
 
 /** A plate to be sorted: at most 1 from its middle, and turned as it hangs. */
 export interface Sorted {
@@ -38,6 +38,7 @@ const SORTS = {
   even: () => ({ points: regular(3) }),
   tent: (rng) => ({ points: [[-0.7, 0], [0.7, 0], [0, 1.5 + 0.5 * rng.next()]] }),
   right: (rng) => ({ points: [[0, 0], [1.1 + 0.7 * rng.next(), 0], [0, 1]] }),
+  tall: (rng) => ({ points: [[-0.6, 0], [0.6, 0], [0, 1.8 + 0.3 * rng.next()]] }),
   thin: (rng) => ({ points: [[-1, 0], [1, 0.1], [0.7 - rng.next(), 0.5]] }),
   square: () => ({ points: rectangle(1, 1) }),
   rectangle: (rng) => ({ points: rectangle(1.5 + rng.next(), 1) }),
@@ -65,6 +66,10 @@ const SORTS = {
   },
   bent: () => ({ points: [[0, 0], [1.6, 0], [1.6, 0.7], [0.7, 0.7], [0.7, 1.6], [0, 1.6]] }),
   eight: () => ({ points: regular(8) }),
+  tee: (rng) => {
+    const foot = 0.7 + 0.5 * rng.next();
+    return { points: [[-0.9, 0], [-0.9, -0.65], [-0.33, -0.65], [-0.33, -0.65 - foot], [0.33, -0.65 - foot], [0.33, -0.65], [0.9, -0.65], [0.9, 0]] };
+  },
 } as const satisfies Record<string, (rng: Rng) => Raw>;
 type Sort = keyof typeof SORTS;
 
@@ -78,6 +83,10 @@ const MIXES: Readonly<Record<Exclude<Rule, 'halves' | 'quarters'>, readonly [fit
   four: [['square', 'rectangle', 'rhombus', 'slanted', 'boat', 'kite'], ['even', 'right', 'five', 'six', 'circle', 'halfRound', 'house']],
   five: [['five', 'house', 'cutCorner'], ['six', 'square', 'boat', 'eight', 'even', 'longSix', 'kite']],
   six: [['six', 'longSix', 'bent'], ['five', 'eight', 'house', 'rectangle', 'cutCorner', 'circle', 'rhombus']],
+  eight: [['eight', 'tee'], ['six', 'bent', 'five', 'longSix', 'circle', 'house', 'rectangle']],
+  'equal-three': [['even'], ['tall', 'right', 'thin', 'square', 'rhombus', 'kite']],
+  'square-three': [['right'], ['even', 'tall', 'thin', 'rectangle', 'square', 'boat', 'slanted']],
+  'square-corners': [['square', 'rectangle', 'strip'], ['rhombus', 'slanted', 'boat', 'right', 'cutCorner', 'house', 'kite']],
   'equal-four': [['square', 'rhombus'], ['rectangle', 'slanted', 'kite', 'boat', 'even', 'five', 'six']],
 };
 
@@ -196,6 +205,10 @@ export function isFit(rule: Rule, plate: Sorted): boolean {
     case 'four': return corners.length === 4;
     case 'five': return corners.length === 5;
     case 'six': return corners.length === 6;
+    case 'eight': return corners.length === 8;
+    case 'equal-three': return corners.length === 3 && equal;
+    case 'square-three': return corners.length === 3 && corners.some((_, i) => isSquareCorner(corners, i));
+    case 'square-corners': return corners.length > 0 && corners.every((_, i) => isSquareCorner(corners, i));
     case 'square': return upright && equal;
     case 'rectangle': return upright;
     case 'equal-four': return corners.length === 4 && equal;

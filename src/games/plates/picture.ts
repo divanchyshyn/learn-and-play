@@ -158,10 +158,10 @@ function sorting(task: TaskOf<'sort'>, now: Now, aspect: number, t: Said): Pictu
     const marks: Chalk[] = [];
     if (marked.includes(i)) {
       // As on a drawing: sides that are equally long have equally many short lines across them.
-      if (rule === 'equal-four') marks.push(...acrossSides(plate));
+      if (rule === 'equal-four' || rule === 'equal-three') marks.push(...acrossSides(plate));
       else if (plate.pieces) for (const piece of plate.pieces) marks.push({ kind: 'dot', at: middleOf(piece), z: 0.06 });
       else plate.corners.forEach((at, c) => {
-        const square = (rule === 'square' || rule === 'rectangle') && isSquareCorner(plate.corners, c);
+        const square = (rule === 'square' || rule === 'rectangle' || rule === 'square-corners' || rule === 'square-three') && isSquareCorner(plate.corners, c);
         marks.push(square ? { kind: 'square', at, to: [plate.corners.at(c - 1)!, plate.corners[(c + 1) % plate.corners.length]!], z: 0.06 } : { kind: 'dot', at, z: 0.06 });
       });
     }
