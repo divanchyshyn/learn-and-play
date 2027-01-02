@@ -327,9 +327,10 @@ describe('a save from an earlier version', () => {
     expect(createProgress(storage).store.getState()).toEqual(now);
   });
 
-  it('keeps open what was open, as long as there are only numbers', () => {
-    const numbers = new Set(SKILLS.filter(({ strand }) => strand === 'number').map(({ id }) => id));
-    const progress = createProgress(memoryStorage({ [SAVE_KEY]: text }), { installed: numbers });
+  it('keeps open what was open', () => {
+    // With games for numbers only, as when it was saved. The next test has games for the other strands.
+    const installed = new Set(SKILLS.filter(({ strand }) => strand === 'number').map(({ id }) => id));
+    const progress = createProgress(memoryStorage({ [SAVE_KEY]: text }), { installed });
     const { memory } = progress.store.getState();
     const open = (ids: readonly string[]) => ids.filter((id) => (old.switches as Record<string, boolean>)[id] !== false);
     expect(openSkills(memory, progress.course())).toEqual(expect.arrayContaining(open(old.memory.opened)));

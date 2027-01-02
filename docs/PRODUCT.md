@@ -143,6 +143,7 @@ is always Norwegian, because the site has one manifest.
 | **Roveren** `rover` | Drive across a grid where tiles use or charge the battery, always nearer the station. Reach it with exactly the right charge, in two tries. The help works out the first half of the chosen way, one step at a time | Plus and minus to 20, 100 and 1000, with doubling and halving tiles. Four steps in a way at first, then five |
 | **Hvelvet** `vault` | Find the one code of two or three digits that fits the clues, in three tries. A lamp by each clue says whether the last try met it. After the second miss one clue is drawn with what it leaves over | Sums and differences, doubles, tables, odd and even, larger and smaller, and clues about the number itself. Two dials at first, three later |
 | **Tallfiske** `fishing` | The harbour orders exactly 24 kg. Catch it from the sea below the boat, fill up beside a sealed crate, let go of what is too much, or make a scale with two sides balance. Now and then a shoal, a seal or jellyfish pass by | Sums and differences to 20, 100 and 1000, 8 + ? = 5 + 6, then 5 boxes of 6 kg, then only multiples of 4 |
+| **Stabelen** `stack` | Build with cube containers on nine painted squares, from a drawing on a clipboard, or set how many there are on a counter with two wheels. The view turns, and can be from above. Two tries. What the player built is laid over the drawing, or the ship leaves with some left over | A drawing from a corner, then counting those that are hidden too, then drawings from the front, the side and above, and a ship's hold as rows and layers |
 | **Slanger og stiger** `snakes-and-ladders` | For two, or against the computer. A crate says how far: choose plus or minus, put the flag on the square you land on, and drive. A ladder works only for a flag that was right at the first or second try, a snake always. Every row runs left to right, so +10 is straight up | Plus and minus to 20, then on the hundred board, then crates such as 3 × 8. The numbers on the board fade: all, every fifth, only the tens |
 | **Ekkoloddet** `sonar` | Find the place on a sea chart and lower the sonar there. A right place draws a wreck on the recorder, and a print of it stays on the chart. The help is drawn on the chart itself | Squares such as C4, then the way from the boat with north, south, east and west, also back again, then how far it is from two or three buoys, and points such as (3, 5). The chart grows from 5 × 5 to 8 × 8 |
 
@@ -160,7 +161,7 @@ to 1000 the ten times table. For a player who gets 95 % right, to 100 opens afte
 guessing. What sticks comes back now and then, and what went wrong comes back a few tasks later. A topic that goes wrong too
 often rests for a while, and what it builds on is practised instead.
 
-Shapes, building, patterns and time are in the engine already, and appear when there is a game for them. Numbers, space
+Shapes, patterns and time are in the engine already, and appear when there is a game for them. Numbers, space
 and patterns then grow side by side: what is far ahead of the rest waits for it. [`LEARNING.md`](./LEARNING.md) says why.
 
 ## For voksne

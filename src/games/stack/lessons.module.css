@@ -1,0 +1,25 @@
+.full {
+  fill: var(--plate-first);
+  stroke: var(--plate-flat);
+  stroke-width: 1.5;
+}
+
+.open {
+  fill: none;
+  stroke: var(--plate-ink);
+  stroke-opacity: 0.45;
+  stroke-width: 1;
+}
+
+.number,
+.inside,
+.name {
+  fill: var(--plate-ink);
+  font-size: 15px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+.inside {
+  fill: var(--plate-flat);
+}
