@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
 import type { ReactNode } from 'react';
 import type { Group } from 'three';
-import { Model, moored, Shade, slipHeight, slipTilt } from '../three';
+import { air, Model, moored, Shade, slipHeight, slipTilt } from '../three';
 import { useReducedMotion } from '../ui';
 import type { InBuild, InHarbour } from './inHarbour';
 import { builtAt } from './rigging';
@@ -15,8 +15,9 @@ export function Floating({ children }: { children: ReactNode }) {
   useFrame(({ clock }) => {
     if (calm) return;
     const t = clock.elapsedTime;
-    group.current!.rotation.set(Math.sin(t * 0.9) * 0.012, 0, Math.sin(t * 0.63) * 0.006);
-    group.current!.position.y = Math.sin(t * 0.75) * 0.05;
+    const { swell } = air.now;
+    group.current!.rotation.set(Math.sin(t * 0.9) * 0.012 * swell, 0, Math.sin(t * 0.63) * 0.006 * swell);
+    group.current!.position.y = Math.sin(t * 0.75) * 0.05 * swell;
   });
   return <group ref={group}>{children}</group>;
 }

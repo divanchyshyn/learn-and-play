@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { expectGoodLayout, watch } from './checks';
 import { demo, missingLength, openExample } from './demo';
+import { turnOffShifts } from './free';
+
+test.beforeEach(({ page }) => turnOffShifts(page));
 
 test('draws the scene, and changes it when a piece is placed', async ({ page }) => {
   const problems = await openExample(page);

@@ -1,7 +1,6 @@
 import { useEffect, useMemo } from 'react';
-import { MeshBasicMaterial } from 'three';
 import type { BufferGeometry } from 'three';
-import { Glow } from '../harbour/Lamps';
+import { Glow, windowGlass } from '../harbour/Lamps';
 import type { Lamp } from '../harbour/Lamps';
 import { once } from '../once';
 import { sectors } from '../sectors';
@@ -32,7 +31,7 @@ const build = once((): { walls: BufferGeometry[]; panes: BufferGeometry; lamps: 
 
 /** The people around the fjord: the town and the fishing village, with light in the windows, and the forest and the road between them. */
 export function Shoreline() {
-  const { walls, panes, lamps, glass } = useMemo(() => ({ ...build(), glass: new MeshBasicMaterial({ vertexColors: true }) }), []);
+  const { walls, panes, lamps, glass } = useMemo(() => ({ ...build(), glass: windowGlass() }), []);
   useEffect(() => () => {
     for (const part of walls) part.dispose();
     panes.dispose();
@@ -42,7 +41,7 @@ export function Shoreline() {
     <>
       {walls.map((part, i) => <mesh key={i} geometry={part}><Surface /></mesh>)}
       <mesh geometry={panes} material={glass} />
-      <Glow lamps={lamps} size={11} />
+      <Glow lamps={lamps} size={11} mains />
       <Forest />
       <Traffic />
       <Resort />

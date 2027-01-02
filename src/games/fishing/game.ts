@@ -7,6 +7,7 @@ export default defineGame({
   order: 50,
   skills: SKILLS_USED,
   levels: 20,
+  alike: 'sums',
   // Three fish that are cut come from one thought.
   paid: 2,
   load: () => import('./Play'),
