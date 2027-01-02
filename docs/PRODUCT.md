@@ -146,6 +146,7 @@ is always Norwegian, because the site has one manifest.
 | **Stabelen** `stack` | Build with cube containers on nine painted squares, from a drawing on a clipboard, or set how many there are on a counter with two wheels. The view turns, and can be from above. Two tries. What the player built is laid over the drawing, or the ship leaves with some left over | A drawing from a corner, then counting those that are hidden too, then drawings from the front, the side and above, and a ship's hold as rows and layers |
 | **Signalmasten** `signals` | A signal mast on the breakwater. Hoist the flags that go on, change the one that is wrong, or set two numbers that are missing on the boards. The help draws a bracket round one round, or the jumps between the boards | Repeating patterns, later with the gap in the middle; finding the fault; counting in 2s, 5s and 10s; patterns where the step has to be found |
 | **Slanger og stiger** `snakes-and-ladders` | For two, or against the computer. A crate says how far: choose plus or minus, put the flag on the square you land on, and drive. A ladder works only for a flag that was right at the first or second try, a snake always. Every row runs left to right, so +10 is straight up | Plus and minus to 20, then on the hundred board, then crates such as 3 × 8. The numbers on the board fade: all, every fifth, only the tens |
+| **Ekkoloddet** `sonar` | Find the place on a sea chart and lower the sonar there. A right place draws a wreck on the recorder, and a print of it stays on the chart. The help is drawn on the chart itself | Squares such as C4, then the way from the boat with north, south, east and west, also back again, then how far it is from two or three buoys, and points such as (3, 5). The chart grows from 5 × 5 to 8 × 8 |
 
 A match of Slanger og stiger is 5 to 8 turns for most. The computer adjusts its own care and luck, never the player's: in simulations one who thinks
 wins two of three, one who struggles half, and one who only clicks less than one of five.
@@ -161,7 +162,7 @@ to 1000 the ten times table. For a player who gets 95 % right, to 100 opens afte
 guessing. What sticks comes back now and then, and what went wrong comes back a few tasks later. A topic that goes wrong too
 often rests for a while, and what it builds on is practised instead.
 
-Maps, shapes and time are in the engine already, and appear when there is a game for them. Numbers, space
+Shapes and time are in the engine already, and appear when there is a game for them. Numbers, space
 and patterns then grow side by side: what is far ahead of the rest waits for it. [`LEARNING.md`](./LEARNING.md) says why.
 
 ## For voksne
