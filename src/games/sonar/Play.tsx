@@ -103,7 +103,7 @@ export default function Play({ level, choosePractice, solveTask, finishLevel, ne
     if (arrow) {
       event.preventDefault();
       move(arrow.way);
-    } else if (event.key === 'Enter' && !(event.target instanceof Element && event.target.closest('button, a'))) {
+    } else if (event.key === 'Enter' && !event.repeat && !(event.target instanceof Element && event.target.closest('button, a'))) {
       // Without this the same press would go on to the next task, when the button for that takes the focus at once.
       event.preventDefault();
       lower();

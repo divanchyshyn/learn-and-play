@@ -1,5 +1,4 @@
 import type { Stack } from './drawing';
-import { layersOf } from './rules';
 import type { Side, Size, Task } from './rules';
 
 /** Heights row by row from the back, for those who cannot see the picture: `2, 1, 0. 1, 1, 0. 0, 0, 0`. */
@@ -47,7 +46,6 @@ const nb = {
   lowest: (whole: boolean): string => (whole ? 'Det nederste laget' : 'Det nederste laget. Én mangler.'),
   thenUp: 'Så oppå',
   addLayers: 'Tell lag for lag.',
-  layersAre: (stack: Stack): string => `Lagene har ${layersOf(stack).join(' og ')}.`,
   heightsFrom: (side: Side): string => ({ front: 'Så høyt er det forfra', right: 'Så høyt er det fra høyre', above: 'Her står det noe' })[side],
   couldStand: 'Slik kan det stå',
   oneLayer: (wide: number, long: number): string => `Ett lag: ${wide} rader med ${long}`,
@@ -96,7 +94,6 @@ const en: typeof nb = {
   lowest: (whole) => (whole ? 'The lowest layer' : 'The lowest layer. One is missing.'),
   thenUp: 'Then on top',
   addLayers: 'Count layer by layer.',
-  layersAre: (stack) => `The layers have ${layersOf(stack).join(' and ')}.`,
   heightsFrom: (side) => ({ front: 'How high it is from the front', right: 'How high it is from the right', above: 'Something stands here' })[side],
   couldStand: 'It can stand like this',
   oneLayer: (wide, long) => `One layer: ${wide} rows of ${long}`,

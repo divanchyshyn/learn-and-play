@@ -91,25 +91,21 @@ export function createProgress(storage: SaveStorage | null, { installed = INSTAL
 
   const store = createStore<Progress>()(load);
   /** What was in the storage when this page last looked. */
-  let latest: string | null = null;
+  let latest = attempt((from) => from.getItem(SAVE_KEY));
   const save = (): void => {
     if (newer) return;
-    latest = writeProgress(store.getState());
-    attempt((to) => to.setItem(SAVE_KEY, latest!));
+    const text = writeProgress(store.getState());
+    attempt((to) => {
+      to.setItem(SAVE_KEY, text);
+      // Only when there was room for it. Otherwise the old save would look like news from another page.
+      latest = text;
+    });
   };
   save();
   let following = false;
   store.subscribe(() => {
     if (!following) save();
   });
-
-  const get = store.getState;
-  const course = (): Course => ({ installed, switches: get().switches });
-  /** What a task leaves behind, whether a game or a bill had it. */
-  const learn = (solved: readonly Solved[]): { memory: MathsMemory; days: Days } => {
-    const { memory, days } = get();
-    return { memory: remember(memory, solved, course()), days: addTask(days, today(), solved) };
-  };
 
   /** Takes over what another tab has saved, so that two open tabs do not undo each other. */
   const follow = (text: string | null): void => {
@@ -120,6 +116,26 @@ export function createProgress(storage: SaveStorage | null, { installed = INSTAL
     following = true;
     store.setState(reading.progress, true);
     following = false;
+  };
+
+  /**
+   * What every change begins with. Another page may have saved without this one hearing of it, as when the browser had put this
+   * one to sleep, and its save must not be written over.
+   */
+  const get = (): Progress => {
+    if (!newer) {
+      const text = attempt((from) => from.getItem(SAVE_KEY));
+      if (text !== null && text !== latest) follow(text);
+    }
+    return store.getState();
+  };
+  /** For looking only, also while a picture is made. */
+  const now = store.getState;
+  const course = (): Course => ({ installed, switches: now().switches });
+  /** What a task leaves behind, whether a game or a bill had it. */
+  const learn = (solved: readonly Solved[]): { memory: MathsMemory; days: Days } => {
+    const { memory, days } = get();
+    return { memory: remember(memory, solved, course()), days: addTask(days, today(), solved) };
   };
 
   return {
@@ -141,12 +157,12 @@ export function createProgress(storage: SaveStorage | null, { installed = INSTAL
 
     /** Problems that suit the player now, for these skills. */
     chooseProblems(skills: readonly SkillId[], count: number, seed: number | string): Problem[] {
-      return chooseProblems({ memory: get().memory, course: course(), skills, count, rng: createRng(seed) });
+      return chooseProblems({ memory: now().memory, course: course(), skills, count, rng: createRng(seed) });
     },
 
     /** The same for skills without equations: what to practise, and the game makes the task. */
     choosePractice(skills: readonly SkillId[], count: number, seed: number | string): Practice[] {
-      return choosePractice({ memory: get().memory, course: course(), skills, count, rng: createRng(seed) });
+      return choosePractice({ memory: now().memory, course: course(), skills, count, rng: createRng(seed) });
     },
 
     /** What a shift changes. The rules are in `src/shift/rules.ts`. */
@@ -171,15 +187,11 @@ export function createProgress(storage: SaveStorage | null, { installed = INSTAL
     spend(seconds: number): void {
       if (!Number.isSafeInteger(seconds) || seconds <= 0) return;
       // This runs as the page goes away too. It must not bring back what was deleted, or write over what another page saved.
-      if (storage) {
-        const text = attempt((from) => from.getItem(SAVE_KEY));
-        if (text === null) return;
-        if (text !== latest) follow(text);
-      }
+      if (storage && attempt((from) => from.getItem(SAVE_KEY)) === null) return;
       store.setState({ days: addSeconds(get().days, today(), seconds) });
     },
 
-    levelOf: (game: string): number => get().levels[game] ?? 1,
+    levelOf: (game: string): number => now().levels[game] ?? 1,
 
     /** Remembers the highest level reached. It never goes down. */
     reachLevel(game: string, level: number): void {

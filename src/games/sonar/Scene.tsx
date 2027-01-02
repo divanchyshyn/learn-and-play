@@ -204,6 +204,8 @@ function SonarScreen({ lowered, calm }: { lowered: Lowered | null; calm: boolean
     invalidate();
     return () => {
       material.uniforms.uDrawn!.value = 0;
+      // Before it is freed. A screen that still holds it would send it to the graphics chip again, for good.
+      material.uniforms.uPicture!.value = null;
       texture.dispose();
       invalidate();
     };

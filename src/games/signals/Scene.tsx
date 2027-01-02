@@ -1,5 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
+import { Fragment, useEffect, useMemo, useRef } from 'react';
 import { DoubleSide, MathUtils, MeshStandardMaterial, QuadraticBezierCurve3, TubeGeometry, Vector3 } from 'three';
 import type { BufferGeometry, CanvasTexture, Group } from 'three';
 import { FitCamera, Glow, Hills, Model, Quay, Sign, Stage, Water } from '../../three';
@@ -23,6 +23,8 @@ const YELLOW = '#ffc044';
 const TOP_LAMP: Lamp[] = [{ at: [-POSTS, 6.95, 0], colour: '#ffc98a' }];
 
 interface Props {
+  /** Another for each task, so that its flags are run up and its boards are new. The mast and the harbour stay. */
+  trip: string;
   view: View;
   /** Pressing a flag of the line, when one of them is to be changed. */
   onPress?: (place: number) => void;
@@ -178,7 +180,7 @@ function Bracket({ from, to }: { from: number; to: number }) {
   );
 }
 
-function World({ view, onPress }: Omit<Props, 'label'>) {
+function World({ trip, view, onPress }: Omit<Props, 'label'>) {
   const flags = view.kind === 'flags' ? view.flags.length : 0;
   const boards = view.kind === 'numbers' ? view.boards.length : 0;
   const cloths = useMemo(() => Object.fromEntries(SIGNS.map((sign) => [sign, cloth(sign)])) as Cloths, []);
@@ -207,19 +209,19 @@ function World({ view, onPress }: Omit<Props, 'label'>) {
           </mesh>
           <Glow lamps={TOP_LAMP} size={0.9} />
           {view.kind === 'flags' ? (
-            <>
+            <Fragment key={trip}>
               <Line flags={view.flags} cloths={cloths} onPress={onPress} />
               {view.round && <Bracket from={view.round[0]} to={view.round[1]} />}
-            </>
+            </Fragment>
           ) : (
-            <>
+            <Fragment key={trip}>
               {view.boards.map((board, i) => (
                 <group key={i} position={[...boardAt(i, view.boards.length)]}>
                   <Lit board={board} geometry={box} wide={boardStep(view.boards.length) - 0.14} />
                 </group>
               ))}
               {view.jumps && <Jumps count={view.boards.length} from={view.jumps.from} label={view.jumps.label} />}
-            </>
+            </Fragment>
           )}
         </group>
       </group>
@@ -227,10 +229,11 @@ function World({ view, onPress }: Omit<Props, 'label'>) {
   );
 }
 
-export function Scene({ label, view, onPress }: Props) {
+export function Scene({ label, ...rest }: Props) {
+  const calm = useReducedMotion();
   return (
-    <Stage label={label} shadowReach={10} fallback={<Flat view={view} />}>
-      <World view={view} onPress={onPress} />
+    <Stage label={label} still={calm} shadowReach={10} fallback={<Flat view={rest.view} />}>
+      <World {...rest} />
     </Stage>
   );
 }

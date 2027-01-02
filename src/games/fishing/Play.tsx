@@ -42,6 +42,8 @@ export default function Play({ level, choosePractice, solveTask, finishLevel, ne
   const [miss, setMiss] = useState<Outcome>('little');
   /** What hangs there when the second try begins. */
   const [start, setStart] = useState<Answer>(NONE);
+  /** What missed, when all of it hangs there still. The same once more would only spend the last try. */
+  const [tried, setTried] = useState<Answer | null>(null);
 
   const tries = useTries({
     reading: READING,
@@ -60,6 +62,7 @@ export default function Play({ level, choosePractice, solveTask, finishLevel, ne
       const stays = afterMiss(order, answer);
       setStart(stays);
       setAnswer(stays);
+      setTried(isSame(stays, answer) ? stays : null);
       if (!calm) setWeighed(null);
     }
   }
@@ -78,6 +81,7 @@ export default function Play({ level, choosePractice, solveTask, finishLevel, ne
   const seen = phase === 'showing' ? right.slice(0, kept + step) : answer;
   const outcome = phase === 'showing' ? (finished ? 'right' : null) : rests || phase === 'done' ? weighed : null;
 
+  const again = phase === 'helping' && tried !== null && isSame(answer, tried);
   const weigh = (given: Answer) => {
     if (!open) return;
     const found = deliver(order, given);
@@ -141,7 +145,7 @@ export default function Play({ level, choosePractice, solveTask, finishLevel, ne
               ))}
             </div>
             <output className={styles.sum} aria-label={t.caught}>{sumOf(order, answer) || '\u00a0'}</output>
-            <Button look="primary" disabled={!open || answer.length === 0} onClick={() => weigh(answer)}>
+            <Button look="primary" disabled={!open || answer.length === 0 || again} onClick={() => weigh(answer)}>
               {order.kind === 'off' ? t.off : order.kind === 'balance' ? t.weigh : t.deliver}
             </Button>
           </>
@@ -150,6 +154,8 @@ export default function Play({ level, choosePractice, solveTask, finishLevel, ne
     </PlayArea>
   );
 }
+
+const isSame = (one: Answer, other: Answer): boolean => one.length === other.length && one.every((i) => other.includes(i));
 
 const missedWords = (outcome: Outcome, misses: (typeof MISSES)['nb']): string =>
   ({ little: misses.little, much: misses.much, left: misses.fits, more: misses.few, right: '' })[outcome];

@@ -5,6 +5,7 @@ import { App } from '../app/App';
 import { navigate } from '../app/router';
 import type { GameProps } from '../games/contract';
 import { collectGames } from '../games/registry';
+import { useTries } from '../games/tries';
 import type { How } from '../maths';
 import { fuelIn, progress } from '../progress';
 import { createProgress } from '../progress/store';
@@ -18,9 +19,11 @@ function Fake({ level, chooseProblems, solveTask, nextTask, leave }: GameProps) 
     solveTask(chooseProblems(1).map((problem) => ({ problem, how })));
     nextTask();
   };
+  const tries = useTries({ reading: 0, tell: (how) => solveTask(chooseProblems(1).map((problem) => ({ problem, how }))) });
   return (
     <>
       <p>Level {level}</p>
+      <button onClick={() => tries.answer(true, 60)}>Slow</button>
       <button onClick={() => end('alone')}>Right</button>
       <button onClick={() => end('clicked')}>Click</button>
       <button onClick={leave}>Leave</button>
@@ -80,6 +83,18 @@ describe('a shift', () => {
     await user.click(screen.getByRole('button', { name: t.newShift }));
     expect(shiftNow()!.weather).not.toBe(weather);
     expect(screen.getByRole('img', { name: t.job(1, 3) })).toBeVisible();
+  });
+
+  it('goes on to the next job when the player leaves while the scene still shows the last answer', async () => {
+    const user = userEvent.setup();
+    render(<App games={games} />);
+    await doJob(user, 'Right', 3);
+    await user.click(screen.getByRole('button', { name: 'Slow' }));
+    await user.click(screen.getByRole('button', { name: 'Leave' }));
+    expect(shiftNow()!.over).toHaveLength(1);
+    expect(screen.getByRole('img', { name: t.job(2, 3) })).toBeVisible();
+    await user.click(screen.getByRole('link', { name: nameOf(shiftNow()!.job.open[0]!) }));
+    expect(await screen.findByRole('button', { name: 'Right' })).toBeVisible();
   });
 
   it('ends a job after eight clicks, and waits with the pay until the rest is done', async () => {

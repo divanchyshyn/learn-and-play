@@ -47,6 +47,20 @@ it('helps after a miss without saying how far off it was, and then does it itsel
   expect(solveTask).toHaveBeenCalledExactlyOnceWith([{ problem, how: 'clicked' }]);
 });
 
+it('does not spend the last try on the same beams once more', async () => {
+  const problem = problemOf('plus', 8, 7);
+  const [{ way }] = bridgesOf(problem) as [Mixed];
+  const { solveTask } = open(problem);
+  const [first, ...rest] = way as [number, ...number[]];
+  await userEvent.click(beam(first));
+  // Once too much, as one who is in a hurry does.
+  await userEvent.dblClick(screen.getByRole('button', { name: 'Legg brua' }));
+  expect(screen.getByRole('button', { name: 'Legg brua' })).toBeDisabled();
+  for (const place of rest) await userEvent.click(beam(place));
+  await press('Legg brua');
+  expect(solveTask.mock.calls.map(([solved]) => solved[0]!.how)).toEqual(['helped']);
+});
+
 it('builds with equal beams, and keeps the length when it goes up', async () => {
   const { solveTask } = open(problemOf('times', 7, 8));
   await userEvent.click(within(screen.getByRole('group', { name: 'Bjelker' })).getByRole('button', { name: '8 m' }));

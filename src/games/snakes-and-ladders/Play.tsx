@@ -235,7 +235,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     } else if (key === '+') typeSign('+');
     else if (key === '-' || key === '−') typeSign('−');
     else if (key === '*' || key === '×') choose('second', '×');
-    else if (key === 'Enter' && !(event.target as Element).closest?.('button, a')) go();
+    else if (key === 'Enter' && !event.repeat && !(event.target as Element).closest?.('button, a')) go();
     else return;
     event.preventDefault();
     keyed.current = true;

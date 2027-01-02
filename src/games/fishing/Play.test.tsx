@@ -61,6 +61,18 @@ it('helps after a miss without a number for how far off it was, and keeps what w
   expect(solveTask.mock.lastCall![0].map(({ how }) => how)).toEqual(['helped']);
 });
 
+it('does not spend the last try on the same fish once more', async () => {
+  const [first] = ordersFor(() => [{ skill: 'plus20', fact: '5+8' }], 1, createRng('help'));
+  if (first?.kind !== 'catch') throw new Error('No catch');
+  const { solveTask } = openGame(Play, { practice: [{ skill: 'plus20', fact: '5+8' }], seed: 'help' });
+  await userEvent.click(fish(first.way[0]!));
+  // Once too much, as one who is in a hurry does.
+  await userEvent.dblClick(button(SEND));
+  expect(button(SEND)).toBeDisabled();
+  await give(first, first.way);
+  expect(solveTask.mock.calls.map(([solved]) => solved[0]!.how)).toEqual(['helped']);
+});
+
 it('does it itself after two misses', async () => {
   const [order] = ordersOf();
   const { solveTask } = openGame(Play, { practice, seed });

@@ -126,6 +126,36 @@ it('tells when the player leaves while the scene still shows the answer, or afte
   expect(tell).not.toHaveBeenCalled();
 });
 
+it('tells when the page is put away or closed, and only once', () => {
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+  const away = () => act(() => void document.dispatchEvent(new Event('visibilitychange')));
+  const closes = () => act(() => void window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false })));
+  const first = render(<Task takes={3} />);
+  think();
+  press('Riktig');
+  away();
+  expect(tell).toHaveBeenCalledExactlyOnceWith('alone');
+  pass(5);
+  closes();
+  first.unmount();
+  expect(tell).toHaveBeenCalledOnce();
+
+  // After a miss the player may come back and do it. Only a page that is closed ends the task.
+  tell.mockClear();
+  const second = render(<Task />);
+  hidden.mockReturnValue(false);
+  think();
+  press('Feil');
+  hidden.mockReturnValue(true);
+  away();
+  expect(tell).not.toHaveBeenCalled();
+  closes();
+  expect(tell).toHaveBeenCalledOnce();
+  second.unmount();
+  expect(tell).toHaveBeenCalledOnce();
+  hidden.mockRestore();
+});
+
 it('sees a click, and counts neither hidden time nor time before the question is ready', () => {
   const { rerender } = render(<Task ready={false} />);
   think();
