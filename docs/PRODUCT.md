@@ -143,6 +143,7 @@ is always Norwegian, because the site has one manifest.
 | **Roveren** `rover` | Drive across a grid where tiles use or charge the battery, always nearer the station. Reach it with exactly the right charge, in two tries. The help works out the first half of the chosen way, one step at a time | Plus and minus to 20, 100 and 1000, with doubling and halving tiles. Four steps in a way at first, then five |
 | **Hvelvet** `vault` | Find the one code of two or three digits that fits the clues, in three tries. A lamp by each clue says whether the last try met it. After the second miss one clue is drawn with what it leaves over | Sums and differences, doubles, tables, odd and even, larger and smaller, and clues about the number itself. Two dials at first, three later |
 | **Tallfiske** `fishing` | The harbour orders exactly 24 kg. Pick fish by weight in the sea below the boat, put wrong ones back. One tap per catch. Now and then a shoal, a seal or jellyfish pass by | Sums to 20, 100 and 1000, then 5 boxes of 6 kg, then only multiples of 4 |
+| **Stabelen** `stack` | Build with cube containers on nine painted squares, from a drawing on a clipboard, or set how many there are on a counter with two wheels. The view turns, and can be from above. Two tries. What the player built is laid over the drawing, or the ship leaves with some left over | A drawing from a corner, then counting those that are hidden too, then drawings from the front, the side and above, and a ship's hold as rows and layers |
 | **Slanger og stiger** `snakes-and-ladders` | For two, or against the computer. Roll two dice, choose plus or minus, and tap the square you land on. Every row runs left to right, so +10 is straight up | Plus and minus on the hundred board, then times |
 
 ## Maths engine
@@ -156,7 +157,7 @@ to 1000 the ten times table. For a player who gets 95 % right, to 100 opens afte
 guessing. What sticks comes back now and then, and what went wrong comes back a few tasks later. A topic that goes wrong too
 often rests for a while, and what it builds on is practised instead.
 
-Maps, shapes, building, patterns and time are in the engine already, and appear when there is a game for them. Numbers, space
+Maps, shapes, patterns and time are in the engine already, and appear when there is a game for them. Numbers, space
 and patterns then grow side by side: what is far ahead of the rest waits for it. [`LEARNING.md`](./LEARNING.md) says why.
 
 ## For voksne
