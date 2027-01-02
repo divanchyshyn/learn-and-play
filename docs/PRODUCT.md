@@ -168,8 +168,12 @@ and patterns then grow side by side: what is far ahead of the rest waits for it.
 
 ## For voksne
 
-A small page for adults: let a topic open by itself, or switch it on or off, see
-what sticks, what is difficult and what rests, choose how long a shift is or have none, and save progress to a file for another device.
+A small page for adults, short enough to read on a phone. First what was done today and in the last shift, then two or three things to
+talk about, made by rules from the last week: what the game had to show most often, what goes well, and plainly when much was clicked
+through. With fewer than 10 tasks it says that it is too early to tell. Then, for each of the three kinds of maths, its stage, what goes
+well, what needs time, what comes and what rests and why, with a button that turns it on. Folded away: the last 14 days as one bar a day,
+what is practised (let a topic open by itself, or switch it on or off) and the app on the home screen. How long a shift is, or none, is
+chosen there too, and progress can be saved to a file for another device. The player is shown none of it, and nothing is sent anywhere.
 
 ## On the home screen, and offline
 

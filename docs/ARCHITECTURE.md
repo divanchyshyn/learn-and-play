@@ -11,7 +11,7 @@ is opened. Nothing is sent anywhere: progress is saved in the browser.
 | `src/workshop/` | Verkstedet: prices, paying, mounting, the launch and new paint |
 | `src/driving/` | Out with a finished vehicle: movement, the fjord, fuel, places to find |
 | `src/vehicles/` | One folder per vehicle, and the contract in `contract.ts` |
-| `src/grown-ups/` | For voksne: topics, what sticks, saving to a file |
+| `src/grown-ups/` | For voksne: what was done, how it goes, what to talk about, topics, saving to a file |
 | `src/games/` | One folder per game, and the contract in `contract.ts` |
 | `src/language/` | The two languages, and the hooks that give the words |
 | `src/maths/` | Skills, problems, the memory of what sticks. Pure functions |
@@ -310,7 +310,7 @@ solveTask([{ problem, how: 'alone' }]);
   `coins` if you like.
 
 **The days.** `src/progress/days.ts` keeps the seconds with the page in sight and how the tasks of each topic ended, for the last
-60 days with the app. It is for adults: show nothing of it to the player.
+60 days with the app. It is for adults: show nothing of it to the player. The page for adults reads it through the pure functions of `src/grown-ups/overview.ts`; it does not tell which game a task was in.
 
 **A new field in the save** needs a default in `newProgress` and a line in `clean`, and no new `VERSION`.
 `src/test/saves/well-used.json` is a save from before strands, and a test opens it. Never change it: add another one.
