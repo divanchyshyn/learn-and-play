@@ -205,8 +205,13 @@ facts count for the easier ones too, but not when as many of them are wrong. The
 memory counts solved problems, never time. A skill that no installed game lists (`src/games/installed.ts`) is not
 chosen, not shown to adults, and holds nothing back.
 
+**What opens.** A skill opens when all in its `after` have passed (`isPassed`). That is when it sticks, or when it has points enough: one for each
+task right alone, one less for a miss. `NEEDED_POINTS` says how many by the share of the latest 40 tasks that were right alone
+(`lately`), from 2 to 5, and nothing opens below 45 %. `points` and `passed` are in `recent` in the save. A skill that has passed stays so.
+When a task with several problems is missed, only the fact that sticks least is weakened and comes back.
+
 **Strands and stages.** Every skill has a `strand` (`number`, `space`, `pattern`) and a `stage` from 1 to 4. `stagesOf` gives the
-stage of a strand: the first where fewer than half of its skills stick. An open skill can rest (`resting`), and is then not chosen:
+stage of a strand: the first where fewer than two in five of its skills have passed. A stage never falls back. An open skill can rest (`resting`), and is then not chosen:
 
 - `early`: its stage is more than one above where another strand is. A strand that an adult turned off, or that has no games,
   holds nobody back.
@@ -302,9 +307,10 @@ solveTask([{ problem, how: 'alone' }]);
 - Call it once when the task has ended, with **every** problem that was in it. A path over five tiles is five problems.
 - The pay is in `src/progress/pay.ts`, by topic or by stage. A game has no prices of its own. The memory
   learns from every problem, but a task pays for at most three, the dearest, and is rounded up to whole kroner once.
-  A game with very small tasks says `paid: 1` or `2` in `game.ts`.
+  A game with very small tasks says `paid: 1` or `2` in `game.ts`, and one whose tasks
+  take much longer or shorter than in the other games says `worth`, how many times as much they pay. `pay.test.ts` compares a minute of all games.
 - Among many clicks a right answer is luck. `rushed` in the memory counts clicks up and other tasks down, and above 5 no answer
-  changes anything.
+  changes anything, and a right one pays `RUSHED_SHARE`.
 - Never take anything away, and never pay for time.
 - It returns `{ kroner, opened }`. The frame already shows the kroner; play
   `coins` if you like.
@@ -317,23 +323,23 @@ solveTask([{ problem, how: 'alone' }]);
 
 ## Simulated players
 
-`src/test/players.ts` plays every game in shifts from an empty memory, as on a device: `THINKER` (85 % right alone), `STRUGGLER` (55 %)
-and `CLICKER`, who never thinks. A game says how it is played in `simulate.ts`:
+`src/test/players.ts` plays every game in real shifts from an empty memory or a save, as on a device: `SURE` (95 % right alone), `THINKER` (85 %),
+`LEARNER` (80 %), `STRUGGLER` (55 %), `HALF`, `GUESSER` (25 %) and `CLICKER`, who never thinks. A game says how it is played in `simulate.ts`:
 
 ```ts
 export default defineSimulation({
   tasks: ({ choosePractice }, level, rng) => tasksFor(choosePractice, level, rng).map((task) => ({
     problems: [task.practice], // What the game hands to `solveTask`.
-    seconds: 20,               // About how long a person takes who thinks.
+    seconds: TAKES.look + sumTakes(task.problem) + TAKES.place, // What a person does who thinks.
     offered: [],               // The numbers to choose among, if there are any.
     blind: blindly(1, 24),     // The chance that the first and the second blind try is right.
   })),
 });
 ```
 
-Work `blind` out from the rules of the game: what there is to press, and how much of it is right. `endless: true` says that a game lets
-the player try until it is right, and takes it out of the tests of the one who only clicks. Remove it when the game has two tries.
-Skills that no game has yet are played by stand-ins, which go away by themselves when a game lists the skill.
+Work `blind` out from the rules of the game: what there is to press, and how much of it is right.
+`TAKES` in `src/test/simulation.ts` is the yardstick for seconds, the same for every game. Change it only when it is wrong for a
+person, never to come within a limit. Every task needs at least one problem.
 
 ## Shared parts: `src/ui`
 

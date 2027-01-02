@@ -102,8 +102,7 @@ host takes over, and the game then does nothing more.
 - `Play.test.tsx` has the English play-through too. `e2e/language.spec.ts` finds the games by itself.
 
 **Simulated players** that stay as tests: one who thinks (85 % alone), one who struggles (55 %), and one who only clicks. The
-clicker earns at most a third a minute of what the thinker does, opens nothing, and weakens nothing. Games that are not on two
-tries yet say `endless: true` in their own `simulate.ts`, and each piece removes its own.
+clicker earns at most a third a minute of what the thinker does, opens nothing, and weakens nothing.
 
 ## Piece 2: tries
 

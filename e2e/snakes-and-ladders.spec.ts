@@ -32,7 +32,7 @@ test('misses a square, gets help, finds the right one, and gets the turn back fr
   for (let square = lit; square < from + add; square += 1) await page.getByRole('button', { name: 'Én fram' }).click();
   await drive.click();
   await expect(page.getByText(`${from} + ${loads[0]} + ${loads[1]} = ${from + add}.`)).toBeVisible();
-  await expect(page.getByRole('banner')).toContainText('23 kr');
+  await expect(page.getByRole('banner')).toContainText('24 kr');
   await expectGoodLayout(page);
   await page.getByRole('button', { name: 'Videre' }).click();
   await expect(page.getByText('Velg pluss eller minus for hver kasse.')).toBeVisible();

@@ -53,7 +53,7 @@ describe('the maths grows with the player', () => {
   }, 60_000);
 
   /** They know everything there is in the games. */
-  const long = Array.from({ length: 4 }, (_, seed) => grow(seed, 0.97, 1300));
+  const long = Array.from({ length: 8 }, (_, seed) => grow(seed, 0.97, 1300));
 
   it('lets every skill in the games stick in the end', () => {
     const inGames = [...INSTALLED].filter((id) => !(IN_WORKSHOP as readonly SkillId[]).includes(id));

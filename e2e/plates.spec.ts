@@ -57,7 +57,7 @@ test('plays a whole level without 3D: right, after a mistake, and after two', as
     await next.click();
   }
   await expect(page.getByText('Nivå 2, oppgave 1 av 4')).toBeVisible();
-  // 5 kr alone, half of it after a mistake, and nothing when the game did it.
-  await expect(page.getByRole('banner')).toContainText('33 kr');
+  // 6 kr alone, half of it after a mistake, and nothing when the game did it.
+  await expect(page.getByRole('banner')).toContainText('35 kr');
   expect(problems).toEqual([]);
 });

@@ -312,7 +312,7 @@ const ENOUGH_PASSED = 0.4;
 type Stages = Readonly<Record<Strand, number>>;
 
 /**
- * Where each strand is: the first stage where fewer than half of its skills have passed. So it never falls back. Only skills that are installed count,
+ * Where each strand is: the first stage where fewer than two in five of its skills have passed. So it never falls back. Only skills that are installed count,
  * and a strand that has none, or that an adult has turned off, is done.
  */
 export function stagesOf(memory: Pick<MathsMemory, 'facts' | 'recent'>, { installed, switches = {} }: Course): Stages {

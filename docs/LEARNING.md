@@ -28,14 +28,14 @@ A wrong answer that came too quickly to have been read is `clicked`. It uses up 
 **changes nothing in the memory**. A quick right answer is simply right.
 
 - Among many clicks, a right answer is luck. So after a row of them nothing counts, right or wrong, until the player has
-  thought about a few tasks again.
+  thought about a few tasks again. Until then a right answer pays a quarter.
 - A skill rests when fewer than 6 of the last 10 considered answers in it were right alone. What it builds on
   comes back first.
 - Time is used for this, and in the overview for adults. It is never shown to the player and never rewarded.
 
 ## 3. The shift
 
-A shift is 3 jobs of 4 tasks, about 10 to 12 minutes, of different kinds: one with numbers, one with shape, space,
+A shift is 3 jobs of 4 tasks, about 7 to 9 minutes for one who thinks and longer for one who needs help, of different kinds: one with numbers, one with shape, space,
 pattern or time, and one that is free among the rest.
 
 - For each job the player chooses between two open places. Storm, fog, a power cut or somebody who is ill closes the
@@ -56,6 +56,20 @@ What is too early rests. It is not lost, and an adult can turn it on.
 | 4 | The other tables, division, to 1000 | Volume | How long until |
 
 It follows the Norwegian curriculum for the first school years, but not year by year.
+
+**What opens next is decided by how sure it is that the last thing is known, not by how many sorts it has.** Each task right alone gives
+a skill a point, and a miss takes one away. Somebody who is nearly always right lately needs 2 points, one who is right half of the time 5, and
+one who is right less often than that opens nothing. At least one point must come from the hardest third. What has passed stays passed: a
+bad day takes nothing away, and the facts are practised on until they stick. The next stage of a strand comes when two in five of the
+skills in this one have passed. The players below are simulated, and the numbers are for the one in the middle.
+
+| | Right alone | Second stage with numbers | First tables | Division |
+| --- | --- | --- | --- | --- |
+| Sure | 95 % | 23 tasks | 66 to 90 tasks | 117 tasks |
+| Practises | 80 % | 26 | 164 to 188 | 293 |
+| Struggles | 55 % | 95 | 462 to 631 | 811 |
+| Right half of the time | 50 % | 109 | 527 to 800 | 987 |
+| Guesses, or only clicks | 25 % or less | Never, but for about 3 guessers of 100 who are lucky within 500 tasks | | |
 
 ## 5. Choices that do not give the answer away
 

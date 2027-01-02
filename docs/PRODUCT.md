@@ -27,7 +27,8 @@ fog, snow or a power cut. A few places are closed because somebody is at the den
 ## Kroner
 
 A problem that is solved at the first try pays 5, 10 or 15 kr, and half after a mistake. A task pays for at most three of
-its problems, so that a minute pays about the same in every game. A new player has
+its problems, and a few games with long or short tasks pay a little more or less for each, so that no game pays
+twice what another does a minute. Right answers between many clicks pay a quarter. A new player has
 20 kr, so the first part can be bought at once.
 
 **Prices are fair, and never a shock:**
@@ -68,10 +69,10 @@ vehicle.
 | Rocket | Rocket fuel | Burns upwards, coasts, and always brakes and lands by itself on the nearest pad. Finds a landing pad on a mountain top, and the clouds seen from above. Nearly a full tank, 25 of 30 barrels, takes it to space in a minute and a half: stars, the round Earth, the Moon, a comet, the space station and satellites that pass by, and it floats. What is left in the tank takes it further out, or along over the Earth. Then it falls back, glowing, and lands | Lands on its reserve |
 
 **Fuel is what limits it.** A new vehicle has half a tank, free: two and a half minutes at full speed.
-After that fuel is bought, from 3 kr a litre. A minute of the games pays for about a minute at
+After that fuel is bought, from about 2.60 kr a litre. A minute of the games pays for about a minute at
 full speed or a little more, and the price rises more slowly than the pay as the player learns more.
 The player chooses how many litres, up to a full tank whatever numbers they
-know, and sees the whole price: `18 liter for 54 kr`. Who finds that too much buys less at a time.
+know, and sees the whole price: `18 liter for 47 kr`. Who finds that too much buys less at a time.
 Paying is only plus and minus, never tables or division, and a sum the player has not
 learned is not asked for: then the price is just laid.
 The price changes only when fuel is bought, never while the player saves for it.
@@ -159,8 +160,8 @@ One module makes tasks for all games. It remembers per fact (such as 7 × 8) how
 well it sticks, and mixes new, difficult and easy ones. It starts with plus and
 minus within 20, then doubling and 100. The first tables follow doubling, and numbers
 to 1000 the ten times table. For a player who gets 95 % right, to 100 opens after about
-40 solved problems, the first tables after 120, division after 210 and to 1000 after
-260. It opens as the earlier ones stick, or when an adult turns it on, never by
+25 solved problems, the first tables after 90 to 135, division after 160 and to 1000 after
+200. It opens as soon as the earlier ones are known well enough, or when an adult turns it on, never by
 guessing. What sticks comes back now and then, and what went wrong comes back a few tasks later. A topic that goes wrong too
 often rests for a while, and what it builds on is practised instead.
 

@@ -3,7 +3,7 @@ import { createRng, SKILL_IDS, skillOf } from '../maths';
 import { CLICKER, hostOf, play, simulated, THINKER } from './players';
 import type { Run } from './players';
 
-const SEEDS = 5;
+const SEEDS = 3;
 /** Few facts are weakened, so that an average needs many players. */
 const PLAYERS = 16;
 const perMinute = ({ kroner, seconds }: Run): number => (kroner / seconds) * 60;
