@@ -279,7 +279,7 @@ choice. `nearestWay` and `staysOf` say which of the chosen ones were right and s
 | `partsLesson(whole, known, rest, language)` | Several parts in one length. `known` are there already, `rest` is one way to fill what is left. If nothing is there, the help gives the first part |
 | `balanceLesson(known, x, y, language)` | `known + ? = x + y` |
 | `lineLesson(number, max, language)` | Where a number is on a line that shows only its two ends |
-| `{ help: { picture, says }, show: { picture, says } }` | For what is not an equation. Draw on a `Plate`, which has room for `WIDE` × `HIGH`. `help` leaves the last step, and your test proves that neither its marks nor `says` hold the answer. Where the scene is a picture already, draw the marks there and let `picture` be its one line of words, as in `src/games/sonar/` |
+| `{ help: { picture, says }, show: { picture, says } }` | For what is not an equation. Draw on a `Plate`, which has room for `WIDE` × `HIGH`. `help` leaves the last step, and your test proves that neither its marks nor `says` hold the answer. Where the scene is a picture already, draw the marks there and let `picture` be its one line of words, as in `src/games/sonar/`, or null where nothing may take room from the scene, as in `src/games/plates/` |
 
 Each picture is data (`src/teach/lesson.ts`), and `teach.test.ts` goes through every fact of every skill and proves that
 the help does not hold the answer. A number that happens to be the answer is left out of the help. The plate is always 136 px
@@ -388,6 +388,8 @@ cover the game with its own keyboard.
   played without it. The tests in jsdom run that way too.
 - `FitCamera` keeps a box of that size in the picture on every screen. Change its
   props to move the camera. `orbit` lets the player turn it.
+- Where many things in the scene are pressed, lay buttons over it. `src/games/plates/` works out its picture as plain data, and
+  makes the scene, the buttons and the drawing without 3D from it, through the same camera. So they work with every kind of input.
 - Materials: `Steel`, `Paint`, `Concrete`, `Rubber`. Colours: `paint`. The light is
   low evening sun, in `src/three/look.ts`. Every scene has it, so do not add a sun.
 - `weather` on `Stage` is one of `AIRS` in `look.ts`. When it changes, the light goes there in two or three seconds. The base uses it;
