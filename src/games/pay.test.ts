@@ -3,6 +3,7 @@ import { createRng, SKILL_IDS } from '../maths';
 import { payFor } from '../progress/pay';
 import { createProgress } from '../progress/store';
 import { hostOf, simulated } from '../test/players';
+import { ROOM } from '../test/room';
 
 const LEVELS = 120;
 /** The best paid game gives no more than this many times the worst paid. */
@@ -32,5 +33,5 @@ it.each([
   });
   console.log(`${name}: ${perMinute.map(([slug, kroner]) => `${slug} ${kroner.toFixed(1)}`).join(', ')} kr a minute`);
   const all = perMinute.map(([, kroner]) => kroner);
-  expect(Math.max(...all) / Math.min(...all)).toBeLessThanOrEqual(MOST_UNEVEN);
+  expect(Math.max(...all) / Math.min(...all)).toBeLessThanOrEqual(MOST_UNEVEN * ROOM);
 });

@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { expectGoodLayout, watch } from './checks';
 import { GAMES } from './games';
+import { fill, rightFish, wrongFish } from './scale';
 
 // A new player, as on a device that has never been here.
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -9,21 +10,15 @@ test.use({ storageState: { cookies: [], origins: [] } });
 const gameLinks = (page: Page) => page.getByRole('main').locator('a[href^="/games/"]');
 const purse = async (page: Page): Promise<number> => parseInt((await page.getByRole('banner').innerText()).match(/(\d+)\s*kr/)![1]!, 10);
 
-/** Delivers a catch that is too small so many times, a different one each time, and then the right one. */
-async function fish(page: Page, misses: number): Promise<void> {
-  const question = page.getByText(/^Havna vil ha akkurat/);
-  await expect(question).toBeVisible();
-  const goal = Number((await question.innerText()).match(/\d+/)![0]);
-  const all = page.getByRole('group', { name: 'Fisk' }).getByRole('button');
-  const weights = (await all.allInnerTexts()).map((text) => parseInt(text, 10));
-  const sets = Array.from({ length: 2 ** weights.length }, (_, set) => weights.map((_, i) => (set & (1 << i)) !== 0));
-  const weigh = (set: readonly boolean[]): number => weights.reduce((sum, n, i) => sum + (set[i] ? n : 0), 0);
-  const tries = [...sets.filter((set) => weigh(set) > 0 && weigh(set) < goal).slice(0, misses), sets.find((set) => weigh(set) === goal)!];
-  for (const set of tries) {
-    for (const [i, wanted] of set.entries()) if (((await all.nth(i).getAttribute('aria-pressed')) === 'true') !== wanted) await all.nth(i).click();
-    await page.getByRole('button', { name: 'Lever fangsten' }).click();
-    await expect(page.getByText(weigh(set) === goal ? /^Akkurat!/ : /for lite\./)).toBeVisible();
+/** Does a task in Tallfiske, after a miss or at once. Two misses this quick would be clicking, and that does not count. */
+async function fish(page: Page, miss: boolean): Promise<void> {
+  const right = await rightFish(page);
+  if (miss) {
+    await fill(page, wrongFish(right));
+    await expect(page.getByText(/^For (lite|mye)\.$/)).toBeVisible();
   }
+  await fill(page, right);
+  await expect(page.getByText(/^Akkurat!/)).toBeVisible();
 }
 
 test('a new player chooses between two places, and the others say why they are closed', async ({ page, baseURL }) => {
@@ -66,8 +61,8 @@ test('the last job ends, the shift pays, and everything opens', async ({ page, b
   });
   await page.reload();
   await page.getByRole('link', { name: 'Tallfiske' }).click();
-  for (const [i, misses] of [0, 1, 2].entries()) {
-    await fish(page, misses);
+  for (const [i, miss] of [false, true, false].entries()) {
+    await fish(page, miss);
     await expect(page.getByRole('banner').getByRole('img', { name: `${i + 1} av 3 oppgaver er gjort` })).toBeVisible();
     await page.keyboard.press('Enter');
   }
