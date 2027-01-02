@@ -9,7 +9,8 @@ import { lessonFor, WORDS } from './words';
 const { task } = WORDS.nb;
 
 const luck: number[] = [];
-const kinds = new Map<string, number>();
+/** How often luck is right, for each kind: all of it, how many there were, and the most. */
+const kinds = new Map<string, [number, number, number]>();
 describe.each([1, 3, 8])('level %i', (level) => {
   it.each(SKILLS_USED)('%s makes bridges that can be built, for 1,000 seeds', (skill) => {
     const max = skill.endsWith('20') ? 20 : 100;
@@ -20,13 +21,14 @@ describe.each([1, 3, 8])('level %i', (level) => {
       if (!bridge) continue;
       made += 1;
       const name = JSON.stringify(bridge);
-      kinds.set(bridge.kind, (kinds.get(bridge.kind) ?? 0) + 1);
       const ways = choices(bridge).filter((choice) => build(bridge, choice) === 'right');
       if (ways.length === 0) throw new Error(name);
       const [first, second] = luckOf(bridge);
       const alone = bridge.kind === 'mixed' && ways.some((way) => 'beams' in way && way.beams.length === 1);
       if (!(first <= (alone ? 1 / 6 : 1 / 8) + 1e-9) || !(second <= 1 / 3 + 1e-9)) throw new Error(`${first} ${second} ${name}`);
       luck.push(first);
+      const [all, count, top] = kinds.get(bridge.kind) ?? [0, 0, 0];
+      kinds.set(bridge.kind, [all + first, count + 1, Math.max(top, first)]);
       if (bridge.kind === 'mixed') {
         const { stock } = bridge;
         if (stock.includes(10) || stock.length < 6 || stock.some((n) => n < 1 || n > max)) throw new Error(name);
@@ -53,7 +55,7 @@ describe.each([1, 3, 8])('level %i', (level) => {
 
 it('says how likely a blind try is', () => {
   const middle = luck.reduce((sum, n) => sum + n, 0) / luck.length;
-  console.log(`Brua: a blind first try is right ${(100 * middle).toFixed(1)} % of the time, at most ${(100 * Math.max(...luck)).toFixed(1)} %. ${[...kinds].map(([kind, n]) => `${kind} ${n}`).join(', ')}`);
+  console.log(`Brua: a blind first try is right ${(100 * middle).toFixed(1)} % of the time, at most ${(100 * Math.max(...luck)).toFixed(1)} %. ${[...kinds].map(([kind, [all, count, top]]) => `${kind} ${(100 * all / count).toFixed(1)} % (at most ${(100 * top).toFixed(1)} %)`).join(', ')}`);
   expect(middle).toBeLessThan(0.1);
 });
 
