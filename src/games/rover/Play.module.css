@@ -1,17 +1,38 @@
-.line {
+/* The way as it is planned: the battery, and then each step on a plate of its own. */
+.way {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  max-width: 26rem;
-  font-weight: 500;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.sum {
-  min-height: 1.3em;
-  font-size: 1.5rem;
+.way li {
+  min-width: 2.25rem;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--seam);
+  border-radius: var(--radius);
+  background: var(--sunken);
+  box-shadow: var(--display-edge);
+  font-size: 1.125rem;
   font-weight: 600;
-  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
   text-align: center;
+  white-space: nowrap;
+}
+
+.way li:first-child {
+  color: var(--on-display);
+  background: var(--display);
+}
+
+/* A phone on its side has no room for both the picture that helps and the way written out. */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .spare {
+    display: none;
+  }
 }
 
 .pad {
@@ -53,4 +74,36 @@
 
 .map span[data-planned='true'] {
   border: 3px solid var(--action);
+}
+
+/* The sum of a way, printed on the plate. */
+.full {
+  fill: var(--plate-first);
+}
+
+.empty {
+  fill: none;
+  stroke: var(--plate-ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 3.5 2.5;
+}
+
+.holds,
+.asks,
+.op {
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.holds {
+  fill: #fff;
+}
+
+.asks {
+  fill: var(--plate-ink);
+}
+
+.op {
+  fill: var(--plate-second);
 }
