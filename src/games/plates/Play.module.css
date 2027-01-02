@@ -1,0 +1,201 @@
+/* Over the whole scene: the keys lie exactly over what is seen. */
+.over {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.key {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.key:disabled {
+  cursor: default;
+}
+
+.key:focus-visible {
+  outline: 0;
+}
+
+.key svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.area,
+.rim {
+  fill: transparent;
+  stroke: none;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+
+/* What is chosen is lit around its edge, as well as lifted out. */
+.key[aria-pressed='true']:enabled .rim {
+  stroke: var(--on-display);
+  stroke-width: 4;
+}
+
+@media (hover: hover) {
+  .key:hover:not(:disabled) .area {
+    fill: rgb(255 226 188 / 14%);
+  }
+}
+
+.key:focus-visible .area {
+  stroke: var(--focus);
+  stroke-width: 7;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.tools button svg {
+  flex: none;
+}
+
+.counting {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+}
+
+.counter {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.wheel {
+  display: grid;
+  gap: var(--space-1);
+  width: 4.25rem;
+}
+
+.wheel button {
+  width: 100%;
+}
+
+.wheel output {
+  border: 1px solid var(--seam);
+  border-radius: var(--radius);
+  color: var(--on-display);
+  background: var(--display);
+  box-shadow: var(--display-edge);
+  font-size: var(--text-number);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+}
+
+/* Without 3D */
+.drawing {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.drawing * {
+  vector-effect: non-scaling-stroke;
+}
+
+.hull {
+  fill: var(--surface);
+}
+
+.hole {
+  fill: var(--on-display);
+}
+
+.board {
+  fill: var(--ground);
+  stroke: var(--edge);
+}
+
+.crate {
+  fill: var(--action-side);
+  stroke: var(--seam);
+}
+
+.steel {
+  fill: var(--ink-soft);
+  stroke: var(--seam);
+}
+
+.given {
+  fill: var(--edge);
+  stroke: var(--seam);
+}
+
+.paint {
+  fill: var(--plate-second);
+  stroke: var(--seam);
+}
+
+.cover {
+  fill: var(--surface);
+  stroke: var(--edge);
+}
+
+.rib,
+.groove {
+  stroke: var(--seam);
+  stroke-width: 1.5;
+}
+
+.line {
+  stroke: var(--edge);
+}
+
+.heavy {
+  stroke: var(--action);
+  stroke-width: 4;
+}
+
+.shelf {
+  stroke: var(--edge);
+  stroke-width: 5;
+}
+
+.chalk {
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+.dot {
+  stroke: var(--missed);
+  stroke-width: 10;
+  stroke-linecap: round;
+}
+
+.mark {
+  stroke: var(--action-side);
+  stroke-width: 3;
+}
+
+.number {
+  position: absolute;
+  color: var(--ink);
+  font-size: var(--text-title);
+  font-weight: 600;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+}
