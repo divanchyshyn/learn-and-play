@@ -22,20 +22,23 @@ export interface Board {
   /** The last square, which must be hit exactly. Every row has ten squares, and runs from left to right. */
   size: 20 | 100;
   links: readonly Link[];
-  /** The tables that are open. A crate can then hold several equal ones. */
+  /** The tables that are open. With such a number on the second crate, the first can be multiplied by it. */
   tables: readonly number[];
   shows: Shows;
 }
 
 export type Sign = '+' | '−';
 
-/** What the crate says: so many squares, or so many times as many. */
-export interface Load {
-  squares: number;
-  times?: readonly [times: number, each: number];
+/** What the two crates of a turn say. Both are used. */
+export type Load = readonly [number, number];
+
+/** How each crate is used. The first can also be multiplied by the second, and its sign says which way the jumps go. */
+export interface Use {
+  first: Sign;
+  second: Sign | '×';
 }
 
-/** The numbers fade away as the levels go up. */
+/** The numbers fade away as the levels go up. On the same levels the crates get numbers that are not whole tens. */
 export const showsAt = (level: number): Shows => (level <= 5 ? 'all' : level <= 10 ? 'fives' : 'tens');
 
 export const hasNumber = ({ size, shows }: Pick<Board, 'size' | 'shows'>, square: number): boolean =>
@@ -94,129 +97,172 @@ export function landsAt(board: Board, square: number, locked = false): number {
   return locked && to > square ? square : to;
 }
 
-const inside = (board: Board, square: number): boolean => square >= 1 && square <= board.size;
+/** So far the two crates can reach together. */
+export const reachOf = ({ size }: Pick<Board, 'size'>): number => (size === 20 ? 11 : 39);
 
-/** So far a crate can reach. */
-export const reachOf = ({ size }: Pick<Board, 'size'>): number => (size === 20 ? 12 : 39);
+const upTo = (least: number, most: number): number[] => Array.from({ length: most - least + 1 }, (_, i) => least + i);
+const pairs = (first: readonly number[], second: readonly number[]): Load[] => first.flatMap((a) => second.flatMap((b): Load[] => (a === b ? [] : [[a, b]])));
 
-/** How often a crate has equal parts in it, when tables are open. */
+// Ten alone is too easy to see, so it is never on a crate.
+const SMALL = pairs(upTo(2, 6), upTo(2, 6));
+const ONES = pairs(upTo(2, 9), upTo(2, 9));
+const TENS = pairs([20, 30], upTo(2, 9));
+const WIDER = pairs(upTo(11, 29).filter((n) => n % 10 > 0), upTo(2, 9));
+
+/** How often the first crate can be multiplied, when tables are open, and how often it has both tens and ones, when the numbers fade. */
 const EQUAL = 0.35;
-/** Turns before the crate that leads to the last square can come, and when the crates begin to hurry. */
+const WIDE_ONES = 0.5;
+/** So near the last square the crates have ones only, because tens would lead nowhere but back. */
+const CLOSE = 20;
+/** Turns before the crates that lead to the last square can come, and when they begin to hurry. */
 const FEW = 4;
 const LATE = 6;
+
+/** Whether the first crate can be multiplied by the second. Tens cannot. */
+export const canMultiply = ({ tables }: Pick<Board, 'tables'>, [a, b]: Load): boolean => a <= 6 && tables.includes(b) && a * b <= 39;
+
+/** A number for each pair, to tell whether the same one comes again. */
+export const keyOf = ([a, b]: Load): number => a * 100 + b;
+
+const USES: readonly Use[] = (['+', '−'] as const).flatMap((first) => (['+', '−', '×'] as const).map((second) => ({ first, second })));
+
+/** In which order the crates are used: 1 as they stand, 2 the other way round, 0 when neither is possible. */
+function orderOf({ size }: Board, from: number, [a, b]: Load, { first, second }: Use): 0 | 1 | 2 {
+  const [x, y] = [first === '+' ? a : -a, second === '+' ? b : -b];
+  const end = from + x + y;
+  if (end < 1 || end > size || end === from) return 0;
+  // It stays on the board all the way, and does not come to the last square only to leave it again.
+  if (from + x >= 1 && from + x < size) return 1;
+  return from + y >= 1 && from + y < size ? 2 : 0;
+}
+
+/** The square the crates lead to, or 0 when they lead off the board or nowhere. */
+export function endOf(board: Board, from: number, load: Load, use: Use): number {
+  const [a, b] = load;
+  const way = use.first === '+' ? 1 : -1;
+  if (use.second === '×') {
+    const end = from + way * a * b;
+    return canMultiply(board, load) && end >= 1 && end <= board.size ? end : 0;
+  }
+  return orderOf(board, from, load, use) === 0 ? 0 : from + way * a + (use.second === '+' ? b : -b);
+}
+
+/** Every way the crates can be used from here. */
+export const usesFrom = (board: Board, from: number, load: Load): Use[] => USES.filter((use) => endOf(board, from, load, use) > 0);
 
 interface Drawing {
   /** Which turn it is for this player, from 0. */
   turn: number;
-  /** What the crate said the last time. It is never the same twice. */
+  /** The key of the crates the last time. They are never the same twice. */
   last?: number | undefined;
-  /** How likely the crate to the last square is, when it can come. The computer changes its own. */
+  /** How likely the crates to the last square are, when they can come. The computer changes its own. */
   luck?: number;
 }
 
 /**
- * The crate for a turn. It is drawn so that there is something to choose: mostly both ways are open, and something waits at the end
- * of one of them. The one that leads to the last square comes after some turns, and then more and more surely, so that a match is
- * neither over at once nor endless.
+ * The crates for a turn. They are drawn so that there is something to choose: mostly it is possible to get on, and something waits
+ * at the end of one of the ways. Those that lead to the last square come after some turns, and then more and more surely, so that a
+ * match is neither over at once nor endless.
  */
 export function drawLoad(board: Board, from: number, { turn, last, luck = 1 }: Drawing, rng: Rng): Load {
-  const reach = reachOf(board);
   const gap = board.size - from;
-  // Ten alone is too easy to see, so it is never on a crate.
-  const fits = gap >= 2 && gap <= reach && gap !== 10 && gap !== last;
+  const plain = board.size === 20 ? SMALL : gap <= CLOSE ? ONES : board.shows !== 'all' && rng.chance(WIDE_ONES) ? WIDER : TENS;
   const few = luck > 1.5 ? FEW - 1 : FEW;
-  if (fits && rng.chance(turn < few ? 0 : luck * (0.35 + Math.max(0, turn - FEW) * 0.2))) return { squares: gap };
-  const loads: Load[] = [];
-  if (board.tables.length > 0 && rng.chance(EQUAL)) {
-    for (const each of board.tables) for (let times = 2; times <= 6; times += 1) if (times * each <= reach) loads.push({ squares: times * each, times: [times, each] });
-  } else for (let squares = 2; squares <= reach; squares += 1) loads.push({ squares });
-  const weights = loads.map(({ squares }) => {
-    if (squares === 10 || squares === gap || squares === last) return 0;
-    const ends = [from + squares, from - squares].filter((end) => inside(board, end));
-    if (ends.length === 0) return 0;
-    const waits = ends.some((end) => landsAt(board, end) !== end);
-    const hurries = turn >= LATE && squares < gap;
-    return (ends.length === 2 ? 3 : 1) * (waits ? 4 : 1) * (hurries ? squares : 1);
-  });
-  let left = rng.next() * weights.reduce((sum, weight) => sum + weight, 0);
-  return loads[weights.findIndex((weight) => (left -= weight) < 0)]!;
-}
-
-type Sum = readonly ['plus' | 'minus' | 'times', number, number];
-
-/** The squares on the way, one jump at a time. */
-export interface Way {
-  from: number;
-  end: number;
-  sign: Sign;
-  load: Load;
-  /** From where the vehicle stands to the end: whole tens first and then one at a time, or one equal part at a time. */
-  stops: readonly number[];
-}
-
-/** The way a crate leads, or null when it goes off the board. */
-export function wayOf(board: Board, from: number, load: Load, sign: Sign): Way | null {
-  const way = sign === '+' ? 1 : -1;
-  const end = from + way * load.squares;
-  if (!inside(board, end)) return null;
-  const stops = [from];
-  for (let gone = 0; gone < load.squares;) {
-    gone += load.times ? load.times[1] : load.squares - gone >= 10 ? 10 : 1;
-    stops.push(from + way * gone);
+  if (gap <= reachOf(board) && rng.chance(turn < few ? 0 : luck * (0.35 + Math.max(0, turn - FEW) * 0.2))) {
+    const all = board.size === 20 ? SMALL : board.shows === 'all' ? [...ONES, ...TENS] : [...ONES, ...TENS, ...WIDER];
+    const finishing = all.filter((load) => keyOf(load) !== last && USES.some((use) => endOf(board, from, load, use) === board.size));
+    if (finishing.length > 0) return rng.pick(finishing);
   }
-  return { from, end, sign, load, stops };
+  const equal = board.tables.length > 0 && rng.chance(EQUAL)
+    ? board.tables.flatMap((each) => upTo(2, 6).map((times): Load => [times, each])).filter((load) => canMultiply(board, load)) : [];
+  for (const loads of [equal, plain]) {
+    const weights = loads.map((load) => {
+      if (keyOf(load) === last) return 0;
+      let [uses, most, waits] = [0, 0, false];
+      for (const use of USES) {
+        const end = endOf(board, from, load, use);
+        if (end === board.size) return 0;
+        if (end === 0) continue;
+        uses += 1;
+        most = Math.max(most, end - from);
+        // Where multiplying is possible, it is what should be worth while.
+        if ((loads === plain || use.second === '×') && landsAt(board, end) !== end) waits = true;
+      }
+      return uses === 0 ? 0 : (most > 0 ? 3 : 1) * (waits ? 4 : 1) * (turn >= LATE && most > 0 ? most : 1);
+    });
+    const total = weights.reduce((sum, weight) => sum + weight, 0);
+    if (total === 0) continue;
+    let left = rng.next() * total;
+    return loads[weights.findIndex((weight) => (left -= weight) < 0)]!;
+  }
+  return plain[0]!;
 }
 
-export const signsFrom = (board: Board, from: number, load: Load): Sign[] => (['+', '−'] as const).filter((sign) => wayOf(board, from, load, sign));
-
-/** The problems in a move, for the memory and the pay. */
-export function problemsIn({ from, sign, load }: Way): Problem[] {
-  const sums: Sum[] = load.times ? [['times', ...load.times]] : [];
-  return [...sums, [sign === '+' ? 'plus' : 'minus', from, load.squares] as const].map(([operation, a, b]) => problemOf(operation, a, b));
-}
-
-/**
- * How many of the stops the help draws: the whole tens, or up to the next ten when the step is small, or all equal parts but
- * one. The rest is for the player, and is never nothing.
- */
-export function helpOf({ from, sign, load, stops }: Way): number {
-  const jumps = stops.length - 1;
-  if (load.times) return jumps - 1;
-  const ones = load.squares % 10;
-  const tens = (load.squares - ones) / 10;
-  if (tens > 0) return ones > 0 ? tens : tens - 1;
-  const into = sign === '+' ? (10 - (from % 10)) % 10 : from % 10;
-  return into > 0 && into < ones ? into : Math.floor(ones / 2);
-}
-
-/** One step of a way as an equation: `27 + 10 = 37`. */
+/** One step of a way as an equation: `27 + 20 = 47`. */
 export interface Leg {
   from: number;
-  /** `10`, or `2 × 8`. */
+  /** `20`, or `2 × 8`. */
   by: string;
   to: number;
   sign: Sign;
 }
 
-/** What the help does, and what is left after it. */
-export function legsOf(way: Way): readonly [known: Leg, rest: Leg] {
-  const { from, sign, load, stops, end } = way;
-  const known = helpOf(way);
-  const to = stops[known]!;
-  const size = (a: number, b: number): string => String(Math.abs(a - b));
-  const by = load.times && known > 1 ? `${known} × ${load.times[1]}` : size(from, to);
-  return [{ from, by, to, sign }, { from: to, by: size(to, end), to: end, sign }];
+/** The squares on the way, one jump at a time. */
+export interface Way {
+  from: number;
+  end: number;
+  load: Load;
+  use: Use;
+  /** From where the vehicle stands to the end: for each crate whole tens first and then one at a time, or one equal part at a time. */
+  stops: readonly number[];
+  /** How many jumps the first leg has. */
+  known: number;
+  /** What the help does, and what is left after it: one crate each, or all equal parts but one and the last. */
+  legs: readonly [known: Leg, rest: Leg];
+  /** As it is written, without the answer: `27 + 20 − 3`. */
+  text: string;
 }
 
-/** The legs whose numbers do not happen to be the answer, for the words of the help. A number that is in the question is no secret. */
-export function tellable(way: Way): { known: boolean; rest: boolean } {
-  const [known, rest] = legsOf(way);
-  const asked = [way.load.squares, ...(way.load.times ?? [])];
-  const secret = ({ by }: Leg): boolean => !asked.includes(way.end) && by.split(' × ').map(Number).includes(way.end);
-  return { known: !secret(known), rest: !secret(rest) };
+/** The way the crates lead, or null when it goes off the board or nowhere. */
+export function wayOf(board: Board, from: number, load: Load, use: Use): Way | null {
+  const end = endOf(board, from, load, use);
+  if (end === 0) return null;
+  const [a, b] = load;
+  const { first, second } = use;
+  const stops = [from];
+  if (second === '×') {
+    const each = first === '+' ? b : -b;
+    for (let i = 1; i <= a; i += 1) stops.push(from + i * each);
+    const to = end - each;
+    return {
+      from, end, load, use, stops, known: a - 1, text: `${from} ${first} ${a} × ${b}`,
+      legs: [{ from, by: a > 2 ? `${a - 1} × ${b}` : String(b), to, sign: first }, { from: to, by: String(b), to: end, sign: first }],
+    };
+  }
+  const [[n, sign], [m, other]] = orderOf(board, from, load, use) === 1 ? [[a, first], [b, second]] as const : [[b, second], [a, first]] as const;
+  const drive = (by: number, way: Sign): void => {
+    for (let gone = 0; gone < by;) {
+      const jump = by - gone >= 10 ? 10 : 1;
+      gone += jump;
+      stops.push(stops.at(-1)! + (way === '+' ? jump : -jump));
+    }
+  };
+  drive(n, sign);
+  const [known, middle] = [stops.length - 1, stops.at(-1)!];
+  drive(m, other);
+  return {
+    from, end, load, use, stops, known, text: `${from} ${sign} ${n} ${other} ${m}`,
+    legs: [{ from, by: String(n), to: middle, sign }, { from: middle, by: String(m), to: end, sign: other }],
+  };
 }
 
-/** The chance of one who presses anywhere within reach of a crate, and then on another square. Both ways are as likely, because the sign is free. */
+/** The problems in a move, for the memory and the pay. */
+export function problemsIn({ from, load: [a, b], use, legs }: Way): Problem[] {
+  const plain = (sign: Sign, start: number, n: number): Problem => problemOf(sign === '+' ? 'plus' : 'minus', start, n);
+  return use.second === '×' ? [problemOf('times', a, b), plain(use.first, from, a * b)] : legs.map((leg) => plain(leg.sign, leg.from, Number(leg.by)));
+}
+
+/** The chance of one who presses anywhere within reach of the crates, and then on another square. Both ways are as likely, because the signs are free. */
 export function blindOn(board: Pick<Board, 'size'>, from: number): readonly [number, number] {
   const reach = reachOf(board);
   const near = Math.min(reach, from - 1) + Math.min(reach, board.size - from);
@@ -224,11 +270,11 @@ export function blindOn(board: Pick<Board, 'size'>, from: number): readonly [num
 }
 
 /** What the computer does: it looks where it lands, and now and then it does not look at all. */
-export function rivalSign(board: Board, from: number, load: Load, care: number, rng: Rng): Sign {
-  const signs = signsFrom(board, from, load);
-  if (!rng.chance(care)) return rng.pick(signs);
-  const value = (sign: Sign): number => landsAt(board, wayOf(board, from, load, sign)!.end);
-  return signs.reduce((best, sign) => (value(sign) > value(best) ? sign : best));
+export function rivalUse(board: Board, from: number, load: Load, care: number, rng: Rng): Use {
+  const uses = usesFrom(board, from, load);
+  if (!rng.chance(care)) return rng.pick(uses);
+  const value = (use: Use): number => landsAt(board, endOf(board, from, load, use));
+  return uses.reduce((best, use) => (value(use) > value(best) ? use : best));
 }
 
 const LUCK = { 20: 0.8, 100: 0.95 } as const;
@@ -240,8 +286,8 @@ export interface Rival {
 }
 
 /**
- * The computer adjusts itself, never the player: ahead of somebody who works it out it gets careless, and its crate to the last
- * square is slow to come. `ended` is how the turns of the player have ended so far in this match.
+ * The computer adjusts itself, never the player: ahead of somebody who works it out it gets careless, and its crates to the last
+ * square are slow to come. `ended` is how the turns of the player have ended so far in this match.
  */
 export function rivalNow(board: Board, [player, rival]: readonly [number, number], ended: readonly How[]): Rival {
   const thought = ended.filter((how) => how === 'alone' || how === 'helped').length;
@@ -252,7 +298,7 @@ export function rivalNow(board: Board, [player, rival]: readonly [number, number
   return { luck: Math.max(0, LUCK[board.size] - lead * share + (1 - share) * 2), care: clamp(0.5 - lead * share + (1 - share)) };
 }
 
-/** Somebody to play against, for the tests: how often the sign is thought out, and how often the flag is right at the first and second try. */
+/** Somebody to play against, for the tests: how often the signs are thought out, and how often the flag is right at the first and second try. */
 export interface Habits {
   looks: number;
   alone: number;
@@ -260,8 +306,8 @@ export interface Habits {
 }
 
 /** One match against the computer, played by the rules. */
-export function playMatch(open: Pick<Board, 'size' | 'tables'>, habits: Habits | null, rng: Rng, most = 200): { won: boolean; turns: number; moves: readonly Way[] } {
-  const board = makeBoard(open, 'all', rng);
+export function playMatch(open: Pick<Board, 'size' | 'tables'>, habits: Habits | null, rng: Rng, shows: Shows = 'all', most = 200): { won: boolean; turns: number; moves: readonly Way[] } {
+  const board = makeBoard(open, shows, rng);
   let [player, rival] = [1, 1];
   const ended: How[] = [];
   const moves: Way[] = [];
@@ -269,18 +315,18 @@ export function playMatch(open: Pick<Board, 'size' | 'tables'>, habits: Habits |
   for (let turn = 0; turn < most; turn += 1) {
     const load = drawLoad(board, player, { turn, last }, rng);
     const [first, second] = habits ? [habits.alone, habits.helped] : blindOn(board, player);
-    const sign = habits && rng.chance(habits.looks) ? rivalSign(board, player, load, 1, rng) : rng.pick(signsFrom(board, player, load));
+    const use = rivalUse(board, player, load, habits && rng.chance(habits.looks) ? 1 : 0, rng);
     const how: How = rng.chance(first) ? 'alone' : rng.chance(second) ? 'helped' : habits ? 'shown' : 'clicked';
     ended.push(how);
-    const way = wayOf(board, player, load, sign)!;
+    const way = wayOf(board, player, load, use)!;
     moves.push(way);
-    last = load.squares;
+    last = keyOf(load);
     player = landsAt(board, way.end, how === 'shown' || how === 'clicked');
     if (player === board.size) return { won: true, turns: turn + 1, moves };
     const { luck, care } = rivalNow(board, [player, rival], ended);
     const other = drawLoad(board, rival, { turn, last: lastOther, luck }, rng);
-    rival = landsAt(board, wayOf(board, rival, other, rivalSign(board, rival, other, care, rng))!.end);
-    lastOther = other.squares;
+    rival = landsAt(board, wayOf(board, rival, other, rivalUse(board, rival, other, care, rng))!.end);
+    lastOther = keyOf(other);
     if (rival === board.size) return { won: false, turns: turn + 1, moves };
   }
   return { won: false, turns: most, moves };
