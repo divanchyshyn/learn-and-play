@@ -1,6 +1,8 @@
-import { useEffect } from 'react';
-import type { BufferGeometry } from 'three';
+import { useFrame } from '@react-three/fiber';
+import { useEffect, useRef } from 'react';
+import type { BufferGeometry, Mesh, MeshStandardMaterial } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { air } from '../air';
 import { UNMIRRORED } from '../layers';
 import { Model } from '../Model';
 import { paint } from '../look';
@@ -137,8 +139,12 @@ const inside = once(shedInside);
 function Inside() {
   const geometry = inside();
   useEffect(() => () => geometry.dispose(), [geometry]);
+  const mesh = useRef<Mesh>(null);
+  useFrame(() => {
+    if (mesh.current) (mesh.current.material as MeshStandardMaterial).emissiveIntensity = 0.23 * air.now.lamps;
+  });
   return (
-    <mesh geometry={geometry} position={[...SHED_AT]} receiveShadow>
+    <mesh ref={mesh} geometry={geometry} position={[...SHED_AT]} receiveShadow>
       <Surface emissive="#ffb865" emissiveIntensity={0.23} />
     </mesh>
   );
@@ -163,7 +169,7 @@ export function Harbour({ near = false }: { near?: boolean }) {
       {near && <Model make={yardNear} layers={UNMIRRORED} castShadow={false} />}
       <Inside />
       <YardLife near={near} />
-      <Glow lamps={LAMPS} size={3.4} />
+      <Glow lamps={LAMPS} size={3.4} mains />
       <Floodlight at={[6.9, QUAY + 8.3, 1.5]} to={[0, 3, -3]} />
     </>
   );

@@ -34,6 +34,13 @@ const nb = {
     later: 'Åpner senere',
   },
 
+  shift: 'Skift',
+  shiftText: 'Et skift er noen korte jobber med to åpne steder å velge mellom. Etterpå er alt åpent. Uten skift er alt åpent hele tida. Et skift som er begynt, blir som det var.',
+  jobs: 'Jobber i et skift',
+  noShift: 'Uten skift',
+  jobsMany: (count: number): string => `${count} jobber`,
+  tasks: 'Oppgaver i en jobb',
+
   saving: 'Lagring',
   savingText: 'Alt lagres av seg selv, men bare i denne nettleseren. Sletter du nettleserdata, blir det borte. Lagre til en fil for å ta vare på det, eller for å flytte det til en annen enhet.',
   /** What there is in a save, in one line. */
@@ -93,6 +100,13 @@ const en: typeof nb = {
     sticks: 'All learned',
     later: 'Opens later',
   },
+
+  shift: 'Shift',
+  shiftText: 'A shift is a few short jobs, with two open places to choose between. Afterwards everything is open. Without shifts everything is open all the time. A shift that has begun stays as it was.',
+  jobs: 'Jobs in a shift',
+  noShift: 'No shifts',
+  jobsMany: (count) => `${count} jobs`,
+  tasks: 'Tasks in a job',
 
   saving: 'Saving',
   savingText: 'Everything is saved by itself, but only in this browser. If you delete browser data, it is gone. Save to a file to keep it safe, or to move it to another device.',

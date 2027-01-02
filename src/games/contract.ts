@@ -40,6 +40,8 @@ export interface GameDefinition {
   skills: readonly [SkillId, ...SkillId[]];
   /** How many levels there are. */
   levels: number;
+  /** Games with the same mark are nearly the same exercise. At most one of them is offered in a shift. */
+  alike?: string;
   /** How many problems in one task are paid for, when the tasks are so small that it should be fewer than usual. */
   paid?: number;
   /** Loaded only when the game is opened: `() => import('./Play')`. */

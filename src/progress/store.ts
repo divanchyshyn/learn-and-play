@@ -8,6 +8,7 @@ import type { Days } from './days';
 import { payFor, TANK } from './pay';
 import { fuelIn, newProgress, readProgress, writeProgress } from './saved';
 import type { Price, Progress, Reading } from './saved';
+import type { Reward, Shifts } from '../shift/rules';
 
 export type SaveStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>;
 
@@ -146,6 +147,24 @@ export function createProgress(storage: SaveStorage | null, { installed = INSTAL
     /** The same for skills without equations: what to practise, and the game makes the task. */
     choosePractice(skills: readonly SkillId[], count: number, seed: number | string): Practice[] {
       return choosePractice({ memory: get().memory, course: course(), skills, count, rng: createRng(seed) });
+    },
+
+    /** What a shift changes. The rules are in `src/shift/rules.ts`. */
+    changeShifts(change: (shifts: Shifts) => Shifts): void {
+      const { shifts } = get();
+      const changed = change(shifts);
+      if (changed !== shifts) store.setState({ shifts: changed });
+    },
+
+    /** Pays for finished shifts, in kroner or as fuel in the tank of a launched vehicle, and remembers it in the shift, to be told. */
+    rewardShift(reward: Reward): void {
+      const { shifts, kroner, vehicles } = get();
+      const paid: Shifts = { ...shifts, unpaid: 0, now: shifts.now && { ...shifts.now, reward } };
+      if (reward.kind === 'kroner') return store.setState({ shifts: paid, kroner: kroner + reward.kroner });
+      const built = vehicles[reward.vehicle];
+      if (!built?.launched) return;
+      const fuel = { ...built.fuel, ml: Math.min(TANK, fuelIn(built) + reward.ml) };
+      store.setState({ shifts: paid, vehicles: { ...vehicles, [reward.vehicle]: { ...built, fuel } } });
     },
 
     /** Time with the page in sight, for the adults. It is never shown to the player, and gives nothing. */

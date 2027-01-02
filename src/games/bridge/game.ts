@@ -7,5 +7,6 @@ export default defineGame({
   order: 20,
   skills: SKILLS_USED,
   levels: 20,
+  alike: 'sums',
   load: () => import('./Play'),
 });

@@ -3,9 +3,26 @@
 What the app is, and the rules it follows. [`ARCHITECTURE.md`](./ARCHITECTURE.md)
 says how it is built.
 
-**Basen** (`/`) is a harbour in 3D, in low evening sun, with the vehicle you are
+**Basen** (`/`) is a harbour in 3D, with the vehicle you are
 building on the slip. Around it are the games, each with its own place. Solving
 tasks pays kroner, and the Workshop sells parts. A finished vehicle is launched and stays in the harbour.
+
+## Et skift
+
+A visit is a shift at the harbour: three short jobs of four tasks. For each job two places are open and lit, and the others are
+closed, with a reason that can be read aloud. Most of the reasons are the weather, which is the same all through the shift: a storm,
+fog, snow or a power cut. A few places are closed because somebody is at the dentist or the paint is wet.
+
+- The first job is always numbers, the second space or patterns, and the third what was practised least lately. No game comes
+  twice in a shift, and of Katapulten, Brua and Tallfiske only one is offered.
+- After the last job the weather clears, everything opens, and the shift gives about what three or four tasks do: fuel for the
+  newest vehicle, or kroner. Then there is free play for as long as anybody wants, or a new shift at once.
+- A task that was only clicked through does not count. After twice as many of them as tasks the job ends anyway, and "the rest is
+  taken later": the reward waits until as many tasks have been done, in free play or in the next shift.
+- A job that went well in one game, three of four tasks, opens its next level.
+- A shift goes on where it was, also another day. There are no streaks, and nobody is told about a day that was missed.
+- The Workshop, trips and the page for adults are always open. An address of a closed game leads to the base, which says why.
+  When the shift is done, or an adult has turned shifts off, every address opens its game.
 
 ## Kroner
 
@@ -148,7 +165,7 @@ and patterns then grow side by side: what is far ahead of the rest waits for it.
 ## For voksne
 
 A small page for adults: let a topic open by itself, or switch it on or off, see
-what sticks, what is difficult and what rests, and save progress to a file for another device.
+what sticks, what is difficult and what rests, choose how long a shift is or have none, and save progress to a file for another device.
 
 ## On the home screen, and offline
 
