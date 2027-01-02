@@ -12,7 +12,6 @@ test('moves everything to another device in a file, and turns a topic on', async
   await expect(page.getByText('Pluss til 20', { exact: true })).toBeVisible();
   await expectGoodLayout(page);
 
-  await page.getByRole('heading', { name: 'Lagring' }).click();
   const saving = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Lagre til fil' }).click();
   const file = await saving;
@@ -23,7 +22,6 @@ test('moves everything to another device in a file, and turns a topic on', async
   const other = await browser.newContext({ baseURL: baseURL! });
   const there = await other.newPage();
   await there.goto('/grown-ups/');
-  await there.getByRole('heading', { name: 'Lagring' }).click();
   await there.getByLabel('Fil å hente').setInputFiles({ name: 'save.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)) });
   await there.getByRole('dialog').getByRole('button', { name: 'Hent fra fila' }).click();
   await there.reload();

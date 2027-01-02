@@ -100,7 +100,8 @@ function Saving() {
   };
 
   return (
-    <Fold title={t.saving}>
+    <section className={styles.section}>
+      <h2>{t.saving}</h2>
       <p>{t.savingText}</p>
       <p>{t.now(inWords(now, language))}</p>
       <div className={styles.buttons}>
@@ -128,7 +129,7 @@ function Saving() {
           </div>
         </Dialog>
       )}
-    </Fold>
+    </section>
   );
 }
 

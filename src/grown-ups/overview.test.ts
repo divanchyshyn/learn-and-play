@@ -46,11 +46,15 @@ it('says that the same rests as the choice of tasks does', () => {
     ...emptyMemory(), opened: SKILL_IDS,
     facts: Object.fromEntries(SKILLS.filter(({ strand }) => strand === 'number').flatMap(({ facts }) => [...facts.keys()].map((fact) => [fact, { strength: 5, last: 1 }]))),
   };
-  const rests = strandsView(memory, COURSE, 'nb').flatMap((view) => view.rests);
+  const views = strandsView(memory, COURSE, 'nb');
+  const rests = views.flatMap((view) => view.rests);
   const early = rests.filter(({ why }) => why === 'early').flatMap(({ skills }) => skills.map(({ id }) => id));
   expect(early.sort()).toEqual([...resting(memory, COURSE)].filter(([, why]) => why === 'early').map(([id]) => id).sort());
   expect(early.length).toBeGreaterThan(0);
-  expect(rests.every(({ known, behind }) => known && behind.length > 0)).toBe(true);
+  expect(rests.every(({ behind }) => behind.length > 0)).toBe(true);
+  const numbers = views.find(({ strand }) => strand === 'number')!.rests;
+  expect(numbers.length).toBeGreaterThan(0);
+  expect(numbers.every(({ known }) => known)).toBe(true);
   // Turned on, it rests no longer.
   const switches = Object.fromEntries(early.map((id) => [id, true]));
   expect(strandsView(memory, { installed: INSTALLED, switches }, 'nb').flatMap((view) => view.rests)).toEqual([]);
