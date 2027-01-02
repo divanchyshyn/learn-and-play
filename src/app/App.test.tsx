@@ -1,9 +1,10 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import type { GameProps } from '../games/contract';
 import { collectGames } from '../games/registry';
 import { progress } from '../progress';
+import { setLength } from '../shift/rules';
 import { App } from './App';
 import { navigate } from './router';
 
@@ -24,6 +25,9 @@ function Fake({ level, chooseProblems, solveTask, finishLevel, leave }: GameProp
 const fake = { title: { nb: 'Brua', en: 'Bridge' }, goal: { nb: 'Bygg brua.', en: 'Build the bridge.' }, order: 1, skills: ['plus20'], levels: 2, load: () => Promise.resolve({ default: Fake }) } as const;
 const broken = { ...fake, title: { nb: 'Ødelagt', en: 'Broken' }, order: 2, load: () => Promise.reject(new Error('gone')) };
 const games = collectGames({ './broken/game.ts': { default: broken }, './bridge/game.ts': { default: fake } });
+
+// The games of a shift are in `src/shift/shift.test.tsx`.
+beforeEach(() => progress.changeShifts((shifts) => setLength(shifts, { jobs: 0 })));
 
 it('opens a game, pays, moves up to the last level and goes back', async () => {
   const user = userEvent.setup();

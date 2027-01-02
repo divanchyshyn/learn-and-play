@@ -5,9 +5,9 @@ test('shoots too short, then hits the containers', async ({ page, baseURL }) => 
   const problems = watch(page, baseURL!);
   // Only numbers that make up 10 and 20, so the winch always holds some metres.
   await page.addInitScript(() => {
-    if (localStorage.getItem('learnAndPlay:progress')) return;
+    if (localStorage.getItem('learnAndPlay:progress')?.includes('switches')) return;
     const switches = { plus20: false, minus20: false };
-    localStorage.setItem('learnAndPlay:progress', JSON.stringify({ app: 'learn-and-play', version: 1, progress: { kroner: 20, switches } }));
+    localStorage.setItem('learnAndPlay:progress', JSON.stringify({ app: 'learn-and-play', version: 1, progress: { kroner: 20, switches, shifts: { jobs: 0 } } }));
   });
   await page.goto('/');
   await page.getByRole('link', { name: 'Katapulten' }).click();

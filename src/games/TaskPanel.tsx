@@ -67,6 +67,11 @@ export function TaskPanel({ tries, question, missed, solved, lesson, spoken = (l
   const showing = phase === 'showing';
   const part = helping ? lesson.help : lesson.show;
   const form = helping ? 'help' : 'show';
+  // A game may help with no picture at a miss, as Hvelvet does with its lamps at the first.
+  const picture = !helping && !showing ? null : 'steps' in lesson.show
+    // A new picture for a new form, so that the showing starts at its first step.
+    ? <Picture key={form} lesson={lesson as Lesson} form={form} seconds={SHOW_SECONDS} />
+    : (lesson as OwnLesson)[form].picture;
   const says =
     phase === 'asking' ? spoken(question)
     : phase === 'done' ? spoken(solved)
@@ -75,7 +80,7 @@ export function TaskPanel({ tries, question, missed, solved, lesson, spoken = (l
 
   return (
     <>
-      <div className={helping || showing ? `${styles.top} ${styles.helped}` : styles.top}>
+      <div className={picture ? `${styles.top} ${styles.helped}` : styles.top}>
         <div className={styles.line}>
           <p>
             <span role="status">
@@ -91,10 +96,7 @@ export function TaskPanel({ tries, question, missed, solved, lesson, spoken = (l
           </p>
           <ReadAloud text={says} />
         </div>
-        {(helping || showing) && ('steps' in lesson.show
-          // A new picture for a new form, so that the showing starts at its first step.
-          ? <Picture key={form} lesson={lesson as Lesson} form={form} seconds={SHOW_SECONDS} />
-          : (lesson as OwnLesson)[form].picture)}
+        {picture}
       </div>
       {phase === 'done' || showing ? (
         // Not `disabled` before it works: it must have the focus, so that a keyboard and a screen reader find it.

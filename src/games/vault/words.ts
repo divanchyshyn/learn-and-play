@@ -1,49 +1,54 @@
 import { listed } from '../../language';
-import { calculate } from '../../maths';
-import { readAs } from './rules';
-import type { Clue, Vault } from './rules';
+import type { Clue, Sum } from './rules';
 
 export const LETTERS = ['A', 'B', 'C'] as const;
 const name = (dial: number): string => LETTERS[dial]!;
 const SIGN = { plus: '+', minus: '−' } as const;
 
-/** A clue as it is written. Letters stand for the dials, and only odd and even need words. */
-function clueWith(clue: Clue, even: string, odd: string): string {
-  switch (clue.kind) {
-    case 'sum': return `${clue.of.map(name).join(' + ')} = ${clue.is}`;
-    case 'difference': return `${name(clue.from)} − ${name(clue.take)} = ${clue.is}`;
-    case 'product': return `${clue.of.map(name).join(' × ')} = ${clue.is}`;
-    case 'double': return `${name(clue.small)} + ${name(clue.small)} = ${name(clue.large)}`;
-    case 'even': return `${name(clue.dial)} ${even}`;
-    case 'odd': return `${name(clue.dial)} ${odd}`;
-    case 'larger': return `${name(clue.dial)} > ${name(clue.than)}`;
-    case 'number': return `${clue.of.map(name).join('')} = ${clue.a} ${SIGN[clue.sign]} ${clue.b}`;
-  }
-}
+const sumWith = ({ a, b, sign }: Sum, double: string): string => (sign === 'double' ? `${double} ${a}` : `${a} ${SIGN[sign]} ${b}`);
 
-/** How far off the number on all the dials is, when it is the only clue. The lamp alone would say too little. */
-function numberOff({ clues }: Vault, tried: readonly number[]): number | null {
-  const [only] = clues;
-  return clues.length === 1 && only?.kind === 'number' ? readAs(only.of, tried) - calculate(only.sign, only.a, only.b) : null;
-}
+const spokenSigns = (line: string, plus: string, minus: string, times: string, is: string): string =>
+  line.replaceAll('+', plus).replaceAll('−', minus).replaceAll('×', times).replaceAll('=', is);
 
 const nb = {
-  task: 'Finn koden. Alle lampene skal lyse.',
-  /** A clue as it is written. */
-  clue: (clue: Clue): string => clueWith(clue, 'er partall', 'er oddetall'),
-  /** The same clue for the voice. */
+  task: 'Finn koden.',
+  /** A clue as it is written, short. */
+  clue: (clue: Clue): string => {
+    switch (clue.kind) {
+      case 'sum': return `${clue.of.map(name).join(' + ')} = ${clue.is}`;
+      case 'difference': return `${name(clue.from)} − ${name(clue.take)} = ${clue.is}`;
+      case 'product': return `${clue.of.map(name).join(' × ')} = ${clue.is}`;
+      case 'double': return `${name(clue.small)} + ${name(clue.small)} = ${name(clue.large)}`;
+      case 'even': return `${name(clue.dial)} er partall`;
+      case 'odd': return `${name(clue.dial)} er oddetall`;
+      case 'larger': return `${name(clue.dial)} er større enn ${name(clue.than)}`;
+      case 'parity': return clue.even ? 'Partall' : 'Oddetall';
+      case 'between': return `Mellom ${clue.low} og ${clue.high}`;
+      case 'closer': return `Nærmere ${clue.to} enn ${clue.than}`;
+      case 'places': {
+        const [big, small] = clue.more === 'tens' ? ['Tierne', 'enerne'] : ['Enerne', 'tierne'];
+        return `${big} er ${clue.by === 1 ? 'én' : clue.by} mer enn ${small}`;
+      }
+      case 'above': return `Større enn ${sumWith(clue, 'det dobbelte av')}`;
+      case 'below': return `Mindre enn ${sumWith(clue, 'det dobbelte av')}`;
+      case 'answer': return `${clue.of.map(name).join('')} = ${sumWith(clue, 'det dobbelte av')}`;
+    }
+  },
+  /** The same clue for the voice, as a sentence. */
   clueSpoken: (clue: Clue): string => {
-    if (clue.kind === 'larger') return `${name(clue.dial)} er større enn ${name(clue.than)}.`;
-    const line = clue.kind === 'number' ? `${listed('nb', clue.of.map(name))} er sifrene i svaret på ${clue.a} ${SIGN[clue.sign]} ${clue.b}` : nb.clue(clue);
-    return `${line.replaceAll('+', 'pluss').replaceAll('−', 'minus').replaceAll('×', 'ganger').replace('=', 'er')}.`;
+    const written = nb.clue(clue);
+    const line = clue.kind === 'parity' ? `Tallet er ${written.toLowerCase()}`
+      : clue.kind === 'between' || clue.kind === 'closer' || clue.kind === 'above' || clue.kind === 'below' ? `Tallet er ${written.charAt(0).toLowerCase()}${written.slice(1)}`
+      : clue.kind === 'answer' ? `${listed('nb', clue.of.map(name))} er sifrene i svaret på ${sumWith(clue, 'det dobbelte av')}`
+      : written;
+    return `${spokenSigns(line, 'pluss', 'minus', 'ganger', 'er')}.`;
   },
-  result: (met: readonly boolean[], vault: Vault, tried: readonly number[]): string => {
-    const lit = met.filter(Boolean).length;
-    if (lit === met.length) return `Døra er åpen! Koden er ${vault.code.join('')}.`;
-    const off = numberOff(vault, tried);
-    if (off !== null) return `Hjulene viser ${tried.join('')}. Det er ${Math.abs(off)} for ${off < 0 ? 'lite' : 'mye'}.`;
-    return lit === 0 ? 'Ingen lamper lyser ennå.' : `${lit} av ${met.length} lamper lyser.`;
-  },
+  solved: (code: string): string => `Døra er åpen! Koden er ${code}.`,
+  lamps: (lit: number, all: number): string => (lit === 0 ? 'Ingen lamper lyser.' : `${lit} av ${all} lamper lyser.`),
+  boardSays: (clue: string): string => `Tavla viser tallene som passer med: ${clue}`,
+  walkSays: (code: string): string => `Vi går gjennom ledetrådene, én etter én, og stryker det som ikke passer. Til slutt står ${code} igjen.`,
+  boardNumber: 'Tallet',
+  dialSays: (letter: string): string => `Hjul ${letter}`,
   scene: (code: readonly number[]): string => `En ståldør med kodelås. Hjulene viser ${code.join(', ')}.`,
   level: (level: number, at: number, of: number): string => `Nivå ${level}, dør ${at} av ${of}`,
   clues: 'Ledetråder',
@@ -54,24 +59,42 @@ const nb = {
   up: 'Opp',
   down: 'Ned',
   open: 'Åpne',
-  next: 'Neste',
 };
 
 const en: typeof nb = {
-  task: 'Find the code. All the lamps must light up.',
-  clue: (clue) => clueWith(clue, 'is even', 'is odd'),
+  task: 'Find the code.',
+  clue: (clue) => {
+    switch (clue.kind) {
+      case 'even': return `${name(clue.dial)} is even`;
+      case 'odd': return `${name(clue.dial)} is odd`;
+      case 'larger': return `${name(clue.dial)} is larger than ${name(clue.than)}`;
+      case 'parity': return clue.even ? 'Even number' : 'Odd number';
+      case 'between': return `Between ${clue.low} and ${clue.high}`;
+      case 'closer': return `Closer to ${clue.to} than to ${clue.than}`;
+      case 'places': {
+        const [big, small] = clue.more === 'tens' ? ['Tens are', 'ones'] : ['Ones are', 'tens'];
+        return `${big} ${clue.by} more than ${small}`;
+      }
+      case 'above': return `Larger than ${sumWith(clue, 'double')}`;
+      case 'below': return `Smaller than ${sumWith(clue, 'double')}`;
+      case 'answer': return `${clue.of.map(name).join('')} = ${sumWith(clue, 'double')}`;
+      default: return nb.clue(clue);
+    }
+  },
   clueSpoken: (clue) => {
-    if (clue.kind === 'larger') return `${name(clue.dial)} is larger than ${name(clue.than)}.`;
-    const line = clue.kind === 'number' ? `${listed('en', clue.of.map(name))} are the digits in the answer to ${clue.a} ${SIGN[clue.sign]} ${clue.b}` : en.clue(clue);
-    return `${line.replaceAll('+', 'plus').replaceAll('−', 'minus').replaceAll('×', 'times').replace('=', 'is')}.`;
+    const written = en.clue(clue);
+    const line = clue.kind === 'parity' ? `The number is ${clue.even ? 'even' : 'odd'}`
+      : clue.kind === 'between' || clue.kind === 'closer' || clue.kind === 'above' || clue.kind === 'below' ? `The number is ${written.charAt(0).toLowerCase()}${written.slice(1)}`
+      : clue.kind === 'answer' ? `${listed('en', clue.of.map(name))} are the digits in the answer to ${sumWith(clue, 'double')}`
+      : written;
+    return `${spokenSigns(line, 'plus', 'minus', 'times', 'is')}.`;
   },
-  result: (met, vault, tried) => {
-    const lit = met.filter(Boolean).length;
-    if (lit === met.length) return `The door is open! The code is ${vault.code.join('')}.`;
-    const off = numberOff(vault, tried);
-    if (off !== null) return `The dials show ${tried.join('')}. That is ${Math.abs(off)} too ${off < 0 ? 'little' : 'much'}.`;
-    return lit === 0 ? 'No lamps are lit yet.' : `${lit} of ${met.length} lamps ${lit === 1 ? 'is' : 'are'} lit.`;
-  },
+  solved: (code) => `The door is open! The code is ${code}.`,
+  lamps: (lit, all) => (lit === 0 ? 'No lamps are lit.' : `${lit} of ${all} lamps ${lit === 1 ? 'is' : 'are'} lit.`),
+  boardSays: (clue) => `The board shows the numbers that fit: ${clue}`,
+  walkSays: (code) => `We go through the clues, one by one, and cross out what does not fit. In the end ${code} is left.`,
+  boardNumber: 'The number',
+  dialSays: (letter) => `Dial ${letter}`,
   scene: (code) => `A steel door with a code lock. The dials show ${code.join(', ')}.`,
   level: (level, at, of) => `Level ${level}, door ${at} of ${of}`,
   clues: 'Clues',
@@ -82,7 +105,6 @@ const en: typeof nb = {
   up: 'Up',
   down: 'Down',
   open: 'Open',
-  next: 'Next',
 };
 
 export const WORDS = { nb, en };

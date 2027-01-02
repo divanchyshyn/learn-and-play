@@ -1,11 +1,11 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
-import { BufferAttribute, BufferGeometry, Color, Mesh, Points, ShaderMaterial, Vector2, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, Color, Mesh, Points, ShaderMaterial, Vector2 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { useReducedMotion } from '../../ui/useReducedMotion';
 import { Glow } from '../harbour/Lamps';
 import { UNMIRRORED } from '../layers';
-import { look } from '../look';
+import { air } from '../air';
 import { once } from '../once';
 import { Solid } from '../solid';
 import { Surface } from '../surface';
@@ -149,12 +149,12 @@ export function Lake() {
   const made = useMemo(() => {
     const shapes = build();
     const time = { value: 20 };
-    const shared = { uNoise: { value: noiseTexture() }, uTime: time, uHaze: { value: new Color(look.haze.colour) }, uHazeDensity: { value: look.haze.density }, uDeep: { value: new Color('#0e3440') } };
+    const shared = { uNoise: { value: noiseTexture() }, uTime: time, uHaze: air.uniforms.uHaze, uHazeDensity: air.uniforms.uHazeDensity, uDeep: { value: new Color('#0e3440') } };
     const lake = new Mesh(shapes.lake, new ShaderMaterial({
       vertexShader: LAKE_VERTEX, fragmentShader: LAKE_FRAGMENT,
       uniforms: {
-        ...shared, uRipples: { value: rippleTexture() }, uHorizon: { value: new Color(look.sky.horizon) }, uZenith: { value: new Color(look.sky.zenith) },
-        uSunDirection: { value: new Vector3(...look.sunDirection).normalize() }, uSunColour: { value: new Color(look.sun.colour).multiplyScalar(look.sun.disc * 0.12) },
+        ...shared, uRipples: { value: rippleTexture() }, uHorizon: air.uniforms.uHorizon, uZenith: air.uniforms.uZenith,
+        uSunDirection: air.uniforms.uSunDirection, uSunColour: air.uniforms.uGlint,
       },
     }));
     const falls = new Mesh(shapes.falls, new ShaderMaterial({ vertexShader: FALL_VERTEX, fragmentShader: FALL_FRAGMENT, transparent: true, depthWrite: false, side: 2, uniforms: { ...shared, uFoam: { value: new Color('#e9e4dc') } } }));

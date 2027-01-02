@@ -1,8 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useContext, useEffect, useMemo, useRef } from 'react';
-import { MeshBasicMaterial } from 'three';
 import type { BufferGeometry, Mesh } from 'three';
-import { Glow } from '../harbour/Lamps';
+import { Glow, windowGlass } from '../harbour/Lamps';
 import { STAND_IN, UNMIRRORED } from '../layers';
 import { swapForShadow, withLightShadow } from '../lightShadow';
 import { once } from '../once';
@@ -25,7 +24,7 @@ function Standing({ make, seen }: { make: () => Both; seen: Seen }) {
   useFrame(({ camera: { position } }) => {
     small.current!.visible = Math.hypot(position.x - seen.x, position.z - seen.z) < Math.max(70, seen.far / (1 + slower));
   });
-  const made = useMemo(() => ({ ...make(), glass: new MeshBasicMaterial({ vertexColors: true }) }), [make]);
+  const made = useMemo(() => ({ ...make(), glass: windowGlass() }), [make]);
   useEffect(() => () => {
     made.solid.dispose();
     made.simpler?.dispose();
@@ -39,8 +38,8 @@ function Standing({ make, seen }: { make: () => Both; seen: Seen }) {
       {made.simpler && <mesh geometry={made.simpler} layers={STAND_IN} receiveShadow><Surface /></mesh>}
       <mesh ref={small} geometry={made.small} layers={UNMIRRORED} castShadow={seen.shadows} receiveShadow><Surface /></mesh>
       <mesh geometry={made.panes} material={made.glass} />
-      {made.lamps.length > 0 && <Glow lamps={made.lamps} size={3} />}
-      <Glow lamps={made.bulbs} size={1.9} />
+      {made.lamps.length > 0 && <Glow lamps={made.lamps} size={3} mains />}
+      <Glow lamps={made.bulbs} size={1.9} mains />
     </>
   );
 }

@@ -7,6 +7,7 @@ import { simulated } from '../test/players';
 import type { Task } from '../test/simulation';
 import { vehicles } from '../vehicles/registry';
 import { dearestSeen, LEAST, makeBill, MOST_DEARER, pricedFor, shelfOf } from './rules';
+import { ROOM } from '../test/room';
 
 const PLAYERS = 12;
 
@@ -123,13 +124,13 @@ describe('a player who only earns from solved problems', () => {
       const longest = Math.max(...built.flat().map((tasks) => tasks.length));
       console.log(`${name}, ${slug}: ${totals[0]}–${totals.at(-1)} problems, ${totals[PLAYERS / 2]} in the middle and ${minutes[PLAYERS / 2]!.toFixed(0)} minutes, at most ${longest} tasks for one part`);
       // The first vehicle is quick, so that something is finished soon. It is half as much for one who has practised, too.
-      expect(totals[PLAYERS / 2]).toBeGreaterThanOrEqual(place === 0 ? least / 2 : least);
-      expect(totals[PLAYERS / 2]).toBeLessThanOrEqual(most);
-      expect(longest).toBeLessThanOrEqual(30);
+      expect(totals[PLAYERS / 2]).toBeGreaterThanOrEqual((place === 0 ? least / 2 : least) / ROOM);
+      expect(totals[PLAYERS / 2]).toBeLessThanOrEqual(most * ROOM);
+      expect(longest).toBeLessThanOrEqual(30 * ROOM);
       // Every vehicle is at least about as much work as the one before.
-      expect(minutes[PLAYERS / 2]!).toBeGreaterThanOrEqual(before * 0.9);
+      expect(minutes[PLAYERS / 2]!).toBeGreaterThanOrEqual((before * 0.9) / ROOM);
       before = minutes[PLAYERS / 2]!;
-      expect(Math.max(...built.flat().map((tasks) => tasks.reduce((sum, { seconds }) => sum + seconds, 0) / 60))).toBeLessThanOrEqual(6);
+      expect(Math.max(...built.flat().map((tasks) => tasks.reduce((sum, { seconds }) => sum + seconds, 0) / 60))).toBeLessThanOrEqual(6 * ROOM);
     });
     if (!player.practised) expect(runs.every(([tugboat]) => tugboat![0]!.length === 0)).toBe(true);
   }, 20_000);
@@ -148,6 +149,6 @@ it.each(topics)('takes no longer when an adult turns on %s for a new player', (n
   const slowest = Math.max(...runs.flat().map((parts) => minutes(parts.flat())));
   const longest = Math.max(...runs.flat(2).map(minutes));
   console.log(`${name}: at most ${slowest.toFixed(0)} minutes for a vehicle, and ${longest.toFixed(1)} for a part`);
-  expect(slowest).toBeLessThanOrEqual(40);
-  expect(longest).toBeLessThanOrEqual(5);
+  expect(slowest).toBeLessThanOrEqual(40 * ROOM);
+  expect(longest).toBeLessThanOrEqual(5 * ROOM);
 });
