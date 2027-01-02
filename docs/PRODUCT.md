@@ -148,6 +148,7 @@ is always Norwegian, because the site has one manifest.
 | **Signalmasten** `signals` | A signal mast on the breakwater. Hoist the flags that go on, change the one that is wrong, or set two numbers that are missing on the boards. The help draws a bracket round one round, or the jumps between the boards | Repeating patterns, later with the gap in the middle; finding the fault; counting in 2s, 5s and 10s; patterns where the step has to be found |
 | **Slanger og stiger** `snakes-and-ladders` | For two, or against the computer. Two crates say how far, such as 20 and 6: choose plus or minus for each of them, put the flag on the square you land on, and drive. Both are used, and a turn is paid as one task. A ladder works only for a flag that was right at the first or second try, a snake always. Every row runs left to right, so +10 is straight up | Plus and minus to 20, then on the hundred board, such as 27 + 20 − 6, then 3 and 8 can be multiplied too. The numbers on the board fade: all, every fifth, only the tens |
 | **Ekkoloddet** `sonar` | Find the place on a sea chart and lower the sonar there. A right place draws a wreck on the recorder, and a print of it stays on the chart. The help is drawn on the chart itself | Squares such as C4, then the way from the boat with north, south, east and west, also back again, then how far it is from two or three buoys, and points such as (3, 5). The chart grows from 5 × 5 to 8 × 8 |
+| **Fergeklokka** `clock` | Turn the hands of the big clock on the ferry quay, by dragging or with keys, or say on two wheels how long it is until the ferry leaves. Right, and the barrier opens and the ferry takes the car with it. A miss says too early or too late, and the quay is empty. The light follows the time on the clock | Whole and half hours, quarters, minutes (*halv fire* is half past three), times in figures such as 17:25, then when the ferry is there and how long until |
 
 A match of Slanger og stiger is 5 to 8 turns for most. The computer adjusts its own care and luck, never the player's: in simulations one who thinks
 wins two of three, one who struggles half, and one who only clicks less than one of five.
@@ -168,8 +169,12 @@ and patterns then grow side by side: what is far ahead of the rest waits for it.
 
 ## For voksne
 
-A small page for adults: let a topic open by itself, or switch it on or off, see
-what sticks, what is difficult and what rests, choose how long a shift is or have none, and save progress to a file for another device.
+A small page for adults, short enough to read on a phone. First what was done today and in the last shift, then two or three things to
+talk about, made by rules from the last week: what the game had to show most often, what goes well, and plainly when much was clicked
+through. With fewer than 10 tasks it says that it is too early to tell. Then, for each of the three kinds of maths, its stage, what goes
+well, what needs time, what comes and what rests and why, with a button that turns it on. Folded away: the last 14 days as one bar a day,
+what is practised (let a topic open by itself, or switch it on or off) and the app on the home screen. How long a shift is, or none, is
+chosen there too, and progress can be saved to a file for another device. The player is shown none of it, and nothing is sent anywhere.
 
 ## On the home screen, and offline
 

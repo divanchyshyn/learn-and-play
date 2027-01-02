@@ -11,7 +11,7 @@ is opened. Nothing is sent anywhere: progress is saved in the browser.
 | `src/workshop/` | Verkstedet: prices, paying, mounting, the launch and new paint |
 | `src/driving/` | Out with a finished vehicle: movement, the fjord, fuel, places to find |
 | `src/vehicles/` | One folder per vehicle, and the contract in `contract.ts` |
-| `src/grown-ups/` | For voksne: topics, what sticks, saving to a file |
+| `src/grown-ups/` | For voksne: what was done, how it goes, what to talk about, topics, saving to a file |
 | `src/games/` | One folder per game, and the contract in `contract.ts` |
 | `src/language/` | The two languages, and the hooks that give the words |
 | `src/maths/` | Skills, problems, the memory of what sticks. Pure functions |
@@ -310,7 +310,7 @@ solveTask([{ problem, how: 'alone' }]);
   `coins` if you like.
 
 **The days.** `src/progress/days.ts` keeps the seconds with the page in sight and how the tasks of each topic ended, for the last
-60 days with the app. It is for adults: show nothing of it to the player.
+60 days with the app. It is for adults: show nothing of it to the player. The page for adults reads it through the pure functions of `src/grown-ups/overview.ts`; it does not tell which game a task was in.
 
 **A new field in the save** needs a default in `newProgress` and a line in `clean`, and no new `VERSION`.
 `src/test/saves/well-used.json` is a save from before strands, and a test opens it. Never change it: add another one.
@@ -395,6 +395,9 @@ cover the game with its own keyboard.
 - `weather` on `Stage` is one of `AIRS` in `look.ts`. When it changes, the light goes there in two or three seconds. The base uses it;
   without it the evening is clear. `air.ts` has the weather as it is now, as uniforms that all materials share: use those for haze, sky
   and sun in a shader of your own, never a copy of `look`. Lamps with `mains` go out in a power cut.
+- A scene whose light tells something, as the time on the clock in `src/games/clock/`, writes it into `air` from its `…Scene.tsx`
+  and puts the evening back with `setAir` when it is left. The sky, the sun, the fog and the sea follow. The light that comes
+  from the sky is only made stronger or weaker.
 - Text in the scene is a `Sign`. `background={null}` paints it straight on a board that
   is part of a model, and `glow` makes it a lit display. Do not add loaders, or helpers
   that download fonts, light or models.
