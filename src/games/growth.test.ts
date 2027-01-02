@@ -36,13 +36,14 @@ describe('the maths grows with the player', () => {
     const runs = players(0.95, 350);
     told(runs);
     expect(opensAfter(runs, 'plus100')).toBeLessThanOrEqual(60 * ROOM);
-    for (const id of ['table2', 'table5', 'table10'] as const) expect(opensAfter(runs, id)).toBeLessThanOrEqual(150 * ROOM);
+    // Twice the room: they wait for counting in twos and fives now.
+    for (const id of ['table2', 'table5', 'table10'] as const) expect(opensAfter(runs, id)).toBeLessThanOrEqual(150 * ROOM * ROOM);
     expect(opensAfter(runs, 'divide2', 'divide5', 'divide10')).toBeLessThanOrEqual(250 * ROOM);
     expect(opensAfter(runs, 'plus1000')).toBeLessThanOrEqual(450 * ROOM);
   }, 30_000);
 
   it('takes longer for one who has to practise', () => {
-    const runs = players(0.8, 250);
+    const runs = players(0.8, 450);
     told(runs);
     expect(opensAfter(runs, 'table2')).toBeLessThanOrEqual(300 * ROOM);
   }, 30_000);
