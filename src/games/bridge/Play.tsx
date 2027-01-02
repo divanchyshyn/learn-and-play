@@ -60,6 +60,8 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
   const [rests, setRests] = useState(false);
   /** What is chosen when the second try begins. Beams that were right lie there. */
   const [start, setStart] = useState<Choice>(() => nothing(bridge));
+  /** What missed, when all of it lies there still. The same once more would only spend the last try. */
+  const [tried, setTried] = useState<Choice | null>(null);
   const [miss, setMiss] = useState<Outcome>('short');
 
   const tries = useTries({
@@ -79,6 +81,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
       const stays = afterMiss(bridge, choice);
       setStart(stays);
       setChoice(stays);
+      setTried(isSame(stays, choice) ? stays : null);
       if (!calm) setLaid(null);
     }
   }
@@ -158,8 +161,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
   const question = t.task(bridge);
   const sum = sumOf(bridge, choice);
   const empty = 'beams' in choice ? choice.beams.length === 0 : 'count' in choice && (choice.count === 0 || choice.length === 0);
-  // The same once more would only spend the last try.
-  const again = phase === 'helping' && 'count' in choice && 'count' in start && start.count > 0 && choice.count === start.count && choice.length === start.length;
+  const again = phase === 'helping' && tried !== null && isSame(choice, tried);
   const outcome = shows ? (finished ? 'right' : null) : rests || phase === 'done' ? laid?.outcome ?? null : null;
   return (
     <PlayArea foot={t.level(level, at + 1, BRIDGES_PER_LEVEL)} scene={<Scene bridge={bridge} view={view} outcome={outcome} sum={sum} label={t.scene(question)} />}>
@@ -214,4 +216,9 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
 }
 
 /** The lorry over the bridge. */
+function isSame(one: Choice, other: Choice): boolean {
+  if ('beams' in one) return 'beams' in other && one.beams.length === other.beams.length && one.beams.every((place) => other.beams.includes(place));
+  return 'count' in one && 'count' in other && one.count === other.count && one.length === other.length;
+}
+
 const crosses = () => tone({ frequency: 62, to: 88, delay: 0.3, duration: 2.4, shape: 'sawtooth', volume: 0.05 });
