@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { expectGoodLayout, watch } from './checks';
-import { fill, rightFish, wrongFish } from './scale';
+import { choose, fill, rightFish, wrongFish } from './scale';
 
 const purse = async (page: Page): Promise<number> => parseInt((await page.getByRole('banner').innerText()).match(/(\d+)\s*kr/)![1]!, 10);
 
@@ -35,4 +35,21 @@ test('gives help after a wrong catch, and does it itself after the second', asyn
   // Nothing for what the game did.
   expect(await purse(page)).toBe(earned);
   expect(problems).toEqual([]);
+});
+
+test('a key that is held down gives one answer, and never goes on by itself', async ({ page }) => {
+  await page.goto('/games/fishing/');
+  const right = await rightFish(page);
+  const give = page.getByRole('button', { name: /^(Lever fangsten|Slipp fisken)$/ });
+  for (const taken of [wrongFish(right), right]) {
+    await choose(page, taken);
+    await give.focus();
+    // Every one after the first is a repeat.
+    for (let i = 0; i < 40; i += 1) {
+      await page.keyboard.down('Enter');
+      await page.waitForTimeout(30);
+    }
+    await page.keyboard.up('Enter');
+    await expect(page.getByText(taken === right ? /^Akkurat!/ : /^For (lite|mye)\.$/)).toBeVisible();
+  }
 });

@@ -24,13 +24,18 @@ export const wrongFish = (right: Taken): Taken => ('gone' in right ? { gone: rig
 
 /** Makes the answer, whatever is chosen already, and lets the scale weigh it. */
 export async function fill(page: Page, taken: Taken): Promise<void> {
+  await choose(page, taken);
+  if ('gone' in taken) await page.keyboard.press('Enter');
+  else await page.getByRole('button', { name: /^(Lever fangsten|Slipp fisken)$/ }).click();
+}
+
+/** Makes the answer, and does not give it. */
+export async function choose(page: Page, taken: Taken): Promise<void> {
   if ('gone' in taken) {
     await page.keyboard.type(String(taken.gone));
-    await page.keyboard.press('Enter');
     return;
   }
   for (const [i, button] of (await fishOf(page).all()).entries()) {
     if (((await button.getAttribute('aria-pressed')) === 'true') !== taken.fish.includes(i)) await button.click();
   }
-  await page.getByRole('button', { name: /^(Lever fangsten|Slipp fisken)$/ }).click();
 }

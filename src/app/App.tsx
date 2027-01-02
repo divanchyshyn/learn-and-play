@@ -14,6 +14,7 @@ import { GameHost } from './GameHost';
 import { NotFoundPage } from './pages';
 import type { Route } from './route';
 import { Link, useRoute } from './router';
+import { useHeldKeys } from './useHeldKeys';
 import { useTimeInSight } from './useTimeInSight';
 import { WORDS } from './words';
 import styles from './App.module.css';
@@ -60,6 +61,7 @@ function Page({ route, games, DevPage }: Props & { route: Route }) {
 
 export function App({ games, DevPage, DevTool }: Props) {
   useTimeInSight();
+  useHeldKeys();
   // Before anything is shown, so that a link straight to a game knows whether it is open.
   useState(() => openHarbour(games));
   const route = useRoute();
