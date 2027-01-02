@@ -39,6 +39,13 @@ test('plays a whole level without 3D: right, after a mistake, and after two', as
       await expect(status).toContainText('Det er ikke likt.');
       await expect(page.getByRole('img', { name: 'Det nederste laget' })).toBeVisible();
       await expectGoodLayout(page);
+      // The drawing is the question: large enough to read beside the help, and larger when it is pressed.
+      const drawing = page.getByRole('img', { name: /^Tegning\./ });
+      const before = (await drawing.boundingBox())!.width;
+      expect(before).toBeGreaterThan(110);
+      await page.getByRole('button', { name: 'Større tegning' }).click();
+      expect((await drawing.boundingBox())!.width).toBeGreaterThan(before);
+      await page.getByRole('button', { name: 'Større tegning' }).click();
       // The help, every square and the buttons fit on the screen together.
       for (const part of [page.getByRole('img', { name: 'Det nederste laget' }), square(page, 0), square(page, 8), page.getByRole('button', { name: 'Klar' })]) await expect(part).toBeInViewport({ ratio: 1 });
     }

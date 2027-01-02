@@ -73,7 +73,7 @@ it('says too few or too many, never how many, and shows it after the second miss
   const answer = answerOf(task as Extract<Task, { kind: 'cubes' }>);
   await solve(task!, { off: -1 });
   const line = screen.getAllByRole('status')[0]!;
-  expect(line).toHaveTextContent(/^For få\. Tell hvert lag/);
+  expect(line).toHaveTextContent(/^For få\. Tell lag for lag/);
   expect(line.textContent).not.toMatch(/\d/);
   await solve(task!, { off: 2 });
   expect(line).toHaveTextContent(new RegExp(`^For mange\\. Slik gjør du det\\. .* er ${answer}\\.$`));

@@ -1,4 +1,4 @@
-/* Over the whole scene, so that what hangs in it can be measured against it. Nothing in it can be pressed. */
+/* Over the whole scene, so that what hangs in it can be measured against it. Only the drawing can be pressed. */
 .over {
   position: absolute;
   inset: var(--space-2);
@@ -33,20 +33,49 @@
   transform: translateX(-50%);
 }
 
+/* The drawing is the question, so it is never small, also where there is little room for the scene. */
 .sheets1 {
-  aspect-ratio: 1.08;
-  height: min(44cqh, 13.5rem);
+  --across: 1.08;
+
+  aspect-ratio: var(--across);
+  height: min(100cqh, max(44cqh, 9.25rem), 13.5rem);
 }
 
 /* One sheet for each side, along the top. */
 .sheets2 {
-  aspect-ratio: 1.75;
-  height: min(40cqh, 11rem, 100cqw / 1.75);
+  --across: 1.75;
+
+  aspect-ratio: var(--across);
+  height: min(100cqh, max(40cqh, 7.75rem), 11rem, 100cqw / var(--across));
 }
 
 .sheets3 {
-  aspect-ratio: 2.62;
-  height: min(40cqh, 10rem, 100cqw / 2.62);
+  --across: 2.62;
+
+  aspect-ratio: var(--across);
+  height: min(100cqh, max(40cqh, 7.75rem), 10rem, 100cqw / var(--across));
+}
+
+/* Pressed: as large as the scene, until it is pressed again. */
+.clipboard.large {
+  height: min(100cqh, 100cqw / var(--across));
+}
+
+/* On top of the paper, so that a screen reader still finds the drawings by themselves. */
+.enlarge {
+  position: absolute;
+  inset: -0.3rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  cursor: zoom-in;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.large .enlarge {
+  cursor: zoom-out;
 }
 
 .sheet {

@@ -46,9 +46,10 @@ function modeOf(task: Task, made: Made, { phase, busy, missed }: Tries): Mode {
 
 /** The drawings that are asked for, on a clipboard over the scene. What was wrong in the last answer is hatched. */
 function Clipboard({ task, wrong, t }: { task: Extract<Task, { kind: 'build' | 'views' }>; wrong: Stack | null; t: Said }) {
+  const [large, setLarge] = useState(false);
   const sides = task.kind === 'build' ? [] : task.given;
   return (
-    <div className={`${styles.clipboard} ${styles[`sheets${Math.max(1, sides.length)}`]}`}>
+    <div className={`${styles.clipboard} ${styles[`sheets${Math.max(1, sides.length)}`]} ${large ? styles.large : ''}`}>
       <span className={styles.clip} aria-hidden="true" />
       {task.kind === 'build'
         ? <Sketch stack={task.stack} built={wrong} says={t.drawing(task.stack)} />
@@ -58,6 +59,7 @@ function Clipboard({ task, wrong, t }: { task: Extract<Task, { kind: 'build' | '
             <figcaption aria-hidden="true">{t.side[side]}</figcaption>
           </figure>
         ))}
+      <button type="button" className={styles.enlarge} aria-label={t.larger} aria-pressed={large} onClick={() => setLarge(!large)} />
     </div>
   );
 }
@@ -216,7 +218,7 @@ export default function Play({ level, choosePractice, solveTask, finishLevel, ne
       scene={(
         <>
           <Scene trip={trip} task={task} mode={mode} turn={turn} above={above} onSquare={build && open ? press : null} label={label} drawn={(stack) => turned(stack, turn)} />
-          {build && <div className={styles.over}><Clipboard task={task} wrong={wrong} t={t} /></div>}
+          {build && <div className={styles.over}><Clipboard key={trip} task={task} wrong={wrong} t={t} /></div>}
         </>
       )}
     >

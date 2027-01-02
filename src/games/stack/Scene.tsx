@@ -375,7 +375,12 @@ function World({ task, mode, turn, above, onSquare }: Omit<Props, 'label'>) {
   const makeHold = useCallback(() => (task.kind === 'volume' ? hold(task.size.long, task.size.wide, task.size.high) : squares(1, 1)), [task]);
   const ground = inHold ? SEA_TO_HOLD : QUAY;
   const tall = useThree(({ size }) => size.width < size.height * 1.3);
-  const room = above ? 'above' : mode.kind === 'apart' ? around(placed.map(({ at }) => at)) : task.kind === 'views' && tall ? 'viewsTall' : task.kind;
+  // As on a small phone while the help is shown.
+  const low = useThree(({ size }) => size.height < 240 && size.width > size.height * 1.5);
+  const room = above ? 'above'
+    : mode.kind === 'apart' ? around(placed.map(({ at }) => at))
+    : task.kind === 'build' && low ? 'buildLow'
+    : task.kind === 'views' && (tall || low) ? 'viewsTall' : task.kind;
   const heights = mode.kind === 'stands' ? mode.stack.heights : null;
   return (
     <>

@@ -14,11 +14,13 @@ interface Room {
   size: readonly [number, number, number];
   center: readonly [number, number, number];
 }
-const ROOM: Readonly<Record<Kind | 'viewsTall' | 'above', Room>> = {
+const ROOM: Readonly<Record<Kind | 'buildLow' | 'viewsTall' | 'above', Room>> = {
   build: { size: [10.6, 7.5, 9], center: [0, 4.4, 0] },
   views: { size: [10.6, 7.5, 9], center: [0, 4.4, 0] },
   cubes: { size: [10.6, 8, 13], center: [0, 3.4, -3] },
   volume: { size: [15, 8, 12], center: [0, 3, 0] },
+  /** Where the scene is low and wide: the drawing stands to the left of the squares. */
+  buildLow: { size: [10.6, 7.5, 9], center: [-5.6, 4, 0] },
   /** On a screen that is as high as it is wide: the drawings lie along the whole top. */
   viewsTall: { size: [10.6, 11, 9], center: [0, 6, 0] },
   above: { size: [11.5, 1, 11.5], center: [0, 0, 0] },
