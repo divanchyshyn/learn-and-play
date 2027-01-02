@@ -1,63 +1,82 @@
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createRng, problemOf } from '../../maths';
+import { createRng } from '../../maths';
+import type { Practice } from '../../maths';
 import { progress } from '../../progress';
 import { openGame } from '../../test/host';
-import { deliver, ordersFor, ORDERS_PER_LEVEL, problemsIn } from './rules';
+import { ordersFor, ORDERS_PER_LEVEL, practisedIn } from './rules';
 import type { Order } from './rules';
 import Play from './Play';
 
-const problems = [problemOf('plus', 8, 5), problemOf('minus', 17, 5), problemOf('plus', 7, 4, 'b'), problemOf('plus', 9, 6)];
+const practice: Practice[] = [{ skill: 'plus20', fact: '5+8' }, { skill: 'minus20', fact: '15-7' }, { skill: 'balance20', fact: 'balance20/over-10' }, { skill: 'missing20', fact: 'missing20/plus-b-big' }];
 const seed = 'test';
+const ordersOf = (): Order[] => ordersFor(() => practice, 1, createRng(seed));
 
-/** The fish to press, from what hangs there already to a catch that is right. */
-function presses(order: Order): number[] {
-  for (let set = 0; set < 2 ** order.fish.length; set += 1) {
-    const pressed = order.fish.map((_, i) => i).filter((i) => set & (1 << i));
-    if (deliver(order, after(order, pressed)).kind === 'right') return pressed;
+const button = (name: RegExp) => screen.getByRole('button', { name });
+const SEND = /^(Lever fangsten|Slipp vekta|Slipp fisken|Deliver the catch)$/;
+const fish = (i: number) => within(screen.getByRole('group', { name: /^Fis[kh]/ })).getAllByRole('button')[i]!;
+
+/** Gives an answer, whatever hangs there. */
+async function give(order: Order, answer: readonly number[]): Promise<void> {
+  if (order.kind === 'release') {
+    await userEvent.keyboard(`${answer[0]}{Enter}`);
+    return;
   }
-  throw new Error('No answer');
+  for (const i of order.fish.keys()) if ((fish(i).getAttribute('aria-pressed') === 'true') !== answer.includes(i)) await userEvent.click(fish(i));
+  await userEvent.click(button(SEND));
 }
-const after = (order: Order, pressed: readonly number[]): number[] =>
-  [...order.aboard.filter((i) => !pressed.includes(i)), ...pressed.filter((i) => !order.aboard.includes(i))];
+const rightOf = (order: Order): readonly number[] => (order.kind === 'release' ? [order.has - order.goal] : order.way);
+/** One that is not among the right ones. */
+const wrongOf = (order: Order): readonly number[] => (order.kind === 'release' ? [1] : [order.fish.findIndex((_, i) => !order.way.includes(i))]);
 
-it('weighs a wrong catch, lets one go, pays for the right ones, and opens the next level', async () => {
-  const orders = ordersFor(() => problems, 1, createRng(seed));
-  const { solveTask, finishLevel } = openGame(Play, { problems, seed });
-  const press = async (fish: number) => userEvent.click(within(screen.getByRole('group', { name: 'Fisk' })).getAllByRole('button')[fish]!);
-  const hand = async () => userEvent.click(screen.getByRole('button', { name: 'Lever fangsten' }));
-
-  // The first fish alone is never enough.
-  const first = orders[0]!;
-  await press(0);
-  await hand();
-  expect(await screen.findByText(/^Fangsten veier/)).toHaveTextContent(`Fangsten veier ${first.fish[0]} kg.`);
-  expect(solveTask).not.toHaveBeenCalled();
-  await press(0);
-
+it('has four different orders, tells each once, and opens the next level', async () => {
+  const orders = ordersOf();
+  expect(new Set(orders.map(({ kind }) => kind))).toEqual(new Set(['catch', 'release', 'balance']));
+  const { solveTask, finishLevel } = openGame(Play, { practice, seed });
   for (const [i, order] of orders.entries()) {
     expect(finishLevel).not.toHaveBeenCalled();
-    const pressed = presses(order);
-    for (const fish of pressed) await press(fish);
-    await hand();
-    expect(await screen.findByText(/^Akkurat!/)).toBeVisible();
+    await give(order, rightOf(order));
+    expect(screen.getByText(/^Akkurat!/)).toBeVisible();
     expect(solveTask).toHaveBeenCalledTimes(i + 1);
-    expect(solveTask).toHaveBeenLastCalledWith(problemsIn(order, after(order, pressed)).map((problem) => ({ problem, how: i > 0 ? 'alone' : 'helped' })));
-    await userEvent.click(screen.getByRole('button', { name: 'Neste' }));
+    expect(solveTask).toHaveBeenLastCalledWith(practisedIn(order, rightOf(order)).map((problem) => ({ problem, how: 'alone' })));
+    await userEvent.click(button(/^Videre$/));
   }
   expect(orders).toHaveLength(ORDERS_PER_LEVEL);
   expect(finishLevel).toHaveBeenCalledOnce();
 });
 
+it('helps after a miss without a number for how far off it was, and keeps what was right', async () => {
+  const { solveTask } = openGame(Play, { practice: [{ skill: 'plus20', fact: '5+8' }], seed: 'help' });
+  const [first] = ordersFor(() => [{ skill: 'plus20', fact: '5+8' }], 1, createRng('help'));
+  if (first?.kind !== 'catch') throw new Error('No catch');
+  await give(first, [first.way[0]!]);
+  expect(screen.getByText('For lite.')).toBeVisible();
+  expect(screen.getByRole('img', { name: `13 i alt. ${first.fish[first.way[0]!]} er på plass. Hva mangler?` })).toBeVisible();
+  expect(solveTask).not.toHaveBeenCalled();
+  expect(fish(first.way[0]!)).toHaveAttribute('aria-pressed', 'true');
+  await userEvent.click(fish(first.way[1]!));
+  await userEvent.click(button(SEND));
+  expect(screen.getByText(/^Akkurat!/)).toBeVisible();
+  expect(solveTask.mock.lastCall![0].map(({ how }) => how)).toEqual(['helped']);
+});
+
+it('does it itself after two misses', async () => {
+  const [order] = ordersOf();
+  const { solveTask } = openGame(Play, { practice, seed });
+  await give(order!, wrongOf(order!));
+  await give(order!, wrongOf(order!));
+  expect(screen.getByText(/Slik gjør du det\./)).toBeVisible();
+  expect(solveTask).toHaveBeenCalledExactlyOnceWith(practisedIn(order!, rightOf(order!)).map((problem) => ({ problem, how: 'clicked' })));
+});
+
 it('does nothing more when the app takes over', async () => {
-  const { nextTask } = openGame(Play, { problems, seed });
+  const { nextTask } = openGame(Play, { practice, seed });
   nextTask.mockReturnValue(false);
-  const fish = within(screen.getByRole('group', { name: 'Fisk' })).getAllByRole('button');
-  for (const i of presses(ordersFor(() => problems, 1, createRng(seed))[0]!)) await userEvent.click(fish[i]!);
-  await userEvent.click(screen.getByRole('button', { name: 'Lever fangsten' }));
-  await screen.findByText(/^Akkurat!/);
-  await userEvent.click(screen.getByRole('button', { name: 'Neste' }));
+  const [order] = ordersOf();
+  await give(order!, rightOf(order!));
+  await userEvent.click(button(/^Videre$/));
+  await userEvent.click(button(/^Videre$/));
   expect(nextTask).toHaveBeenCalledOnce();
   expect(screen.getByText(/^Akkurat!/)).toBeVisible();
 });
@@ -67,16 +86,11 @@ describe('in English', () => {
   afterEach(() => progress.setLanguage('nb'));
 
   it('shows a mistake, and then the right answer', async () => {
-    const order = ordersFor(() => problems, 1, createRng(seed))[0]!;
-    openGame(Play, { problems, seed });
-    const press = (name: string) => userEvent.click(screen.getByRole('button', { name }));
-    const fish = (i: number) => userEvent.click(within(screen.getByRole('group', { name: 'Fish' })).getAllByRole('button')[i]!);
-    await fish(0);
-    await press('Deliver the catch');
-    expect(await screen.findByText(new RegExp(`^The catch weighs ${order.fish[0]} kg\\. \\d+ kg too little\\.`))).toBeVisible();
-    await fish(0);
-    for (const i of presses(order)) await fish(i);
-    await press('Deliver the catch');
-    expect(await screen.findByText(/^Exactly right! /)).toBeVisible();
+    const [order] = ordersOf();
+    openGame(Play, { practice, seed });
+    await give(order!, wrongOf(order!));
+    expect(screen.getByText(/^(Too (little|much)|It does not fit yet)\.$/)).toBeVisible();
+    await give(order!, rightOf(order!));
+    expect(screen.getByText(/^Exactly right! /)).toBeVisible();
   });
 });

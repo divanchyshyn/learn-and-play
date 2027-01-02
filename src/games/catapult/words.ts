@@ -1,9 +1,16 @@
+import type { Language } from '../../language';
 import { problemText } from '../../maths';
-import type { Landing, Shot } from './rules';
+import { lessonOf, lineLesson } from '../../teach';
+import type { Lesson } from '../../teach';
+import type { Shot, SumShot } from './rules';
+
+/** The picture that helps. */
+export const lessonFor = (shot: Shot, language: Language): Lesson => (shot.kind === 'line' ? lineLesson(shot.target, shot.max, language) : lessonOf(shot.problem, language));
 
 const nb = {
   /** What the player is told and asked. */
-  task: ({ kind, problem, target, start, step, known }: Shot): string => {
+  task: (shot: Shot): string => (shot.kind === 'line' ? `Sett siktet der ${shot.target} er, og skyt.` : nb.sum(shot)),
+  sum: ({ kind, problem, target, start, step, known }: SumShot): string => {
     const { b } = problem;
     switch (kind) {
       case 'more': return `Vinsjen står på ${start} m. Containerne er ${target} m unna. Hvor mange meter mer?`;
@@ -22,11 +29,7 @@ const nb = {
         return `Containerne lå på ${known} m. De drev ${b} m ${problem.operation === 'estimate-plus' ? 'lenger ut' : 'nærmere'}. Omtrent hvor er de nå?`;
     }
   },
-  /** What happened to a shot. */
-  result: ({ problem }: Shot, { at, off, hit }: Landing): string => {
-    if (hit) return `Treff! ${problemText(problem, String(problem.answer))}`;
-    return `Skuddet landet på ${at} m. ${Math.abs(off)} m for ${off < 0 ? 'kort' : 'langt'}.`;
-  },
+  solved: (shot: Shot): string => (shot.kind === 'line' ? `Treff! Der er ${shot.target}.` : `Treff! ${problemText(shot.problem, String(shot.problem.answer))}`),
   /** The same line for the voice. */
   spoken: (line: string): string =>
     line
@@ -40,11 +43,12 @@ const nb = {
   winch: 'Vinsj',
   winchAt: 'Vinsjen',
   fire: 'Skyt',
-  next: 'Neste',
+  aim: (max: number): string => `Siktet, fra 0 til ${max}`,
 };
 
 const en: typeof nb = {
-  task: ({ kind, problem, target, start, step, known }) => {
+  task: (shot) => (shot.kind === 'line' ? `Put the aim where ${shot.target} is, and fire.` : en.sum(shot)),
+  sum: ({ kind, problem, target, start, step, known }) => {
     const { b } = problem;
     switch (kind) {
       case 'more': return `The winch is at ${start} m. The containers are ${target} m away. How many metres more?`;
@@ -63,10 +67,7 @@ const en: typeof nb = {
         return `The containers were at ${known} m. They drifted ${b} m ${problem.operation === 'estimate-plus' ? 'further out' : 'closer'}. About where are they now?`;
     }
   },
-  result: ({ problem }, { at, off, hit }) => {
-    if (hit) return `Hit! ${problemText(problem, String(problem.answer))}`;
-    return `The shot landed at ${at} m. ${Math.abs(off)} m too ${off < 0 ? 'short' : 'far'}.`;
-  },
+  solved: (shot) => (shot.kind === 'line' ? `Hit! That is ${shot.target}.` : `Hit! ${problemText(shot.problem, String(shot.problem.answer))}`),
   spoken: (line) =>
     line
       .replace(/(\d+) m(?=[ .,])/g, (_, n) => `${n} ${n === '1' ? 'metre' : 'metres'}`)
@@ -78,7 +79,7 @@ const en: typeof nb = {
   winch: 'Winch',
   winchAt: 'The winch',
   fire: 'Fire',
-  next: 'Next',
+  aim: (max) => `The aim, from 0 to ${max}`,
 };
 
 export const WORDS = { nb, en };

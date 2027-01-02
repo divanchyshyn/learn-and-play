@@ -1,14 +1,12 @@
 import { expect, it } from 'vitest';
 import { INSTALLED } from '../games/installed';
-import { chooseProblems, createRng, emptyMemory, hasEquations, remember, SKILL_IDS, SKILLS, skillOf, TOPICS } from '../maths';
+import { choosePractice, createRng, emptyMemory, remember, SKILL_IDS, SKILLS, skillOf, TOPICS } from '../maths';
 import type { Course, MathsMemory, SkillId, SkillSwitches } from '../maths';
 import { topicsOf } from './topics';
 import { WORDS } from './words';
 
 const COURSE: Course = { installed: INSTALLED };
 const ALL: Course = { installed: new Set(SKILL_IDS) };
-/** What `chooseProblems` can practise. The others come with games that make their own tasks. */
-const SUMS: Course = { installed: new Set([...INSTALLED].filter(hasEquations)) };
 const topic = (id: string, memory: MathsMemory, switches: SkillSwitches) => topicsOf(memory, { installed: INSTALLED, switches }, 'nb').find((view) => view.id === id)!;
 
 it('shows a new player what is open and what opens later', () => {
@@ -31,16 +29,16 @@ it('tells the choice of an adult apart from the learning order', () => {
 it('shows what is difficult without the answer, and everything that sticks in the end', () => {
   let memory: MathsMemory = emptyMemory();
   for (let i = 0; i < 6000; i += 1) {
-    const [problem] = chooseProblems({ memory, course: SUMS, skills: SKILL_IDS, count: 1, rng: createRng(i) });
-    memory = remember(memory, [{ problem: problem!, how: i > 400 || i % 3 > 0 ? 'alone' : 'shown' }], SUMS);
+    const [problem] = choosePractice({ memory, course: COURSE, skills: SKILL_IDS, count: 1, rng: createRng(i) });
+    memory = remember(memory, [{ problem: problem!, how: i > 400 || i % 3 > 0 ? 'alone' : 'shown' }], COURSE);
     if (i % 100 === 0) {
-      for (const { skills } of topicsOf(memory, SUMS, 'nb')) for (const { difficult, share } of skills) {
+      for (const { skills } of topicsOf(memory, COURSE, 'nb')) for (const { difficult, share } of skills) {
         expect(share).toBeLessThanOrEqual(1);
         for (const text of difficult) expect(text).toMatch(/^\d+( [+−×:] \d+)?$/);
       }
     }
   }
-  expect(new Set(topicsOf(memory, SUMS, 'nb').map(({ status }) => status))).toEqual(new Set(['Alt sitter']));
+  expect(new Set(topicsOf(memory, COURSE, 'nb').map(({ status }) => status))).toEqual(new Set(['Alt sitter']));
 });
 
 it('shows a topic only when a game practises it, and says nothing of what is missing', () => {
@@ -51,7 +49,8 @@ it('shows a topic only when a game practises it, and says nothing of what is mis
   // Counting in twos comes before the table, but only where it can be practised.
   const waits = (course: Course) => topicsOf(emptyMemory(), course, 'nb').flatMap(({ skills }) => skills).find(({ id }) => id === 'table2')!.status;
   expect(waits(ALL)).toContain(skillOf('skip2').name.nb);
-  expect(waits(SUMS)).not.toContain(skillOf('skip2').name.nb);
+  const without: Course = { installed: new Set([...INSTALLED].filter((id) => id !== 'skip2')) };
+  expect(waits(without)).not.toContain(skillOf('skip2').name.nb);
 });
 
 it.each(['nb', 'en'] as const)('says why an open skill rests, in %s', (language) => {

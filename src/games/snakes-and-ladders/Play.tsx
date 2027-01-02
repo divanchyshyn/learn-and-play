@@ -1,151 +1,233 @@
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import type { GameProps } from '../contract';
+import { MISSES } from '../misses';
+import { TaskPanel } from '../TaskPanel';
+import { useTries } from '../tries';
 import { useWords } from '../../language/useLanguage';
 import { createRng } from '../../maths';
+import type { How } from '../../maths';
 import { hasWebGL } from '../../three';
-import { Button, Keypad, noise, play, PlayArea, ReadAloud, tone, useReducedMotion } from '../../ui';
-import { seconds } from './motion';
-import { canMultiply, landsAt, makeBoard, openNumbers, opponentUse, problemsIn, roll, wayOf } from './rules';
-import type { Use } from './rules';
+import { Button, noise, play, PlayArea, ReadAloud, tone, useReducedMotion } from '../../ui';
+import { helpLines, showLines } from './lesson';
+import type { Lines } from './lesson';
+import { REVS, seconds } from './motion';
+import type { Drive } from './motion';
+import { drawLoad, helpOf, landsAt, makeBoard, openNumbers, problemsIn, rivalNow, rivalSign, showsAt, signsFrom, wayOf } from './rules';
+import type { Board, Load, Sign } from './rules';
 import { Scene } from './Scene';
 import type { Move } from './Scene';
-import { WORDS } from './words';
+import { loadText, WORDS } from './words';
 import type { Player } from './words';
 import styles from './Play.module.css';
 
-const NOTHING: Use = { first: '', second: '' };
-/** Milliseconds the other one looks at its dice, so that they can be read. */
+/** Milliseconds the other one looks at its crate, so that it can be read. */
 const THINKS = 1100;
+/** Seconds the quickest thoughtful player needs to choose a sign, place the flag and press. */
+const READING = 4;
 
-/** Two crawlers race up the side of a ship. Choose how the dice are used, and press the square they lead to. */
+interface Turn {
+  /** From 0, and both players together when there are two. */
+  number: number;
+  who: Player;
+  load: Load;
+}
+
+interface Match {
+  seed: string;
+  board: Board;
+  turn: Turn;
+  at: readonly [number, number];
+  /** What each crate said the last time. */
+  last: readonly [number, number];
+}
+
+const linkAt = (board: Board, square: number) => board.links.find(({ from }) => from === square);
+
+function sounds(drive: Drive, calm: boolean): void {
+  const long = seconds(drive);
+  tone({ frequency: 90, to: 130, duration: Math.max(0.2, long - 0.3), shape: 'sawtooth', volume: 0.035 });
+  if (drive.link) noise({ frequency: drive.link.to > drive.way.end ? 1400 : 500, delay: calm ? 0 : long - 1.2, duration: 0.8, volume: 0.12 });
+}
+
+/** What is written beside the picture on the board. */
+const Written = ({ lines }: Lines) => <p className={styles.written} aria-hidden="true">{lines.map((line) => <span key={line}>{line}</span>)}</p>;
+
+/** Two crawlers race up the side of a ship. Choose plus or minus for the crate, and put the flag on the square it leads to. */
 export default function Play({ level, chooseProblems, solveTask, finishLevel, nextTask, newSeed }: GameProps) {
   const t = useWords(WORDS);
+  const misses = useWords(MISSES);
   const flat = !hasWebGL();
   const calm = useReducedMotion() || flat;
-  const deal = () => {
+
+  const deal = (at: number): Match => {
     const seed = newSeed();
-    return { seed, board: makeBoard(openNumbers(chooseProblems), createRng(seed)) };
+    const board = makeBoard(openNumbers(chooseProblems), showsAt(at), createRng(seed));
+    return { seed, board, at: [1, 1], last: [0, 0], turn: { number: 0, who: 0, load: drawLoad(board, 1, { turn: 0 }, createRng(`${seed} 0`)) } };
   };
-  const [{ seed, board }, setMatch] = useState(deal);
+  const [match, setMatch] = useState(() => deal(level));
+  const { seed, board, turn, at } = match;
+  const { who, load } = turn;
   /** Two players, or one against the computer. Null until it is chosen. */
   const [two, setTwo] = useState<boolean | null>(null);
-  const [turn, setTurn] = useState(0);
-  const [at, setAt] = useState<readonly [number, number]>([1, 1]);
-  const [use, setUse] = useState<Use>(NOTHING);
-  const [move, setMove] = useState<Move | null>(null);
-  const [wrong, setWrong] = useState<number | null>(null);
-  const [missed, setMissed] = useState(false);
-  const [typed, setTyped] = useState<number | null>(null);
-  /** It was marked on the board, where one more press chooses it. */
-  const [pressed, setPressed] = useState(false);
-  const [last, setLast] = useState('');
+  /** How the turns of the player have ended in this match. */
+  const [ended, setEnded] = useState<readonly How[]>([]);
+  const [sign, setSign] = useState<Sign | null>(null);
+  /** The flag, and the try it was placed in: after a miss it is taken down. */
+  const [placed, setPlaced] = useState<{ square: number; missed: number; typed: boolean } | null>(null);
+  const [drive, setDrive] = useState<Move | null>(null);
+  const [revs, setRevs] = useState(0);
+  /** What the computer does: it looks at its crate, and then it drives. */
+  const [rival, setRival] = useState<{ load: Load; move: Move | null } | null>(null);
+  const steps = useRef<HTMLDivElement>(null);
+  /** The flag was moved with a key, so that Enter should be the next step, and not the sign once more. */
+  const keyed = useRef(false);
 
-  const who = (turn % 2) as Player;
-  const dice = roll(board, createRng(`${seed} ${turn}`));
   const from = at[who];
-  const way = wayOf(board, from, dice, use);
-  const chosen = use.first !== '' || use.second !== '';
+  const way = useMemo(() => (sign === null ? null : wayOf(board, from, load, sign)), [board, from, load, sign]);
   const winner = at[0] === board.size ? 0 : at[1] === board.size ? 1 : null;
-  const machine = two === false && who === 1;
-  const mine = two !== null && winner === null && !machine && move === null;
 
-  const clear = () => {
-    setUse(NOTHING);
-    setWrong(null);
-    setMissed(false);
-    setTyped(null);
-    setPressed(false);
-  };
-
-  const go = (taken: NonNullable<typeof way>) => {
-    const end = taken.stops.at(-1)!;
-    const link = board.links.find((candidate) => candidate.from === end);
-    const made = { id: turn + 1, who, way: taken, link };
-    setMove(made);
-    setLast(t.told(who, taken, link));
-    tone({ frequency: 90, to: 130, duration: Math.max(0.2, seconds(taken, link) - 0.3), shape: 'sawtooth', volume: 0.035 });
-    if (link) noise({ frequency: link.to > end ? 1400 : 500, delay: calm ? 0 : seconds(taken, link) - 1.2, duration: 0.8, volume: 0.12 });
-  };
-
-  const arrive = useEffectEvent(() => {
-    if (!move) return;
-    const end = landsAt(board, move.way.stops.at(-1)!);
-    setAt(move.who === 0 ? [end, at[1]] : [at[0], end]);
-    setMove(null);
-    // The memory and the money belong to the player of this device, who is yellow.
-    if (move.who === 0) solveTask(problemsIn(move.way).map((problem) => ({ problem, how: missed ? 'helped' : 'alone' })));
-    clear();
-    if (end === board.size) play('solved');
-    else {
-      play('click');
-      setTurn(turn + 1);
-    }
+  const tries = useTries({
+    reading: READING,
+    ready: two !== null && winner === null && rival === null,
+    tell: (how) => {
+      if (who === 0) setEnded((before) => [...before, how]);
+      // The memory and the money belong to the player of this device, who is yellow.
+      if (who !== 0 || !way) return;
+      solveTask(problemsIn(way).map((problem) => ({ problem, how })));
+      if (how === 'alone' || how === 'helped') play('coins');
+    },
   });
-  const id = move?.id;
+  const { phase, open, missed } = tries;
+  const showing = phase === 'showing';
+  const link = way ? linkAt(board, way.end) : undefined;
+  const locked = showing && link && link.to > link.from ? link : undefined;
+  // After the last miss it drives by itself, and a ladder stays locked. A snake always works.
+  const shown = useMemo((): Move | null => (showing && way ? { id: turn.number * 2 + 1, who, way, link: locked ? undefined : link, slow: true } : null), [showing, way, turn.number, who, locked, link]);
+  const move = rival?.move ?? drive ?? shown;
   useEffect(() => {
-    if (!move) return;
-    const wait = setTimeout(() => arrive(), calm ? 0 : seconds(move.way, move.link) * 1000);
-    return () => clearTimeout(wait);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- one timer for each move
-  }, [id, calm]);
+    if (shown) sounds(shown, calm);
+  }, [shown, calm]);
 
-  const answer = useEffectEvent(() => {
-    const picked = opponentUse(board, from, dice, Math.min(0.85, 0.3 + level * 0.05), createRng(`${seed} blue ${turn}`));
-    setUse(picked);
-    go(wayOf(board, from, dice, picked)!);
-  });
-  const waits = machine && winner === null && move === null;
-  useEffect(() => {
-    if (!waits) return;
-    const wait = setTimeout(() => answer(), flat ? 0 : THINKS);
-    return () => clearTimeout(wait);
-  }, [waits, turn, flat]);
+  const known = way ? helpOf(way) : 0;
+  const help = useMemo(() => (phase === 'helping' && way ? { way, known } : null), [phase, way, known]);
+  const flag = placed?.missed === missed && !showing ? placed.square : null;
+  const ready = open && way !== null && flag !== null;
 
-  const press = (square: number) => {
-    if (!mine || !way) return;
-    setTyped(null);
-    setPressed(false);
-    if (square === way.stops.at(-1)) {
-      play('clank');
-      setWrong(null);
-      go(way);
-    } else {
-      play('missed');
-      setWrong(square);
-      setMissed(true);
-    }
+  /** The next turn: of the other player, or the computer first and then the same one again. */
+  const pass = (now: Match, two: boolean) => {
+    const number = now.turn.number + 1;
+    const next = (two ? number % 2 : 0) as Player;
+    const last = now.turn.who === 0 ? [now.turn.load.squares, now.last[1]] as const : [now.last[0], now.turn.load.squares] as const;
+    const made = drawLoad(board, now.at[next], { turn: two ? Math.floor(number / 2) : number, last: last[next] }, createRng(`${seed} ${number}`));
+    setMatch({ ...now, last, turn: { number, who: next, load: made } });
+    setSign(null);
+    setPlaced(null);
+    setDrive(null);
   };
 
-  /** A finger covers more than a small square, so there it takes two presses. */
-  const touch = (square: number, small: boolean) => {
-    if (!mine || !way) return;
-    if (!small || (pressed && square === typed)) {
-      press(square);
+  const next = () => tries.goOn(() => {
+    if (!way) return false;
+    const end = landsAt(board, way.end, showing);
+    const now: Match = { ...match, at: who === 0 ? [end, at[1]] : [at[0], end] };
+    if (end === board.size) return again(who);
+    pass(now, two === true);
+    if (!two) {
+      const number = turn.number;
+      const luck = rivalNow(board, now.at, ended).luck;
+      setRival({ load: drawLoad(board, at[1], { turn: number, last: match.last[1], luck }, createRng(`${seed} blue ${number}`)), move: null });
+    }
+    return true;
+  });
+
+  /** A new match, when the host does not take over. */
+  const again = (won: Player): boolean => {
+    const finished = two || won === 0;
+    if (finished) finishLevel();
+    if (!nextTask()) return false;
+    setMatch(deal(finished ? level + 1 : level));
+    setTwo(null);
+    setEnded([]);
+    setSign(null);
+    setPlaced(null);
+    setDrive(null);
+    return true;
+  };
+  /** The button to go on is pressed once, also when the host takes over. */
+  const gone = useRef(false);
+  const lost = () => {
+    if (gone.current) return;
+    gone.current = true;
+    if (again(1)) gone.current = false;
+  };
+
+  const rivalGoes = useEffectEvent(() => {
+    if (!rival) return;
+    if (!rival.move) {
+      const number = turn.number - 1;
+      const chosen = rivalSign(board, at[1], rival.load, rivalNow(board, at, ended).care, createRng(`${seed} looks ${number}`));
+      const taken = wayOf(board, at[1], rival.load, chosen)!;
+      const made: Move = { id: number * 2 + 2, who: 1, way: taken, link: linkAt(board, taken.end) };
+      sounds(made, calm);
+      setRival({ ...rival, move: made });
       return;
     }
-    play('click');
-    setTyped(square);
-    setPressed(true);
-    setWrong(null);
+    const end = landsAt(board, rival.move.way.end);
+    play(end === board.size ? 'clank' : 'click');
+    setMatch({ ...match, at: [at[0], end], last: [match.last[0], rival.load.squares] });
+    setRival(null);
+  });
+  useEffect(() => {
+    if (!rival) return;
+    // Without motion the line still has to be read.
+    const wait = rival.move ? Math.max(calm && !flat ? 1.5 : 0, calm ? 0 : seconds(rival.move)) * 1000 : flat ? 0 : THINKS;
+    const timer = setTimeout(() => rivalGoes(), wait);
+    return () => clearTimeout(timer);
+  }, [rival, calm, flat]);
+
+  const go = () => {
+    if (!ready) return;
+    if (flag !== way.end) {
+      setRevs(revs + 1);
+      tone({ frequency: 70, to: 150, duration: REVS / 2, shape: 'sawtooth', volume: 0.05 });
+      tone({ frequency: 70, to: 120, delay: REVS / 2, duration: REVS / 2, shape: 'sawtooth', volume: 0.05 });
+      tries.answer(false, calm ? 0 : REVS);
+      return;
+    }
+    const made: Move = { id: turn.number * 2 + 1, who, way, link };
+    setDrive(made);
+    setPlaced(null);
+    play('clank');
+    sounds(made, calm);
+    tries.answer(true, calm ? 0 : seconds(made));
   };
 
-  const choose = (next: Use) => {
+  /** Steps of the keys are counted from where the flag is, or from where the help stopped. */
+  const start = flag ?? help?.way.stops[known] ?? from;
+  const put = (square: number, typed = false) => {
+    if (!open || square < 1 || square > board.size || square === flag) return;
     play('click');
-    setUse(next);
-    setWrong(null);
-    setTyped(null);
-    setPressed(false);
+    setPlaced({ square, missed, typed });
+  };
+  const choose = (chosen: Sign) => {
+    if (!open || missed > 0 || !wayOf(board, from, load, chosen)) return;
+    play('click');
+    setSign(chosen);
   };
 
-  // With 3D there is no number pad, but the number can still be typed.
   const onKey = useEffectEvent((event: KeyboardEvent) => {
-    if (flat || !mine || !way || event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open]')) return;
-    setPressed(false);
-    if (/^\d$/.test(event.key)) setTyped((now) => ((now ?? 0) * 10 + Number(event.key)) % 1000);
-    else if (event.key === 'Backspace') setTyped((now) => (now === null || now < 10 ? null : Math.floor(now / 10)));
-    else if (event.key === 'Enter' && typed !== null) press(typed);
+    if (!open || event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open]')) return;
+    const { key } = event;
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: 10, ArrowDown: -10 }[key];
+    if (step) put(start + step);
+    else if (/^\d$/.test(key)) {
+      const longer = placed?.typed && flag !== null ? flag * 10 + Number(key) : Number(key);
+      put(longer <= board.size ? longer : Number(key), true);
+    } else if (key === '+') choose('+');
+    else if (key === '-' || key === '−') choose('−');
+    else if (key === 'Enter' && !(event.target as Element).closest?.('button, a')) go();
     else return;
     event.preventDefault();
+    keyed.current = true;
   });
   useEffect(() => {
     const listen = (event: KeyboardEvent) => onKey(event);
@@ -153,84 +235,75 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     return () => document.removeEventListener('keydown', listen);
   }, []);
 
-  const start = (players: boolean) => {
-    play('clank');
-    setTwo(players);
-  };
-  const next = () => {
-    if (two || winner === 0) finishLevel();
-    if (!nextTask()) return;
-    setMatch(deal());
-    setTwo(null);
-    setTurn(0);
-    setAt([1, 1]);
-    setLast('');
-    clear();
-  };
+  useEffect(() => {
+    if (ready && keyed.current) steps.current?.querySelector<HTMLElement>(':scope > button')?.focus({ preventScroll: true });
+    keyed.current = false;
+  }, [ready, flag]);
 
-  const question = two === null ? t.first(board.size)
-    : winner !== null ? t.won(winner, two)
-    // What the last move was says enough while it is made.
-    : move ? ''
-    : machine ? t.computer(dice)
-    : pressed && typed !== null ? t.marks(typed)
-    : wrong !== null && way ? t.missed(wrong, way)
-    : chosen && !way ? t.outside
-    : t.ask(who, two, way);
+  const scene = (
+    <Scene board={board} at={at} who={who} move={move} revs={revs} flag={flag} help={help} locked={locked?.from ?? null} open={open} onSquare={put} label={t.scene(board.size, at)} />
+  );
+  const foot = t.level(level, two ? who : null);
 
-  const sign = (which: 'first' | 'second', mark: '+' | '−' | '×', eyes: number) => {
-    const on = use[which] === mark;
-    const flip = (): Use => {
-      if (on) return { ...use, [which]: '' };
-      // To multiply, the first die needs a sign too: it says which way the jumps go.
-      if (mark === '×') return { first: use.first || '+', second: '×' };
-      return { ...use, [which]: mark };
-    };
+  if (two === null || winner !== null) {
+    const line = winner === null ? t.first(board.size) : t.won(winner, two === true);
     return (
-      <Button key={mark} look={on ? 'primary' : 'plain'} aria-label={`${t.sign[mark]} ${eyes}`} aria-pressed={on} disabled={!mine} onClick={() => {
-        const flipped = flip();
-        choose(flipped.second === '×' && flipped.first === '' ? { ...flipped, second: '' } : flipped);
-      }}>
-        {mark}
-      </Button>
+      <PlayArea foot={foot} scene={scene}>
+        <div className={styles.line}><p role="status">{line}</p><ReadAloud text={line} /></div>
+        {winner === null ? (
+          <div className={styles.actions}>
+            <Button look="primary" onClick={() => { play('clank'); setTwo(false); }}>{t.against}</Button>
+            <Button onClick={() => { play('clank'); setTwo(true); }}>{t.players}</Button>
+          </div>
+        ) : <Button look="primary" onClick={lost} autoFocus>{t.next}</Button>}
+      </PlayArea>
     );
-  };
+  }
+
+  const speaker = two ? who : null;
+  const question = rival ? (rival.move ? t.told(1, rival.move.way, rival.move.link) : t.computer(rival.load)) : t.ask(speaker, sign !== null, flag !== null);
+  const won = way?.end === board.size;
+  const helped = way ? helpLines(way, t) : { lines: [], says: '' };
+  const done = way ? showLines(way, link, t) : helped;
+  const signs = signsFrom(board, from, load);
+  const ownLoad = rival ? rival.load : load;
+  const ownFrom = rival ? rival.move?.way.from ?? at[1] : from;
+  const ownSign = rival ? rival.move?.way.sign ?? null : sign;
+  const stepKey = (by: -1 | 1 | 10 | -10, path: string) => (
+    <Button aria-label={t.steps[by]} disabled={!open || start + by < 1 || start + by > board.size} onClick={() => put(start + by)}>
+      <svg className={styles.arrow} viewBox="0 0 24 24" aria-hidden="true"><path d={path} /></svg>
+    </Button>
+  );
 
   return (
-    <PlayArea foot={t.level(level, two ? who : null)} scene={<Scene board={board} at={at} who={who} move={move} marked={pressed ? typed : null} onSquare={touch} label={t.scene(board.size, at)} />}>
-      <div className={styles.line}>
-        <p>
-          {last && <span className={styles.last}>{last}</span>}{last && question && <br />}
-          <span role="status">{question}</span>
-        </p>
-        <ReadAloud text={t.spoken(`${last} ${question}`)} />
-      </div>
-      {two === null ? (
-        <div className={styles.actions}>
-          <Button look="primary" onClick={() => start(false)}>{t.against}</Button>
-          <Button onClick={() => start(true)}>{t.players}</Button>
+    <PlayArea foot={foot} scene={scene}>
+      <TaskPanel
+        tries={tries}
+        question={question}
+        missed={misses.place}
+        solved={way ? `${t.told(speaker, way, link)}${won ? ` ${t.won(who, two)}` : ''}` : ''}
+        spoken={t.spoken}
+        lesson={{ help: { picture: <Written {...helped} />, says: helped.says }, show: { picture: <Written {...done} />, says: done.says } }}
+        onNext={next}
+      >
+        <div className={styles.sum} data-player={rival ? 1 : who}>
+          <output className={styles.from} aria-label={t.stands(ownFrom)}>{ownFrom}</output>
+          {(['+', '−'] as const).map((mark) => (
+            <Button key={mark} aria-label={t.sign[mark]} aria-pressed={ownSign === mark} disabled={!open || missed > 0 || !signs.includes(mark)} onClick={() => choose(mark)}>{mark}</Button>
+          ))}
+          <span key={`${turn.number} ${rival !== null}`} className={styles.crate} role="img" aria-label={t.crate(ownLoad)}>{loadText(ownLoad)}</span>
         </div>
-      ) : winner !== null ? (
-        <Button look="primary" onClick={next} autoFocus>{t.next}</Button>
-      ) : (
-        <>
-          <div className={styles.dice} data-player={who}>
-            <div className={styles.die} role="group" aria-label={t.die(dice[0])}>
-              <span key={turn} className={styles.face}>{dice[0]}</span>
-              {sign('first', '+', dice[0])}
-              {sign('first', '−', dice[0])}
-            </div>
-            <div className={styles.die} role="group" aria-label={t.die(dice[1])}>
-              <span key={turn} className={styles.face}>{dice[1]}</span>
-              {sign('second', '+', dice[1])}
-              {sign('second', '−', dice[1])}
-              {canMultiply(board, dice) && sign('second', '×', dice[1])}
-            </div>
+        <div ref={steps} className={styles.steps}>
+          <div role="group" aria-label={t.flag}>
+            {stepKey(-1, 'M14.5 5 7.5 12l7 7')}
+            {stepKey(1, 'm9.5 5 7 7-7 7')}
+            {stepKey(-10, 'm5 9.5 7 7 7-7')}
+            {stepKey(10, 'm5 14.5 7-7 7 7')}
           </div>
-          <output className={styles.sum} aria-label={t.sum}>{way ? `${way.text} = ${move ? move.way.stops.at(-1) : typed ?? '?'}` : from}</output>
-          {flat && !machine && <Keypad value={typed} onChange={setTyped} onSubmit={press} maxDigits={3} showValue={false} disabled={!way} />}
-        </>
-      )}
+          <Button look="primary" disabled={!ready} onClick={go}>{t.drive}</Button>
+        </div>
+        <span className="visually-hidden" aria-live="polite">{flag !== null && t.flagOn(flag)}</span>
+      </TaskPanel>
     </PlayArea>
   );
 }

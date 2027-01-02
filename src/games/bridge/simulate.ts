@@ -1,25 +1,41 @@
 import { blindly, defineSimulation, someOf } from '../../test/simulation';
-import { bridgesFor, build, MOST_EQUAL, problemsIn } from './rules';
+import type { Task } from '../../test/simulation';
+import { afterMiss, bridgesFor, build, chosenBeams, MOST_EQUAL, nothing, practisedIn, rightChoice } from './rules';
 import type { Bridge, Choice } from './rules';
 
-/** Every choice with as many beams as the shortest right one: the best that one who only clicks can hope for. */
-function choices(bridge: Bridge): Choice[] {
+/** Everything one could choose who knows how many beams it takes, but not which. */
+export function choices(bridge: Bridge): Choice[] {
+  if (bridge.kind === 'cut') return Array.from({ length: bridge.beam - 1 }, (_, i) => ({ off: i + 1 }));
   if (bridge.kind !== 'mixed') {
     const lengths = bridge.kind === 'carry' ? [bridge.each] : bridge.stock;
     return lengths.flatMap((length) => Array.from({ length: MOST_EQUAL }, (_, i) => ({ length, count: i + 1 })));
   }
-  const all = someOf(bridge.stock.length);
-  const most = Math.min(...all.filter((beams) => build(bridge, { beams }).off === 0).map((beams) => beams.length));
-  return all.filter((beams) => beams.length === most).map((beams) => ({ beams }));
+  return someOf(bridge.stock.length).filter((beams) => beams.length > 0).map((beams) => ({ beams }));
+}
+
+/** The chance that one who knows nothing, but takes the best number of beams, is right at the first and at the second try. */
+export function luckOf(bridge: Bridge): Task['blind'] {
+  const all = choices(bridge);
+  const isRight = (choice: Choice): boolean => build(bridge, choice) === 'right';
+  if (bridge.kind === 'cut' || bridge.kind === 'carry') return blindly(1, all.length);
+  // After a miss the length is a right one.
+  if (bridge.kind === 'equal') return [all.filter(isRight).length / all.length, 1 / MOST_EQUAL];
+  const sizes = all as { beams: readonly number[] }[];
+  const best = (some: typeof sizes): number => Math.max(...bridge.stock.map((_, size) => {
+    const same = some.filter(({ beams }) => beams.length === size + 1);
+    return same.length === 0 ? 0 : same.filter(isRight).length / same.length;
+  }));
+  const wrong = { beams: bridge.stock.map((_, i) => i).filter((i) => !bridge.way.includes(i)).slice(0, 1) };
+  const { beams: start } = afterMiss(bridge, wrong) as { beams: readonly number[] };
+  return [best(sizes), best(sizes.filter(({ beams }) => beams.length > start.length && start.every((i) => beams.includes(i)) && !(start.length === 0 && beams.length === 1 && beams[0] === wrong.beams[0])))];
 }
 
 export default defineSimulation({
-  endless: true,
   // Beams are looked through and lifted, and a lorry drives over.
   tasks: ({ chooseProblems }, level, rng) => bridgesFor((count) => chooseProblems(count), level, rng).map((bridge) => {
-    const all = choices(bridge);
-    const right = all.filter((choice) => build(bridge, choice).off === 0);
-    const problems = problemsIn(bridge, right[0]!);
-    return { problems, seconds: 14 + 6 * problems.length, offered: bridge.kind === 'carry' ? [] : bridge.stock, blind: blindly(right.length, all.length) };
+    const right = rightChoice(bridge, nothing(bridge));
+    const problems = practisedIn(bridge, right);
+    const offered = bridge.kind === 'mixed' || bridge.kind === 'equal' ? bridge.stock : [];
+    return { problems, seconds: 14 + 6 * Math.max(1, bridge.kind === 'mixed' ? chosenBeams(bridge, right).length - 1 : 1), offered, blind: luckOf(bridge) };
   }),
 });
