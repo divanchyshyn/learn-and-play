@@ -13,7 +13,7 @@ export async function rightFish(page: Page): Promise<Taken> {
   const [first, second] = (await question.innerText()).match(/\d+/g)!.map(Number) as [number, number?];
   if (second !== undefined && (await fishOf(page).count()) === 0) return { gone: first - (await wanted(page)) };
   const weights = (await fishOf(page).allInnerTexts()).map((text) => parseInt(text, 10));
-  const needed = second === undefined ? first : second - first;
+  const needed = second === undefined ? first : Math.abs(second - first);
   const sets = Array.from({ length: 2 ** weights.length }, (_, set) => weights.map((_, i) => i).filter((i) => set & (1 << i)));
   return { fish: sets.find((set) => set.reduce((sum, i) => sum + weights[i]!, 0) === needed)! };
 }
@@ -32,5 +32,5 @@ export async function fill(page: Page, taken: Taken): Promise<void> {
   for (const [i, button] of (await fishOf(page).all()).entries()) {
     if (((await button.getAttribute('aria-pressed')) === 'true') !== taken.fish.includes(i)) await button.click();
   }
-  await page.getByRole('button', { name: 'Lever fangsten' }).click();
+  await page.getByRole('button', { name: /^(Lever fangsten|Slipp fisken)$/ }).click();
 }
