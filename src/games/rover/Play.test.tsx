@@ -94,7 +94,7 @@ describe('in English', () => {
     const wrong = wrongWays(yard!)[0]!;
     await userEvent.keyboard(`${arrows(yard!, wrong)}{Enter}`);
     expect(screen.getAllByRole('status')[0]).toHaveTextContent(drive(yard!, wrong).off > 0 ? 'Too much.' : 'Too little.');
-    expect(screen.getByRole('img', { name: /^You start with \d+\..*How much is that\?$/ })).toBeVisible();
+    expect(screen.getByRole('img', { name: /^You start with \d+\..*What is \d+ / })).toBeVisible();
     await userEvent.keyboard(`${back(wrong)}${arrows(yard!, yard!.way)}{Enter}`);
     expect(screen.getAllByRole('status')[0]).toHaveTextContent(`Exactly ${yard!.goal}!`);
   });

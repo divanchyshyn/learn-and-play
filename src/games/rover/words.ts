@@ -1,4 +1,3 @@
-import { listed } from '../../language';
 import type { Effect, Link, Yard } from './rules';
 
 /** What is painted on a tile. */
@@ -6,22 +5,6 @@ export const effectText = (effect: Effect): string => ('by' in effect ? `${effec
 
 /** The same in a sum, with room after the sign: `− 3`. */
 export const termText = (effect: Effect): string => effectText(effect).replace(/^(.)/, '$1 ');
-
-/**
- * A start and the tiles after it, as they are written: `12 − 3 + 5`. With a doubling or a halving among them it is not one sum,
- * because that takes all that came before, so then there is an arrow for every step: `12 → − 3 → : 2`.
- */
-export function written(start: string, effects: readonly Effect[]): string {
-  return [start, ...effects.map(termText)].join(effects.every((effect) => 'by' in effect) ? ' ' : ' → ');
-}
-
-/** The way as it is planned. */
-export function sumOf(yard: Yard, path: readonly number[]): string {
-  return written(String(yard.charge), path.slice(1).flatMap((tile) => {
-    const effect = yard.tiles[tile];
-    return effect && effect !== 'wall' ? [effect] : [];
-  }));
-}
 
 interface TileNames {
   station: string;
@@ -40,10 +23,9 @@ const saidNb = (effect: Effect): string => ('by' in effect ? `${effect.by > 0 ? 
 const saidEn = (effect: Effect): string => ('by' in effect ? `${effect.by > 0 ? 'plus' : 'minus'} ${Math.abs(effect.by)}` : 'times' in effect ? 'times 2' : 'divided by 2');
 
 const show = (n: number): string => String(n).replace('.', ',');
-const capital = (line: string): string => line.charAt(0).toUpperCase() + line.slice(1);
-/** The sum of the first tiles, one sentence for each: "Pluss 3 er 12." */
+/** One sentence for each step, and never two steps in one: "12 pluss 3 er 15." */
 const worked = (links: readonly Link[], said: (effect: Effect) => string, is: string): string[] =>
-  links.map(({ effect, after }) => `${capital(said(effect))} ${is} ${show(after!)}.`);
+  links.map(({ before, effect, after }) => `${show(before)} ${said(effect)} ${is} ${show(after)}.`);
 
 const nb = {
   /** A charge, which can be a half. */
@@ -52,8 +34,12 @@ const nb = {
   task: ({ charge, goal }: Yard): string => `Batteriet er på ${charge}. Kom fram til stasjonen med akkurat ${goal}.`,
   solved: (goal: number): string => `Akkurat ${goal}!`,
   /** The help: the first part of the chosen way is worked out, and the rest is only read. */
-  help: (charge: number, known: readonly Link[], rest: readonly Link[]): string =>
-    [`Du begynner med ${charge}.`, ...worked(known, saidNb, 'er'), `Så ${listed('nb', rest.map(({ effect }) => saidNb(effect)))}. Hvor mye blir det?`].join(' '),
+  help: (charge: number, known: readonly Link[], [next, ...later]: readonly Link[]): string => [
+    `Du begynner med ${charge}.`,
+    ...worked(known, saidNb, 'er'),
+    `Hva er ${show(next!.before)} ${saidNb(next!.effect)}?`,
+    ...later.map(({ effect }) => `Deretter ${saidNb(effect)}.`),
+  ].join(' '),
   shown: (charge: number, all: readonly Link[]): string => [`Du begynner med ${charge}.`, ...worked(all, saidNb, 'er')].join(' '),
   scene: (task: string): string => `En rover på kaia. ${task}`,
   level: (level: number, at: number, of: number): string => `Nivå ${level}, tur ${at} av ${of}`,
@@ -71,8 +57,12 @@ const en: typeof nb = {
   tileName: nameWith({ station: 'the station', start: 'start', blocked: 'blocked', effect: saidEn }),
   task: ({ charge, goal }) => `The battery is at ${charge}. Reach the station with exactly ${goal}.`,
   solved: (goal) => `Exactly ${goal}!`,
-  help: (charge, known, rest) =>
-    [`You start with ${charge}.`, ...worked(known, saidEn, 'is'), `Then ${listed('en', rest.map(({ effect }) => saidEn(effect)))}. How much is that?`].join(' '),
+  help: (charge, known, [next, ...later]) => [
+    `You start with ${charge}.`,
+    ...worked(known, saidEn, 'is'),
+    `What is ${next!.before} ${saidEn(next!.effect)}?`,
+    ...later.map(({ effect }) => `After that ${saidEn(effect)}.`),
+  ].join(' '),
   shown: (charge, all) => [`You start with ${charge}.`, ...worked(all, saidEn, 'is')].join(' '),
   scene: (task) => `A rover on the quay. ${task}`,
   level: (level, at, of) => `Level ${level}, trip ${at} of ${of}`,

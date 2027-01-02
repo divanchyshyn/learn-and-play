@@ -7,10 +7,10 @@ import { useWords } from '../../language/useLanguage';
 import { createRng } from '../../maths';
 import { hasWebGL } from '../../three';
 import { Button, noise, play, PlayArea, tone, useReducedMotion } from '../../ui';
-import { Chain } from './Chain';
 import { chainOf, drive, extend, isRightWay, knownOf, missOf, neighbours, yardsFor, YARDS_PER_LEVEL } from './rules';
 import { Scene } from './Scene';
-import { sumOf, termText, WORDS, written } from './words';
+import { Steps } from './Steps';
+import { termText, WORDS } from './words';
 import styles from './Play.module.css';
 
 /** Time on each tile, and how long the rover stands where it ended before that is taken as an answer. */
@@ -95,7 +95,8 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
   const beside = (x: number, y: number): number | null => {
     const from = path.at(-1)!;
     const tile = from + y * yard.wide + x;
-    return neighbours(yard, from).includes(tile) && (path.at(-1) !== yard.station || path.includes(tile)) ? tile : null;
+    // A tile the plan can go on to, or back to.
+    return neighbours(yard, from).includes(tile) && extend(yard, path, tile) !== path ? tile : null;
   };
   const go = () => {
     if (!tries.open || !ready) return;
@@ -146,21 +147,15 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
   const question = t.task(yard);
   const chain = chainOf(yard, driven);
   const known = knownOf(chain);
-  const rest = chain.slice(known);
-  const from = known > 0 ? chain[known - 1]!.after! : yard.charge;
   const right = chainOf(yard, yard.way);
   /** The links of the showing whose sum the rover has reached. */
   const reached = yard.way.slice(1, where + 1).filter((tile) => tile !== yard.station).length;
-  const equation = (i: number): string => `${t.show(i > 1 ? right[i - 2]!.after! : yard.charge)} ${termText(right[i - 1]!.effect)} = ${t.show(right[i - 1]!.after!)}`;
+  // Only after a miss is there a way to help with.
+  const helpSays = tries.missed > 0 ? t.help(yard.charge, chain.slice(0, known), chain.slice(known)) : '';
+  const shownSays = t.shown(yard.charge, right);
   const lesson = {
-    help: {
-      picture: <Chain charge={yard.charge} links={chain} known={known} says={t.help(yard.charge, chain.slice(0, known), rest)} line={`${written(t.show(from), rest.map(({ effect }) => effect))} = ?`} />,
-      says: t.help(yard.charge, chain.slice(0, known), rest),
-    },
-    show: {
-      picture: <Chain charge={yard.charge} links={right} known={reached} says={t.shown(yard.charge, right)} line={reached > 0 ? equation(reached) : String(yard.charge)} />,
-      says: t.shown(yard.charge, right),
-    },
+    help: { picture: <Steps links={chain} known={known} says={helpSays} />, says: helpSays },
+    show: { picture: <Steps links={right} known={reached} says={shownSays} />, says: shownSays },
   };
 
   const arrow = ({ sign, name, x, y }: (typeof ARROWS)[number]) => {
@@ -191,7 +186,10 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
         lesson={lesson}
         onNext={next}
       >
-        <output className={tries.phase === 'helping' ? `${styles.sum} ${styles.spare}` : styles.sum} aria-label={t.trip}>{sumOf(yard, path)}</output>
+        <ol className={tries.phase === 'helping' ? `${styles.way} ${styles.spare}` : styles.way} aria-label={t.trip}>
+          <li>{t.show(yard.charge)}</li>
+          {chainOf(yard, path).map(({ effect }, i) => <li key={i}>{termText(effect)}</li>)}
+        </ol>
         <div className={styles.pad} role="group" aria-label={t.plan}>
           {arrow(ARROWS[0])}
           <Button look="primary" disabled={!tries.open || !ready} onClick={go}>{t.go}</Button>

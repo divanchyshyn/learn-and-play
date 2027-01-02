@@ -1,9 +1,31 @@
-.sum {
-  min-height: 1.3em;
-  font-size: 1.375rem;
+/* The way as it is planned: the battery, and then each step on a plate of its own. */
+.way {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.way li {
+  min-width: 2.25rem;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--seam);
+  border-radius: var(--radius);
+  background: var(--sunken);
+  box-shadow: var(--display-edge);
+  font-size: 1.125rem;
   font-weight: 600;
-  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
   text-align: center;
+  white-space: nowrap;
+}
+
+.way li:first-child {
+  color: var(--on-display);
+  background: var(--display);
 }
 
 /* A phone on its side has no room for both the picture that helps and the way written out. */
@@ -69,7 +91,7 @@
 .holds,
 .asks,
 .op {
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -84,10 +106,4 @@
 
 .op {
   fill: var(--plate-second);
-}
-
-.link {
-  fill: none;
-  stroke: var(--plate-second);
-  stroke-width: 2;
 }

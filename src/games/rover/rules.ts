@@ -36,7 +36,18 @@ export function neighbours({ wide, high, tiles }: Pick<Yard, 'wide' | 'high' | '
     .filter((tile) => tiles[tile] !== 'wall');
 }
 
-/** Every way from the start to the station that crosses no tile twice. */
+/** Moves from a tile to the station, as the rover drives: never on a slant. */
+const toStation = ({ wide, station }: Pick<Yard, 'wide' | 'station'>, tile: number): number =>
+  Math.abs((tile % wide) - (station % wide)) + Math.abs(Math.floor(tile / wide) - Math.floor(station / wide));
+
+/** Where the rover can go on to from a tile: only nearer the station. */
+const onward = (yard: Pick<Yard, 'wide' | 'high' | 'tiles' | 'station'>, at: number): number[] =>
+  neighbours(yard, at).filter((next) => toStation(yard, next) < toStation(yard, at));
+
+/**
+ * Every way that can be driven: from the start to the station, always nearer. So no way changes the battery more than four or
+ * five times, which can be worked out in the head.
+ */
 export function allPaths(yard: Pick<Yard, 'wide' | 'high' | 'tiles' | 'start' | 'station'>): number[][] {
   const found: number[][] = [];
   const walk = (path: number[]) => {
@@ -45,10 +56,20 @@ export function allPaths(yard: Pick<Yard, 'wide' | 'high' | 'tiles' | 'start' | 
       found.push([...path]);
       return;
     }
-    for (const next of neighbours(yard, at)) if (!path.includes(next)) walk([...path, next]);
+    for (const next of onward(yard, at)) walk([...path, next]);
   };
   walk([yard.start]);
   return found;
+}
+
+/** The ways of a size of yard are the same whatever is painted there, so they are found once. */
+const WAYS = new Map<number, readonly (readonly number[])[]>();
+function waysOf(yard: Parameters<typeof allPaths>[0], level: number): readonly (readonly number[])[] {
+  const [wide, high, walls] = sizeFor(level);
+  const key = wide * 100 + high * 10 + walls;
+  let ways = WAYS.get(key);
+  if (!ways) WAYS.set(key, (ways = allPaths(yard)));
+  return ways;
 }
 
 export interface Drive {
@@ -92,19 +113,26 @@ export function drive(yard: Yard, path: readonly number[]): Drive {
   return { charges, arrived, off: arrived ? charges.at(-1)! - yard.goal : -yard.goal, problems };
 }
 
-/** Never went empty and never ran over, so every number on the way was true. */
-const isClean = (yard: Yard, path: readonly number[]): boolean => {
-  const steps = path.length - 2;
-  const { charges, arrived, problems } = drive(yard, path);
-  return arrived && problems.length === steps && charges.every(Number.isInteger);
-};
+/**
+ * The battery at the end of a way where every step is a true sum, and -1 where one is not: a fraction, below nought, more than
+ * the battery holds, or a step from an empty battery. A plain loop, because every way is tried for every yard that is drawn.
+ */
+function endOf({ tiles, charge, full }: Yard, path: readonly number[]): number {
+  let now = charge;
+  for (let i = 1; i < path.length - 1; i += 1) {
+    if (now <= 0) return -1;
+    now = after(tiles[path[i]!] as Effect, now);
+    if (now < 0 || now > full || !Number.isInteger(now)) return -1;
+  }
+  return now;
+}
 
 /**
- * Smaller yards with fewer ways come first, so that the sum, and not the way, is the exercise. Three by three has 12 ways from the
- * one corner to the other, and fewer than that would let a way picked at random be right more than one time in ten.
+ * The first yards have ten ways, and each changes the battery four times. Fewer would let a way picked at random be right more
+ * than one time in ten. Later ones have twenty or eighteen ways of five steps, and then containers stand in two corners.
  */
 export const sizeFor = (level: number): [wide: number, high: number, walls: number] =>
-  level <= 4 ? [3, 3, 0] : level <= 9 ? [4, 3, 2] : level <= 14 ? [4, 3, 1] : [4, 4, 3];
+  level <= 4 ? [4, 3, 0] : level <= 9 ? [4, 4, 0] : [4, 4, 2];
 
 /** Never among the numbers on the ground: it is too easy to see. */
 const PLAIN = 10;
@@ -132,32 +160,32 @@ function tryYard(problem: Problem, level: number, rng: Rng, least: number): Yard
   const largest = Math.max(problem.a, problem.b, problem.c, least);
   const full = largest > 100 ? 1000 : largest > 20 ? 100 : 20;
   const [start, station] = [(high - 1) * wide, wide - 1];
-  const middle = Array.from({ length: wide * high }, (_, i) => i).filter((i) => i !== start && i !== station);
-  const walled = new Set(rng.shuffle(middle).slice(0, walls));
+  // The two corners that are left over: the far left and the near right.
+  const walled = new Set(walls > 0 ? [0, wide * high - 1] : []);
   const tiles: (Effect | 'wall' | null)[] = Array.from({ length: wide * high }, (_, i) =>
     i === start || i === station ? null : walled.has(i) ? 'wall' : otherEffect(rng, full, problem));
   const plan = { wide, high, tiles, start, station };
 
-  const paths = allPaths(plan);
-  if (paths.length < 1 / MOST_BLIND) return null;
-  const shortest = Math.min(...paths.map((path) => path.length));
+  const paths = waysOf(plan, level);
   // The chosen problem is the first thing on one way that works.
-  const way = rng.pick(paths.filter((path) => path.length <= shortest + 2));
+  const way = rng.pick(paths);
   tiles[way[1]!] = effectOf(problem);
   const yard: Yard = { ...plan, charge: problem.a, goal: 0, full, way };
-  if (!isClean(yard, way)) return null;
-  yard.goal = drive(yard, way).charges.at(-1)!;
+  yard.goal = endOf(yard, way);
   if (yard.goal < 1 || yard.goal === yard.charge || yard.goal === PLAIN) return null;
 
-  const isRight = (path: readonly number[]): boolean => drive(yard, path).arrived && drive(yard, path).off === 0;
-  const right = paths.filter(isRight);
-  if (right.length > paths.length * MOST_BLIND) return null;
-  // One who only takes the shortest ways finds no more than one of them.
-  const short = paths.filter((path) => path.length === shortest);
-  if (right.filter((path) => path.length === shortest).length > short.length * 2 * MOST_BLIND) return null;
-  // Some wrong ways arrive too, and one of them ends with the same last digit: that digit alone does not decide.
-  const wrong = paths.filter((path) => isClean(yard, path) && !isRight(path));
-  if (wrong.length < 2 || !wrong.some((path) => drive(yard, path).charges.at(-1)! % 10 === yard.goal % 10)) return null;
+  // Every way that can be driven can also be worked out.
+  let right = 0;
+  let alike = false;
+  for (const path of paths) {
+    const end = endOf(yard, path);
+    if (end < 0) return null;
+    if (end === yard.goal) right += 1;
+    else if (end % 10 === yard.goal % 10) alike = true;
+  }
+  if (right > paths.length * MOST_BLIND) return null;
+  // One of the wrong ways ends with the same last digit: that digit alone does not decide.
+  if (!alike) return null;
   return yard;
 }
 
@@ -168,7 +196,7 @@ function tryYard(problem: Problem, level: number, rng: Rng, least: number): Yard
 export function yardFor(problem: Problem, level: number, rng: Rng, least = 20): Yard | null {
   // Ten is never painted on the ground.
   if (problem.a < 1 || (problem.b === PLAIN && (problem.operation === 'plus' || problem.operation === 'minus'))) return null;
-  for (let tries = 0; tries < 600; tries += 1) {
+  for (let tries = 0; tries < 2000; tries += 1) {
     const yard = tryYard(problem, level, rng, least);
     if (yard) return yard;
   }
@@ -199,38 +227,35 @@ export function extend(yard: Yard, path: readonly number[], tile: number): reado
   const before = path.indexOf(tile);
   if (before >= 0) return path.slice(0, before + 1);
   const at = path.at(-1)!;
-  return at !== yard.station && neighbours(yard, at).includes(tile) ? [...path, tile] : path;
+  return onward(yard, at).includes(tile) ? [...path, tile] : path;
 }
 
-/** What a miss shows. */
-export const missOf = ({ arrived, off }: Drive): 'little' | 'much' => (arrived && off > 0 ? 'much' : 'little');
+/** What a miss shows. Every way that can be driven arrives, with too little or too much. */
+export const missOf = ({ off }: Drive): 'little' | 'much' => (off > 0 ? 'much' : 'little');
 
 export const isRightWay = (yard: Yard, path: readonly number[]): boolean => {
   const { arrived, off } = drive(yard, path);
   return arrived && off === 0;
 };
 
-/** One tile on the way: what is painted on it, and what the battery holds after it. Null where that is not a true sum. */
+/** One tile on the way: the battery before it, what is painted on it, and the battery after it. */
 export interface Link {
+  before: number;
   effect: Effect;
-  /** Null when the battery ran empty or was full there. */
-  after: number | null;
+  after: number;
 }
 
 /** The tiles of a way in order, without the start and the station. */
 export function chainOf(yard: Yard, path: readonly number[]): Link[] {
-  let charge: number | null = yard.charge;
+  let charge = yard.charge;
   return path.slice(1).flatMap((tile): Link[] => {
     const effect = yard.tiles[tile];
     if (!effect || effect === 'wall') return [];
-    const now: number | null = charge === null ? null : after(effect, charge);
-    charge = now !== null && now >= 0 && now <= yard.full && Number.isInteger(now) ? now : null;
-    return [{ effect, after: charge }];
+    const before = charge;
+    charge = after(effect, before);
+    return [{ before, effect, after: charge }];
   });
 }
 
 /** How many of the first links the help works out: about half, and never the last one. */
-export function knownOf(chain: readonly Link[]): number {
-  const empty = chain.findIndex((link) => link.after === null);
-  return Math.max(0, Math.min(Math.ceil(chain.length / 2), chain.length - 1, empty < 0 ? chain.length : empty));
-}
+export const knownOf = (chain: readonly Link[]): number => Math.max(0, Math.min(Math.ceil(chain.length / 2), chain.length - 1));

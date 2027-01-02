@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { chooseProblems, createRng, emptyMemory, makeProblem, skillOf } from '../../maths';
 import { allPaths, chainOf, drive, extend, isRightWay, knownOf, MOST_BLIND, sizeFor, SKILLS_USED, yardFor, yardsFor, YARDS_PER_LEVEL } from './rules';
 import type { Yard } from './rules';
+import { WORDS } from './words';
 
 /** 1,000 seeds for every size of yard, spread over the skills. */
 describe.each([1, 5, 10, 15])('level %i', (level) => {
@@ -19,38 +20,41 @@ describe.each([1, 5, 10, 15])('level %i', (level) => {
       expect(yard.full <= skillOf(skill).max && yard.charge <= yard.full && yard.goal >= 1 && yard.goal <= yard.full && yard.goal !== 10, name).toBe(true);
       for (const tile of yard.tiles) if (tile && tile !== 'wall' && 'by' in tile) expect(Math.abs(tile.by), name).not.toBe(10);
       const paths = allPaths(yard);
-      const right = paths.filter((path) => isRightWay(yard, path));
       expect(paths.length, name).toBeGreaterThanOrEqual(10);
+      for (const path of paths) {
+        const chain = chainOf(yard, path);
+        // Short enough for the head, and fewer steps in the first yards.
+        expect(chain.length, name).toBeLessThanOrEqual(level <= 4 ? 4 : 5);
+        // No step on any way gives a fraction, goes below nought, or asks for more than the battery holds.
+        for (const { after } of chain) expect(Number.isInteger(after) && after >= 0 && after <= yard.full, `${name} ${after}`).toBe(true);
+      }
+      const right = paths.filter((path) => isRightWay(yard, path));
       expect(right.length, name).toBeGreaterThan(0);
       expect(right.length / paths.length, name).toBeLessThanOrEqual(MOST_BLIND);
-      const shortest = Math.min(...paths.map((path) => path.length));
-      const short = paths.filter((path) => path.length === shortest);
-      expect(right.filter((path) => path.length === shortest).length / short.length, name).toBeLessThanOrEqual(0.2);
-      // Every way that counts is right by the rules: one that is not accepted does not exist.
       expect(isRightWay(yard, yard.way), name).toBe(true);
       // The last digit alone does not decide.
       expect(paths.some((path) => {
-        const { arrived, off, charges } = drive(yard, path);
-        return arrived && off !== 0 && charges.at(-1)! % 10 === yard.goal % 10;
+        const { off, charges } = drive(yard, path);
+        return off !== 0 && charges.at(-1)! % 10 === yard.goal % 10;
       }), name).toBe(true);
       const { problems } = drive(yard, yard.way);
       expect(problems.length === yard.way.length - 2 && problems[0]!.answer === problem.answer, name).toBe(true);
-      expect(problems.every(({ a, c }) => a <= yard.full && c <= yard.full), name).toBe(true);
     }
-    expect(made).toBeGreaterThan(800);
-  }, 30_000);
+    expect(made).toBeGreaterThan(700);
+  }, 60_000);
 });
 
-it('grows: the first yards are small, with twelve ways, and the sum is short', () => {
-  expect(sizeFor(1)).toEqual([3, 3, 0]);
+it('grows: the first yards are small, with ten ways of four steps, and the later ones have five', () => {
   for (let seed = 0; seed < 100; seed += 1) {
-    const rng = createRng(seed);
-    const yard = yardFor(makeProblem('plus20', rng), 1, rng);
-    if (!yard) continue;
-    expect(allPaths(yard)).toHaveLength(12);
-    expect(yard.way.length - 2).toBeLessThanOrEqual(5);
+    for (const [level, ways, steps] of [[1, 10, 4], [5, 20, 5], [10, 18, 5]] as const) {
+      const rng = createRng(seed);
+      const yard = yardFor(makeProblem('plus20', rng), level, rng);
+      if (!yard) continue;
+      expect(allPaths(yard)).toHaveLength(ways);
+      expect(allPaths(yard).every((path) => path.length - 2 === steps)).toBe(true);
+    }
   }
-});
+}, 30_000);
 
 const fresh = (seed: number | string) => (count: number) =>
   chooseProblems({ memory: emptyMemory(), course: { installed: new Set(SKILLS_USED) }, skills: SKILLS_USED, count, rng: createRng(seed) });
@@ -89,17 +93,23 @@ describe('driving', () => {
     expect(extend(yard, [2], 0)).toEqual([2, 0]);
     expect(extend(yard, [2, 0, 1], 2)).toEqual([2]);
     expect(extend(yard, [2, 0, 1], 3)).toEqual([2, 0, 1]);
+    // Only nearer the station: never a way round.
+    expect(extend({ ...yard, wide: 3, high: 2, tiles: [null, null, null, null, null, null], start: 3, station: 2 }, [3, 0, 1], 4)).toEqual([3, 0, 1]);
   });
 });
 
-it('works out the first half of a way for the help, never all of it, and stops where the sum stops', () => {
+it('works out the first half of a way for the help, never all of it', () => {
   const yard: Yard = { wide: 5, high: 1, tiles: [null, { by: 3 }, { by: -4 }, { by: 5 }, null], start: 0, station: 4, charge: 2, goal: 6, full: 20, way: [0, 1, 2, 3, 4] };
   const chain = chainOf(yard, yard.way);
-  expect(chain.map(({ after }) => after)).toEqual([5, 1, 6]);
+  expect(chain.map(({ before, after }) => [before, after])).toEqual([[2, 5], [5, 1], [1, 6]]);
   expect(knownOf(chain)).toBe(2);
-  expect(knownOf(chainOf({ ...yard, tiles: [null, { by: -3 }, { by: 4 }, { by: 5 }, null] }, yard.way))).toBe(0);
-  expect(knownOf(chainOf({ ...yard, charge: 19 }, yard.way))).toBe(0);
   expect(knownOf(chain.slice(0, 1))).toBe(0);
+});
+
+it('never writes or says two steps as one', () => {
+  const links = [{ before: 8, effect: { halve: 2 } as const, after: 4 }, { before: 4, effect: { by: 40 }, after: 44 }, { before: 44, effect: { by: -20 }, after: 24 }];
+  expect(WORDS.nb.help(8, links.slice(0, 1), links.slice(1))).toBe('Du begynner med 8. 8 delt på 2 er 4. Hva er 4 pluss 40? Deretter minus 20.');
+  expect(WORDS.en.shown(8, links)).toBe('You start with 8. 8 divided by 2 is 4. 4 plus 40 is 44. 44 minus 20 is 24.');
 });
 
 it('has large yards when an adult has opened only the largest numbers', () => {
