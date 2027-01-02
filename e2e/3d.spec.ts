@@ -71,9 +71,9 @@ test('puts the flag on the square that is pressed, and only drives when it is to
   const flag = page.getByText(/^Flagget står på \d+\.$/);
   const drive = page.getByRole('button', { name: 'Kjør' });
   const put = async (across: number): Promise<number> => {
-    const before = await flag.innerText().catch(() => '');
+    const before = (await flag.allInnerTexts())[0] ?? 'none';
     await page.mouse.click(x + width * across, y + height * 0.5);
-    await expect(flag).not.toHaveText(before || 'x', { timeout: 30_000 });
+    await expect(flag).not.toHaveText(before, { timeout: 30_000 });
     return Number((await flag.innerText()).match(/\d+/)![0]);
   };
   await expect(drive).toBeDisabled();
