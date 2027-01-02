@@ -149,6 +149,9 @@ function legsFor(fact: string, size: number, rng: Rng): Leg[] {
   return pair(...rng.shuffle([up, across]) as [Way, Way]);
 }
 
+/** Squares from here to the edge of the chart. */
+const ahead = ({ x, y }: Spot, way: Way, size: number): number => ({ east: size - 1 - x, west: x, north: size - 1 - y, south: y })[way];
+
 /** A start from which the whole way is on the chart. Null when there is none. */
 function startFor(legs: readonly Leg[], size: number, rng: Rng): Spot | null {
   let at: Spot = { x: 0, y: 0 };
@@ -169,7 +172,7 @@ const PINGS: Readonly<Record<string, { count: number; least: number; most: (size
   'three-near': { count: 3, least: 2, most: () => 4 },
   'three-far': { count: 3, least: 4, most: (size) => size + 1 },
 };
-/** So many squares must fit the first clue, so that one clue is never enough. */
+/** So many squares are lit at least when the help lights some of them. */
 export const FEWEST_FITS = 4;
 
 function pingsFor(fact: string, size: number, target: Spot, free: (at: Spot) => boolean, rng: Rng): Ping[] | null {
@@ -203,7 +206,8 @@ function taskFor(practice: Practice, size: number, wreck: Wreck, boat: Spot, tak
       const legs = legsFor(fact, size, rng);
       const start = startFor(legs, size, rng);
       const target = start && legs.reduce(walk, start);
-      if (!target || !clear(placeOf(kind, target), patient)) return null;
+      // The help for a single leg lights the squares ahead, so there must be some to choose among.
+      if (!target || (legs.length === 1 && ahead(start, legs[0]!.way, size) < FEWEST_FITS) || !clear(placeOf(kind, target), patient)) return null;
       return { ...task, legs, target, boat: placeOf(kind, start), back: fact === 'way-back' };
     });
   }
@@ -272,9 +276,9 @@ export function helpFor(task: Task, given: Spot): Mark[] {
     case 'steps': {
       const [first] = legs as [Leg];
       if (legs.length > 1) return [{ mark: 'way', from: boat, to: walk(boat, first) }];
-      // One leg is all of it. Then only the way is shown, to the edge of the chart.
-      const { x, y } = STEP[first.way];
-      return [{ mark: 'way', from: boat, to: { x: x === 0 ? boat.x : x > 0 ? size : 0, y: y === 0 ? boat.y : y > 0 ? size : 0 } }];
+      // One leg is all of it. Then every square that way is lit, without an arrow: its point would look like the answer.
+      const start = spotAt(task, boat)!;
+      return Array.from({ length: ahead(start, first.way, size) }, (_, i) => ({ mark: 'square', at: walk(start, { ...first, count: i + 1 }) }));
     }
     case 'distance':
       return fits(size, pings.slice(0, 1)).map((at) => ({ mark: 'square', at }));

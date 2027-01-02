@@ -44,7 +44,8 @@ describe.each([1, 3, 5, 7, 20])('level %i', (level) => {
 
   it('is found blind less than 1 time in 20, and after the help at most 1 in 4', () => {
     for (const kind of KINDS) expect(1 / everySpot({ kind, size: sizeOf(level) }).length).toBeLessThan(1 / 20);
-    expect(tasks.filter((task) => task.kind === 'distance' && fits(task.size, task.pings.slice(0, 1)).length < FEWEST_FITS)).toEqual([]);
+    const lit = tasks.map((task) => helpFor(task, task.target).filter(({ mark }) => mark === 'square').length).filter((count) => count > 0);
+    expect(Math.min(...lit)).toBeGreaterThanOrEqual(FEWEST_FITS);
   });
 
   it('repeats nothing on one chart, and puts no wreck where the boat is', () => {
