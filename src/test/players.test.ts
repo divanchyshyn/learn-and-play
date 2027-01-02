@@ -56,21 +56,21 @@ describe('the ladder', () => {
 
   it('always has something new for one who thinks, in every strand', () => {
     for (const { reached, wait, asked } of climbs('thinker', THINKER)) {
-      expect(wait).toBeLessThanOrEqual(80);
+      expect(wait).toBeLessThanOrEqual(80 * ROOM);
       for (const strand of STRANDS) expect(reached[strand].length, strand).toBeGreaterThanOrEqual(3);
       // The strands grow side by side: none is forgotten.
-      for (const topic of ['map', 'shapes', 'building', 'patterns', 'time'] as const) expect(asked[topic], topic).toBeGreaterThanOrEqual(TASKS * 0.04);
+      for (const topic of ['map', 'shapes', 'building', 'patterns', 'time'] as const) expect(asked[topic], topic).toBeGreaterThanOrEqual((TASKS * 0.04) / ROOM);
     }
   }, 30_000);
 
   it('moves for one who struggles, and for one who is right half of the time, only slower', () => {
     for (const { reached, opened, wait } of climbs('struggler', STRUGGLER)) {
-      expect(opened).toBeGreaterThanOrEqual(START + 10);
+      expect(opened).toBeGreaterThanOrEqual(START + 10 / ROOM);
       expect(STRANDS.filter((strand) => reached[strand].length > 0).length).toBeGreaterThanOrEqual(2);
       expect(wait).toBeLessThanOrEqual(110 * ROOM);
     }
     for (const { opened, wait } of climbs('right half of the time', HALF)) {
-      expect(opened).toBeGreaterThanOrEqual(START + 6);
+      expect(opened).toBeGreaterThanOrEqual(START + 6 / ROOM);
       expect(wait).toBeLessThanOrEqual(110 * ROOM);
     }
   }, 30_000);

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { INSTALLED } from '../games/installed';
 import { SKILLS, skillOf } from '../maths';
 import type { SkillId } from '../maths';
 import { vehicles } from '../vehicles/registry';
@@ -77,7 +78,8 @@ it.each(stages)('sells paint with the larger numbers of %s', (_, skills) => {
 it('prices new paint for the latest purchase', () => {
   const built = { parts: [], launched: true };
   const at = (vehicles: Parameters<typeof paintPricedFor>[0]['vehicles']) => paintPricedFor({ switches: {}, vehicles });
-  expect(at({ tugboat: built })).toEqual(START);
+  // With nothing bought it is what a new player starts with in the games that are here.
+  expect(at({ tugboat: built })).toEqual(SKILLS.filter(({ id, after }) => after.length === 0 && INSTALLED.has(id)).map(({ id }) => id));
   // The latest purchase of all decides, whichever vehicle it was for.
   expect(at({ tugboat: { ...built, pricedFor: START }, drone: { ...built, pricedFor: [...START, 'plus100'] } })).toEqual([...START, 'plus100']);
 });

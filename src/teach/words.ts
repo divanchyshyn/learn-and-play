@@ -17,8 +17,8 @@ const nb = {
   nearest: (number: number, ten: boolean): string => `Hvilken hele ${ten ? 'tier' : 'hundrer'} er nærmest ${number}?`,
   up: 'Midt imellom går oppover.',
   where: (number: number): string => `Hvor er ${number}?`,
-  partOf: (whole: number, parts: string): string => `Hele lengden er ${whole}. ${parts} er på plass. Hva mangler?`,
-  whole: (whole: number): string => `Hele lengden er ${whole}.`,
+  partOf: (whole: number, parts: string): string => `${whole} i alt. ${parts} er på plass. Hva mangler?`,
+  whole: (whole: number): string => `${whole} i alt.`,
 };
 
 const en: typeof nb = {
@@ -37,8 +37,8 @@ const en: typeof nb = {
   nearest: (number, ten) => `Which whole ${ten ? 'ten' : 'hundred'} is nearest to ${number}?`,
   up: 'Halfway goes up.',
   where: (number) => `Where is ${number}?`,
-  partOf: (whole, parts) => `The whole length is ${whole}. ${parts} is in place. What is missing?`,
-  whole: (whole) => `The whole length is ${whole}.`,
+  partOf: (whole, parts) => `${whole} in all. ${parts} is in place. What is missing?`,
+  whole: (whole) => `${whole} in all.`,
 };
 
 export const WORDS = { nb, en };

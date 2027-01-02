@@ -10,10 +10,12 @@ interface Props {
   onChange: (value: number) => void;
   onFire: () => void;
   disabled: boolean;
+  /** This was tried already. */
+  again: boolean;
 }
 
 /** The winch for larger numbers: tens and ones have a lever each. */
-export function Winch({ value, levers, onChange, onFire, disabled }: Props) {
+export function Winch({ value, levers, onChange, onFire, disabled, again }: Props) {
   const t = useWords(WORDS);
   const lever = (by: number) => {
     const next = value + by;
@@ -29,7 +31,7 @@ export function Winch({ value, levers, onChange, onFire, disabled }: Props) {
       <output className={styles.set} aria-label={t.winchAt}>{value}<span>m</span></output>
       <div className={styles.levers}>{levers.map((by) => lever(by))}</div>
       <div className={styles.fire}>
-        <Button look="primary" disabled={disabled || value === 0} onClick={onFire}>{t.fire}</Button>
+        <Button look="primary" disabled={disabled || again || value === 0} onClick={onFire}>{t.fire}</Button>
       </div>
     </div>
   );
