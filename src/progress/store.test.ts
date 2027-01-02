@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyMemory, HOWS, openSkills, problemOf, resting, SKILL_IDS, SKILLS } from '../maths';
 import type { How } from '../maths';
+import { INSTALLED } from '../games/installed';
 import wellUsed from '../test/saves/well-used.json';
 import { countOf, dateOf, MOST_DAYS } from './days';
 import { FIRST_TANK, payFor, START_KRONER, TANK, worthOf } from './pay';
@@ -460,13 +461,9 @@ it('reads what comes back and what rests, and leaves out what makes no sense', (
 });
 
 it('practises nothing that no game has', () => {
-  // There is a game for every skill, so this pretends that some are gone.
-  const first = openSkills(emptyMemory(), { installed: new Set(SKILL_IDS), switches: {} });
-  const installed = new Set(first.slice(1));
-  const progress = createProgress(null, { installed });
-  const open = openSkills(progress.store.getState().memory, progress.course());
-  expect(open.length).toBeGreaterThan(0);
-  for (const id of open) expect(installed.has(id), id).toBe(true);
+  const progress = createProgress(null);
+  expect(SKILL_IDS.filter((id) => !INSTALLED.has(id)).length).toBeGreaterThan(0);
+  for (const id of openSkills(progress.store.getState().memory, progress.course())) expect(INSTALLED.has(id), id).toBe(true);
 });
 
 describe('moving to another device', () => {
