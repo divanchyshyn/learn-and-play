@@ -1,167 +1,273 @@
-import { problemOf } from '../../maths';
-import type { Problem, Rng, SkillId } from '../../maths';
+import { hasEquations, makeProblem, problemOf } from '../../maths';
+import type { Practice, Problem, Rng, SkillId } from '../../maths';
+import { isFair, limit, nearestWay, offer, pieces, splitIn, staysOf, sumOf, sumsAlong, TOO_EASY } from '../offer';
 
 /** Orders from the harbour in each level. */
 export const ORDERS_PER_LEVEL = 4;
 
 export const SKILLS_USED = [
-  'bonds20', 'plus20', 'minus20', 'missing20', 'doubles',
+  'bonds20', 'plus20', 'minus20', 'missing20', 'doubles', 'balance20',
   'bonds100', 'plus100', 'minus100', 'missing100',
   'table2', 'table10', 'table5', 'table3', 'table4', 'table6', 'table8', 'table9', 'table7',
   'plus1000', 'minus1000',
-  'divide2', 'divide10', 'divide5', 'divide3', 'divide4', 'divide6', 'divide8', 'divide9', 'divide7',
+  // Not by 2, 5 and 10: there the last digit of a fish would tell whether it can be cut.
+  'divide3', 'divide4', 'divide6', 'divide8', 'divide9', 'divide7',
 ] as const satisfies readonly SkillId[];
 
-/** Fish that together weigh exactly this much. */
-export interface Exact {
-  kind: 'exact';
-  /** Kilos. With boxes it is their number times what is in each. */
-  goal: number;
-  boxes: { count: number; each: number } | null;
-  /** The weight of every fish, and which of them hang on the scale from the start. */
+/** Fish among which some are to be taken. */
+interface Fish {
   fish: readonly number[];
-  aboard: readonly number[];
-  /** What it pays for when the numbers of the order decide it. Else the player's own sum does. */
+  /** The set that the task was made with. */
+  way: readonly number[];
+}
+
+/** Catch fish that weigh exactly this much, together with the crate if there is one. */
+export interface Catch extends Fish {
+  kind: 'catch';
+  goal: number;
+  /** A sealed crate that hangs on the scale and stays there. 0 when there is none. */
+  crate: number;
+  boxes: { count: number; each: number } | null;
+  /** What it is practised as. Null when it is the sum the player makes. */
   problem: Problem | null;
-  /** Sums the player makes that are paid for, and whether the last fish was a number to find. */
+  /** Sums the player makes that are told too. */
   most: number;
-  missing: boolean;
-  /** The scale shows no more than this, so that no number is above what is open. */
-  scale: number;
+}
+
+/** Too many hang there, and the hold is closed. Only take off, until it is right. */
+export interface Off extends Fish {
+  kind: 'off';
+  /** What hangs there, and what is to be left. */
+  has: number;
+  goal: number;
+  problem: Problem;
+}
+
+/** The same with fish of 1 kg each, for small numbers: say how many to let go. */
+export interface Release {
+  kind: 'release';
+  has: number;
+  goal: number;
+  problem: Problem;
+}
+
+/** A beam with two sides that must weigh the same: `known + ? = x + y`. */
+export interface Balance extends Fish {
+  kind: 'balance';
+  known: number;
+  against: readonly [number, number];
+  practice: Practice;
 }
 
 /** Every fish that can be cut in pieces of this weight, with nothing left over. */
-export interface Cut {
+export interface Cut extends Fish {
   kind: 'cut';
   each: number;
-  fish: readonly number[];
-  aboard: readonly number[];
   /** Whether it is practised as multiplication or as division. */
   as: 'times' | 'divide';
 }
 
-export type Order = Exact | Cut;
+export type Order = Catch | Off | Release | Balance | Cut;
+
+/** Places among the fish: those that were caught, or in `off` taken off. In `release` one number, the fish that were let go. */
+export type Answer = readonly number[];
 
 const SMALLEST_GOAL = 5;
 
-const sum = (numbers: readonly number[]): number => numbers.reduce((total, n) => total + n, 0);
+/** With fewer a blind number would be right too often. */
+const FEWEST_HANGING = 8;
 
 const fishIn = (level: number): number => (level >= 6 ? 8 : level >= 3 ? 7 : 6);
+/** One that is alone in being right needs more around it. */
+const FOR_ONE = 8;
 
-function split(rng: Rng, whole: number): [number, number] {
-  const part = rng.int(1, whole - 1);
-  return [part, whole - part];
+function toCatch(rng: Rng, level: number, needed: readonly number[], more: Partial<Catch> = {}): Catch | null {
+  const { crate = 0 } = more;
+  const sum = sumOf(needed);
+  const goal = crate + sum;
+  const made = offer(rng, {
+    needed, size: needed.length === 1 ? FOR_ONE : fishIn(level), most: limit(goal), never: [sum, goal],
+    // Adding the crate once more, or taking the wrong way round.
+    mistakes: crate > 0 ? [goal + crate, Math.abs(sum - crate), crate].filter((n) => n !== sum) : [],
+  });
+  return made && { kind: 'catch', goal, crate, boxes: null, problem: null, most: 1, fish: made.offered, way: made.at, ...more };
 }
 
-/** The fish that are needed, and others of nearly the same weight. None of the others is in `never`. */
-function school(rng: Rng, needed: readonly number[], goal: number, size: number, never: readonly number[] = []): number[] {
-  const steps = goal > 100 ? [1, 10, 20, 100] : [1, 2, 10];
-  const near = rng.shuffle(needed.flatMap((n) => steps.flatMap((step) => [n - step, n + step])));
-  const any = rng.shuffle(Array.from({ length: Math.min(goal - 1, 40) }, (_, i) => i + 1));
-  // For a small order there are not enough smaller ones.
-  const heavier = [1, 2, 3, 4].map((n) => goal + n);
-  const others = [...new Set([...[...near, ...any].filter((n) => n < goal), ...heavier])].filter((n) => n >= 1 && !needed.includes(n) && !never.includes(n));
-  return [...needed, ...others.slice(0, size - needed.length)];
+/** So many different numbers, none of them 10, that make the whole. */
+function parted(rng: Rng, whole: number, count: number): number[] | null {
+  const parts: number[] = [];
+  let left = whole;
+  for (let i = count; i > 1; i -= 1) {
+    const most = Math.min(Math.ceil((2.2 * left) / i), left - i + 1);
+    if (most < 1) return null;
+    const part = rng.int(1, most);
+    parts.push(part);
+    left -= part;
+  }
+  parts.push(left);
+  return left < 1 || parts.includes(TOO_EASY) || new Set(parts).size < count ? null : parts;
 }
 
-/** Mixes the fish, and finds again those that hang on the scale. */
-function mixed(rng: Rng, fish: readonly number[], hanging: number): Pick<Exact, 'fish' | 'aboard'> {
-  const places = rng.shuffle(fish.map((_, i) => i));
-  return { fish: places.map((i) => fish[i]!), aboard: Array.from({ length: hanging }, (_, i) => places.indexOf(i)) };
+/** Fish that weigh `has` together, where some of them weigh exactly what is too much. */
+function toTakeOff(rng: Rng, level: number, problem: Problem, has: number, goal: number): Off | null {
+  const much = has - goal;
+  const size = level >= 5 ? 7 : 6;
+  for (let tries = 0; tries < 200; tries += 1) {
+    const taken = pieces(rng, much, much >= 6 && rng.chance(0.8));
+    // One of those that stay is nearly right.
+    const near = rng.pick([much - 1, much + 1, much - 10, much + 10, taken[0]! - 1, taken[0]! + 1]);
+    const rest = near > 0 && near < goal ? parted(rng, goal - near, size - taken.length - 1) : null;
+    const fish = rest && [...taken, near, ...rest];
+    if (!fish || new Set(fish).size < size || (taken.length > 1 && fish.includes(much)) || !isFair(fish, much)) continue;
+    const places = rng.shuffle(fish.map((_, i) => i));
+    return { kind: 'off', has, goal, problem, fish: places.map((i) => fish[i]!), way: taken.map((_, i) => places.indexOf(i)) };
+  }
+  return null;
 }
 
 /** Fish in the table of `each`, among fish that are not. */
 function toCut(each: number, times: number, as: Cut['as'], level: number, rng: Rng): Cut {
   const right = level >= 4 ? 3 : 2;
-  const others = rng.shuffle([2, 3, 4, 5, 6, 7, 8, 9, 10].filter((k) => k !== times)).slice(0, right - 1);
-  const fits = [times, ...others].map((k) => k * each);
-  const near = rng.shuffle(fits.flatMap((n) => [n - 1, n + 1, n - 2, n + 2, n + 3, n - 3]));
-  const wrong = [...new Set(near)].filter((n) => n >= 1 && n < 100 && n % each !== 0).slice(0, 3);
-  return { kind: 'cut', each, as, fish: rng.shuffle([...fits, ...wrong]), aboard: [] };
+  const fits = [times, ...rng.shuffle([2, 3, 4, 5, 6, 7, 8, 9, 10].filter((k) => k !== times)).slice(0, right - 1)].map((k) => k * each);
+  const isWrong = (n: number): boolean => n >= 1 && n < 100 && n !== TOO_EASY && n % each !== 0;
+  const alike = rng.shuffle(fits.flatMap((n) => [n + 10, n - 10])).filter(isWrong);
+  const near = rng.shuffle(fits.flatMap((n) => [n - 1, n + 1, n - 2, n + 2])).filter(isWrong);
+  const fish = [...new Set([...fits, alike[0]!, ...near])].slice(0, 6);
+  const places = rng.shuffle(fish.map((_, i) => i));
+  return { kind: 'cut', each, as, fish: places.map((i) => fish[i]!), way: fits.map((_, i) => places.indexOf(i)) };
+}
+
+/** The numbers for a fact of `balance20`, as `known + ? = x + y`. */
+function sides(fact: string, rng: Rng): [known: number, x: number, y: number] | null {
+  const sort = fact.slice('balance20/'.length);
+  const whole = sort === 'to-10' ? 10 : sort === 'over-10' ? rng.int(11, 18) : sort === 'any' ? rng.int(7, 20) : rng.int(6, 18);
+  const x = rng.int(1, whole - 1);
+  const y = whole - x;
+  const by = rng.pick([-1, 1]);
+  const known = sort === 'same-number' ? rng.pick([x, y]) : sort === 'one-more' ? x + by : sort === 'two-more' ? x + 2 * by : rng.int(1, whole - 1);
+  const rest = whole - known;
+  if (known < 1 || rest < 1 || rest === TOO_EASY || x === y) return null;
+  if (sort !== 'same-number' && (known === x || known === y)) return null;
+  if (sort === 'over-10' && (x > 9 || y > 9)) return null;
+  if (sort === 'far-apart' && Math.min(Math.abs(known - x), Math.abs(known - y)) < 3) return null;
+  return [known, x, y];
+}
+
+function toBalance(practice: Practice, rng: Rng): Balance | null {
+  for (let tries = 0; tries < 40; tries += 1) {
+    const found = sides(practice.fact, rng);
+    if (!found) continue;
+    const [known, x, y] = found;
+    const rest = x + y - known;
+    // The mistakes: the sum of the other side, a number that is copied, and everything added.
+    const made = offer(rng, { needed: [rest], size: FOR_ONE, most: 20, mistakes: [x + y, known + x + y, x, y].filter((n) => n !== rest) });
+    if (made) return { kind: 'balance', known, against: [x, y], practice, fish: made.offered, way: made.at };
+  }
+  return null;
 }
 
 /** Turns a problem into an order, or null when the numbers do not make a good one. */
 export function toOrder(problem: Problem, level: number, rng: Rng): Order | null {
   const { operation, a, b, c, missing, skill } = problem;
-  const size = fishIn(level);
   if (operation === 'divide') return toCut(b, c, 'divide', level, rng);
-  if (operation === 'double') {
-    if (c < SMALLEST_GOAL) return null;
-    // To 20 the scale and the fish stay there too.
-    return { kind: 'exact', goal: c, boxes: { count: 2, each: a }, ...mixed(rng, school(rng, split(rng, c), c, size), 0), problem, most: 1, missing: false, scale: c <= 20 ? 20 : 100 };
-  }
-  if (operation === 'times') {
+  if (operation === 'double' || operation === 'times') {
+    const [count, each] = operation === 'double' ? [2, a] : [a, b];
     const table = Number(skill.slice('table'.length));
-    if (level >= 2 && rng.chance(0.4)) return toCut(table, c / table, 'times', level, rng);
-    if (a < 2 || b < 2 || c < SMALLEST_GOAL) return null;
-    return { kind: 'exact', goal: c, boxes: { count: a, each: b }, ...mixed(rng, school(rng, split(rng, c), c, size), 0), problem, most: 1, missing: false, scale: 100 };
+    if (table > 2 && table % 5 !== 0 && level >= 2 && rng.chance(0.4)) return toCut(table, c / table, 'times', level, rng);
+    if (count < 2 || each < 2 || c < SMALLEST_GOAL) return null;
+    return toCatch(rng, level, splitIn(rng, c), { boxes: { count, each }, problem });
   }
-
-  const goal = operation === 'minus' && missing === 'c' ? c : Math.max(a, b, c);
-  const largest = Math.max(a, b, c);
-  const scale = largest <= 20 ? 20 : largest <= 100 ? 100 : 1000;
-  if (goal < SMALLEST_GOAL) return null;
-  if (operation === 'minus' && missing === 'c') {
-    // Too much hangs there already: some of it has to go back.
-    if (b < 1 || b === c) return null;
-    const hanging = [b, ...split(rng, c)];
-    const others = school(rng, hanging, c, size).slice(hanging.length);
-    return { kind: 'exact', goal, boxes: null, ...mixed(rng, [...hanging, ...others], hanging.length), problem, most: 0, missing: false, scale };
+  if (Math.max(a, b, c) < SMALLEST_GOAL) return null;
+  if (operation === 'minus' && missing !== 'a') {
+    // What hangs there, and what the harbour wants: one of the two others is asked for.
+    const goal = missing === 'c' ? b : c;
+    if (goal < 1 || goal >= a) return null;
+    if (a <= 20 && a > FEWEST_HANGING) return { kind: 'release', has: a, goal, problem };
+    const other = missing === 'c' ? c : b;
+    return (a > 20
+      ? toTakeOff(rng, level, problem, a, goal)
+        // Too little would be left, so that little is taken off instead. The same numbers, with another one of them to find.
+        ?? (other > 0 ? toTakeOff(rng, level, { ...problem, missing: missing === 'c' ? 'b' : 'c', answer: goal }, a, other) : null)
+      : null) ?? toCatch(rng, level, pieces(rng, a - goal, false), { crate: goal, problem });
   }
-  const parts = operation === 'plus' ? [a, b] : [b, c];
-  if (parts.some((n) => n < 1)) return null;
-  // One of them hangs there already when the problem is to find what is missing.
-  const known = missing === 'c' ? 0 : 1;
-  const [first, second] = (known && missing === 'a' ? [parts[1], parts[0]] : parts) as [number, number];
-  // Later one of the fish is not there, and has to be made of two.
-  const pieces = level >= 3 && second >= 4 && rng.chance(0.5) ? split(rng, second) : [second];
-  const needed = [first, ...pieces];
-  const fish = school(rng, needed, goal, size, [second]);
-  return { kind: 'exact', goal, boxes: null, ...mixed(rng, fish, known), problem: null, most: pieces.length, missing: missing !== 'c', scale };
+  const parts = operation === 'plus' ? [a, b] as const : [b, c] as const;
+  if (parts[0] < 1 || parts[1] < 1) return null;
+  const later = level >= 3 && rng.chance(0.5);
+  if (operation === 'plus' && missing !== 'c') {
+    // One part is in a crate that cannot be opened.
+    const [crate, rest] = missing === 'a' ? [b, a] : [a, b];
+    const needed = pieces(rng, rest, later);
+    return toCatch(rng, level, needed, { crate, problem, most: needed.length - 1 });
+  }
+  const told = operation === 'minus' ? problem : null;
+  // 10 is never a fish, but it can be in the crate.
+  const [crate, rest] = parts[0] === TOO_EASY ? parts : parts[1] === TOO_EASY ? [parts[1], parts[0]] : [0, 0];
+  if (crate > 0) return toCatch(rng, level, pieces(rng, rest, later), { crate, problem, most: 0 });
+  const [first, second] = rng.shuffle(parts) as [number, number];
+  const needed = [first, ...pieces(rng, second, later)];
+  return toCatch(rng, level, needed, { problem: told, most: told ? 0 : needed.length - 1 });
 }
 
-/** The orders of a level. `choose` gives problems that suit the player. */
-export function ordersFor(choose: (count: number) => readonly Problem[], level: number, rng: Rng, count = ORDERS_PER_LEVEL): Order[] {
+/** The orders of a level. `choose` gives what suits the player. */
+export function ordersFor(choose: (count: number) => readonly Practice[], level: number, rng: Rng, count = ORDERS_PER_LEVEL): Order[] {
   const orders: Order[] = [];
   for (let tries = 0; tries < 20 && orders.length < count; tries += 1) {
-    for (const problem of choose(count)) {
-      const made = toOrder(problem, level, rng);
-      if (made && orders.length < count) orders.push(made);
+    for (const practice of choose(count)) {
+      const made = hasEquations(practice.skill) ? toOrder(makeProblem(practice.skill, rng, practice.fact), level, rng) : toBalance(practice, rng);
+      // Nothing is asked twice in a row.
+      const before = orders.at(-1);
+      const again = made && before && made.kind === before.kind && 'goal' in made && 'goal' in before && made.goal === before.goal;
+      if (made && !again && orders.length < count) orders.push(made);
     }
   }
-  while (orders.length < count) orders.push(toOrder(problemOf('plus', 8, 3 + orders.length), 1, rng)!);
+  for (let more = 1; orders.length < count; more += 1) {
+    const made = toOrder(problemOf('plus', 7, 2 + (more % 7)), 1, rng);
+    if (made) orders.push(made);
+  }
   return orders;
 }
 
-export type Outcome =
-  /** Below zero is too little, above is too much. */
-  | { kind: 'weight'; total: number; off: number }
-  /** A fish that does not divide, and what is left of it. */
-  | { kind: 'left'; weight: number; left: number }
-  /** All that hang there divide, but there are more in the sea. */
-  | { kind: 'more' }
-  | { kind: 'right'; total: number };
+/** `left` is a fish that does not divide. `more`: all that were taken divide, but there are more of them. */
+export type Outcome = 'right' | 'little' | 'much' | 'left' | 'more';
 
-export function deliver(order: Order, caught: readonly number[]): Outcome {
-  const weights = caught.map((i) => order.fish[i]!);
-  const total = sum(weights);
-  if (order.kind === 'exact') return total === order.goal ? { kind: 'right', total } : { kind: 'weight', total, off: total - order.goal };
-  const wrong = weights.find((n) => n % order.each !== 0);
-  if (wrong !== undefined) return { kind: 'left', weight: wrong, left: wrong % order.each };
-  return weights.length < order.fish.filter((n) => n % order.each === 0).length ? { kind: 'more' } : { kind: 'right', total };
+const weightOf = (fish: readonly number[], places: readonly number[]): number => places.reduce((total, i) => total + fish[i]!, 0);
+
+/** What the fish in an answer must weigh together. */
+const asked = (order: Exclude<Order, Cut>): number => {
+  switch (order.kind) {
+    case 'catch': return order.goal - order.crate;
+    case 'balance': return order.against[0] + order.against[1] - order.known;
+    default: return order.has - order.goal;
+  }
+};
+
+export function deliver(order: Order, answer: Answer): Outcome {
+  if (order.kind === 'cut') {
+    if (answer.some((i) => order.fish[i]! % order.each !== 0)) return 'left';
+    return answer.length < order.way.length ? 'more' : 'right';
+  }
+  const off = (order.kind === 'release' ? answer[0] ?? 0 : weightOf(order.fish, answer)) - asked(order);
+  if (off === 0) return 'right';
+  // What is taken off too little hangs there too much.
+  return (order.kind === 'off' || order.kind === 'release' ? off > 0 : off < 0) ? 'little' : 'much';
 }
 
-/** The problems in an order that is filled, as the player filled it. */
-export function problemsIn(order: Order, caught: readonly number[]): Problem[] {
-  const weights = caught.map((i) => order.fish[i]!);
-  if (order.kind === 'cut') {
-    return weights.map((n) => (order.as === 'times' ? problemOf('times', n / order.each, order.each) : problemOf('divide', n, order.each)));
-  }
-  let at = weights[0]!;
-  const sums = weights.slice(1).map((n, i) => {
-    const step = problemOf('plus', at, n, order.missing && i === weights.length - 2 ? 'b' : 'c');
-    at += n;
-    return step;
-  });
-  return [...(order.problem ? [order.problem] : []), ...(order.most > 0 ? sums.slice(-order.most) : [])];
+/** An answer that is right, and as much as possible like the one that was given. */
+export function rightAnswer(order: Order, given: Answer = []): Answer {
+  if (order.kind === 'release') return [asked(order)];
+  if (order.kind === 'cut') return [...given.filter((i) => order.way.includes(i)), ...order.way.filter((i) => !given.includes(i))];
+  return nearestWay(order.fish, asked(order), given, order.way);
+}
+
+/** What hangs there, or is off, when the second try starts. */
+export const afterMiss = (order: Order, given: Answer): Answer =>
+  (order.kind === 'release' ? [] : staysOf(order.fish, rightAnswer(order, given), given));
+
+/** What is told when an order is filled with this answer. */
+export function practisedIn(order: Order, answer: Answer): Practice[] {
+  if (order.kind === 'release' || order.kind === 'off') return [order.problem];
+  if (order.kind === 'balance') return [order.practice];
+  const weights = answer.map((i) => order.fish[i]!);
+  if (order.kind === 'cut') return weights.map((n) => (order.as === 'times' ? problemOf('times', n / order.each, order.each) : problemOf('divide', n, order.each)));
+  return [...(order.problem ? [order.problem] : []), ...(order.most > 0 ? sumsAlong(weights).slice(-order.most) : [])];
 }

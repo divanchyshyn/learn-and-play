@@ -1,20 +1,21 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { ReactNode, RefObject } from 'react';
-import { DoubleSide, MathUtils, PlaneGeometry } from 'three';
-import type { BufferGeometry, Group, Mesh } from 'three';
+import { DoubleSide, MathUtils, Object3D, PlaneGeometry } from 'three';
+import type { BufferGeometry, Group, InstancedMesh, Mesh } from 'three';
 import { useWords } from '../../language/useLanguage';
 import { boatWindows, FitCamera, Glow, Hills, Model, Sign, Stage, Surface, Water } from '../../three';
 import type { Extra, Lamp } from '../../three';
 import { useReducedMotion } from '../../ui';
+import { herringShape } from '../../three/life/animals';
 import { fishOf, lengthOf } from '../../three/life/fish';
 import { Drifting, Gulls, Particles, Visitors } from './LifeScene';
 import type { Spray } from './LifeScene';
-import { BACK, BEAM, BOARD, boat, DISPLAY, find, FRONT, lineShape, MIDDLE, reef, sand, weed } from './models';
-import type { Order, Outcome } from './rules';
+import { arm, BACK, BEAM, BOARD, boat, crate, CRATE, DISPLAY, find, FRONT, lineShape, looseAt, MIDDLE, plumb, rail, reef, ropes, sand, sideBar, SIDES, weed } from './models';
+import type { Answer, Order, Outcome } from './rules';
 import { BELOW, swimmer, tick } from '../../three/sea';
 import { farWater, moveHull, nearWater, ripple, SAND, SUNK } from './sea';
-import { scaleText, sumOf, WORDS } from './words';
+import { sumOf, WORDS } from './words';
 import styles from './Play.module.css';
 
 /** The picture looks away from the evening sun, so that it shines on the boat and the fish. */
@@ -29,14 +30,32 @@ interface Props {
   order: Order;
   /** Counts the orders, so that a new boat comes for each. */
   trip: number;
-  caught: readonly number[];
+  answer: Answer;
+  /** What the scale shows when it has come to rest. Null before that. */
   outcome: Outcome | null;
+  /** It has been let go, and swings. */
+  weighing: boolean;
+  /** The catch is right, and the boat goes home with it. */
+  leaves: boolean;
   onFish: (fish: number) => void;
   label: string;
 }
 
-/** Where the boat is, for the catch that hangs from it. */
-type Moored = RefObject<{ x: number; y: number }>;
+/** The fish that hang on the scale. */
+function hangingOf(order: Order, answer: Answer): readonly number[] {
+  if (order.kind === 'release') return [];
+  return order.kind === 'off' ? order.fish.map((_, i) => i).filter((i) => !answer.includes(i)) : answer;
+}
+
+/** Where the catch can hang: the middle, and how far to each side. A crate takes the left end. */
+function roomOf(order: Order): { x: number; y: number; half: number } {
+  if (order.kind === 'balance') return { x: BEAM.x - SIDES.out + CRATE.wide / 2 + 0.04, y: SIDES.bar, half: SIDES.half - CRATE.wide / 2 - 0.02 };
+  const taken = order.kind === 'catch' && order.crate > 0 ? 1.05 : 0;
+  return { x: BEAM.x + taken / 2, y: BEAM.y, half: BEAM.half - taken / 2 };
+}
+
+/** Where the boat is, for the catch that hangs from it, and how far the beam hangs below its place. */
+type Moored = RefObject<{ x: number; y: number; sag: number }>;
 
 const smooth = (t: number): number => {
   const s = MathUtils.clamp(t, 0, 1);
@@ -44,7 +63,7 @@ const smooth = (t: number): number => {
 };
 
 /** One fish: it swims at its place, or hangs from the beam on a line. */
-function Fish({ weight, heaviest, place, count, hangs, moored, spray, onPress }: { weight: number; heaviest: number; place: number; count: number; hangs: { nr: number; of: number } | null; moored: Moored; spray: RefObject<Spray | null>; onPress: () => void }) {
+function Fish({ weight, heaviest, place, count, hangs, room, moored, spray, onPress }: { weight: number; heaviest: number; place: number; count: number; hangs: { nr: number; of: number } | null; room: { x: number; y: number; half: number }; moored: Moored; spray: RefObject<Spray | null>; onPress: () => void }) {
   const calm = useReducedMotion();
   const invalidate = useThree((state) => state.invalidate);
   const whole = useRef<Group>(null);
@@ -69,11 +88,11 @@ function Fish({ weight, heaviest, place, count, hangs, moored, spray, onPress }:
   /** From 0 in the sea to 1 on the beam, and along the beam. */
   const up = useRef(hangs ? 1 : 0);
   const along = useRef<number | null>(null);
-  const space = hangs ? Math.min(0.85, (BEAM.half * 2) / hangs.of) : 0;
+  const space = hangs ? Math.min(0.85, (room.half * 2) / hangs.of) : 0;
   /** Seconds since it came, and since it last dripped or let a bubble go. */
   const age = useRef(0);
   const wet = useRef(0);
-  const goalX = hangs ? BEAM.x + (hangs.nr - (hangs.of - 1) / 2) * space : null;
+  const goalX = hangs ? room.x + (hangs.nr - (hangs.of - 1) / 2) * space : null;
   const goal = hangs ? 1 : 0;
   useEffect(() => invalidate(), [goal, goalX, invalidate]);
 
@@ -86,6 +105,7 @@ function Fish({ weight, heaviest, place, count, hangs, moored, spray, onPress }:
     // It swims in from the side that it looks away from, one after another.
     const comes = calm || hangs ? 1 : 1 - (1 - MathUtils.clamp((age.current - place * 0.13) / 1.9, 0, 1)) ** 3;
     const beamX = (along.current ?? home.x) + moored.current.x;
+    const beamY = room.y + moored.current.y - moored.current.sag;
     const time = calm ? 0 : clock.elapsedTime;
     // First it turns towards the line, then it goes straight up along the side of the boat.
     const across = smooth(t / 0.45);
@@ -95,7 +115,7 @@ function Fish({ weight, heaviest, place, count, hangs, moored, spray, onPress }:
     const free = 1 - turn;
     const swing = calm ? 0 : Math.sin(time * 1.3 + place) * 0.03 * rise;
     const x = MathUtils.lerp(home.x + drift * 0.14 - ahead * 7 * (1 - comes), beamX, across) + swing * long * 0.5;
-    const y = MathUtils.lerp(home.y + (calm ? 0 : Math.sin(time * 0.7 + place) * 0.07), BEAM.y + moored.current.y - 0.28 - long / 2, rise);
+    const y = MathUtils.lerp(home.y + (calm ? 0 : Math.sin(time * 0.7 + place) * 0.07), beamY - 0.28 - long / 2, rise);
     const z = MathUtils.lerp(home.z, BEAM.z, across);
     const before = whole.current!.position.y;
     whole.current!.position.set(x, y, z);
@@ -120,8 +140,8 @@ function Fish({ weight, heaviest, place, count, hangs, moored, spray, onPress }:
     const mouth = { x: x + Math.cos(angle) * ahead * long * 0.49, y: y + Math.sin(angle) * ahead * long * 0.49 };
     const thread = line.current!;
     thread.visible = t > 0;
-    const [dx, dy] = [mouth.x - beamX, mouth.y - (BEAM.y + moored.current.y)];
-    thread.position.set(beamX, BEAM.y + moored.current.y, z);
+    const [dx, dy] = [mouth.x - beamX, mouth.y - beamY];
+    thread.position.set(beamX, beamY, z);
     thread.scale.set(1, Math.hypot(dx, dy), 1);
     thread.rotation.z = Math.atan2(dx, -dy);
     // It fights while it is hauled, and hangs still afterwards.
@@ -156,24 +176,112 @@ const LIT: Lamp[] = [{ at: [0.6, 3.67, MIDDLE] }, { at: [0.6, 3.47, MIDDLE] }, {
 const GREEN = lamps('#7dff9f');
 const RED = lamps('#ff8a5c');
 
-/** Comes in from the sea, rocks a little, and leaves with a catch that is right. */
-function Boat({ order, caught, outcome, moored }: { order: Order; caught: readonly number[]; outcome: Outcome | null; moored: Moored }) {
+/** What the scale says: what hung there from the start, and then nothing until it is let go. */
+function textOn(order: Order, answer: Answer, outcome: Outcome | null, scale: Record<Outcome, string>): string {
+  if (outcome) return scale[outcome];
+  if (order.kind === 'cut' || order.kind === 'balance') return order.kind === 'cut' ? '–' : '= ?';
+  if (answer.length > 0) return '? kg';
+  return `${order.kind === 'catch' ? order.crate : order.has} kg`;
+}
+
+/** How far the beam hangs down, or the arm turns to the side of the catch: too much hangs low. */
+const SAGS: Record<Outcome, number> = { right: 0, little: -0.13, much: 0.24, left: 0.1, more: -0.13 };
+const TILT = 0.13;
+
+/** A crate with its weight on it. */
+const Crate = ({ kilos, x }: { kilos: number; x: number }) => (
+  <group position-x={x}>
+    <Model make={crate} />
+    <Sign text={String(kilos)} height={0.56} position={[0, -CRATE.down, 0.32]} />
+  </group>
+);
+
+/** Equal fish of 1 kg on the beam. Those that are let go fall into the sea, and come up again if it was wrong. */
+function Loose({ has, gone, moored, spray }: { has: number; gone: number; moored: Moored; spray: RefObject<Spray | null> }) {
   const calm = useReducedMotion();
   const invalidate = useThree((state) => state.invalidate);
-  const { sign } = useWords(WORDS);
+  const mesh = useRef<InstancedMesh>(null);
+  const skin = useMemo(() => swimmer({}), []);
+  useEffect(() => () => skin.material.dispose(), [skin]);
+  const makeRopes = useCallback(() => ropes(has), [has]);
+  const dummy = useMemo(() => new Object3D(), []);
+  /** For each: seconds since it was let go, below zero while it waits for its turn. And how far it is up again, where 1 is in its place. */
+  const { times, risen } = useMemo(() => ({ times: new Float32Array(has), risen: new Float32Array(has).fill(1) }), [has]);
+  const before = useRef(0);
+  useEffect(() => {
+    for (let i = 0; i < has; i += 1) {
+      // One after another, the last one first.
+      if (i >= has - gone) times[i] = calm ? 99 : (i + 1 - has) * 0.05;
+      else if (i >= has - before.current) risen[i] = calm ? 1 : (i + before.current - has) * -0.05;
+    }
+    before.current = gone;
+    invalidate();
+  }, [gone, has, times, risen, calm, invalidate]);
+  useFrame(({ clock }, delta) => {
+    const pass = Math.min(delta, 0.05);
+    skin.beat.value = calm ? 0 : clock.elapsedTime * 3;
+    for (let i = 0; i < has; i += 1) {
+      const [x, y, z] = looseAt(i);
+      let [fall, drift, turn] = [0, 0, Math.PI / 2];
+      if (i >= has - gone) {
+        const was = times[i]!;
+        const time = times[i] = was + pass;
+        const wet = Math.sqrt((BEAM.y + y) / 4.9);
+        if (was < wet && time >= wet && !calm) {
+          spray.current?.splash(BEAM.x + x + moored.current.x, z, 0.35);
+          ripple(BEAM.x + x);
+        }
+        const falls = Math.max(0, Math.min(time, wet));
+        const swims = Math.max(0, time - wet);
+        fall = 4.9 * falls * falls + 1.6 * (1 - Math.exp(-swims * 2));
+        drift = swims * swims * 1.5;
+        turn = (Math.PI / 2) * (1 - smooth(swims / 0.7));
+      } else if (risen[i]! < 1) {
+        // Hauled up again from below the picture.
+        risen[i] = Math.min(1, risen[i]! + pass / HAUL);
+        fall = 8 * (1 - smooth(risen[i]!));
+      }
+      dummy.position.set(x + drift, y - 0.36 - fall, z);
+      dummy.rotation.set(0, 0, turn);
+      dummy.scale.setScalar(0.72);
+      dummy.updateMatrix();
+      mesh.current!.setMatrixAt(i, dummy.matrix);
+    }
+    mesh.current!.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <>
+      <Model make={makeRopes} castShadow={false} />
+      <instancedMesh layers-mask={BELOW} ref={mesh} args={[herringShape(), skin.material, has]} frustumCulled={false} castShadow />
+    </>
+  );
+}
+
+/** Comes in from the sea, rocks a little, and leaves with a catch that is right. */
+function Boat({ order, answer, outcome, weighing, leaves, moored, spray }: Omit<Props, 'label' | 'onFish' | 'trip'> & { moored: Moored; spray: RefObject<Spray | null> }) {
+  const calm = useReducedMotion();
+  const invalidate = useThree((state) => state.invalidate);
+  const { sign, scale } = useWords(WORDS);
   const hull = useRef<Group>(null);
+  const beam = useRef<Group>(null);
+  const turning = useRef<Group>(null);
+  const [near, far] = [useRef<Group>(null), useRef<Group>(null)];
   const done = useRef(0);
-  const right = outcome?.kind === 'right';
+  const swing = useRef({ at: 0, speed: 0 });
+  const balance = order.kind === 'balance';
+  const right = outcome === 'right';
+  // Until it is let go, a side with a gap hangs high, and says nothing about what was put there.
+  const rest = balance ? (outcome ? { right: 0, little: -TILT, much: TILT, left: 0, more: 0 }[outcome] : -TILT * 0.8) : outcome ? SAGS[outcome] : 0;
   const windows = useMemo(() => boatWindows(), []);
   useEffect(() => () => windows.dispose(), [windows]);
-  useEffect(() => invalidate(), [right, invalidate]);
+  useEffect(() => invalidate(), [leaves, rest, weighing, invalidate]);
   useFrame(({ clock }, delta) => {
     const at = moored.current;
     const pass = Math.min(delta, 0.1);
     const before = at.x;
     if (calm) at.x = 0;
     else {
-      done.current = right ? done.current + pass : 0;
+      done.current = leaves ? done.current + pass : 0;
       const away = done.current - STAYS;
       at.x = away > 0 ? 0.9 * away * away * 1.6 : MathUtils.damp(at.x, 0, 3.2, pass);
       at.y = Math.sin(clock.elapsedTime * 1.1) * 0.03;
@@ -183,14 +291,48 @@ function Boat({ order, caught, outcome, moored }: { order: Order; caught: readon
     hull.current!.position.set(at.x, at.y, 0);
     // The bow lifts when it goes fast.
     hull.current!.rotation.z = calm ? 0 : Math.sin(clock.elapsedTime * 0.8) * 0.01 + Math.min(4, Math.abs(speed)) * 0.012;
+    // A spring: it swings while it weighs, and comes to rest where the weight says.
+    const now = swing.current;
+    if (calm) now.at = rest;
+    else {
+      const shakes = weighing ? Math.sin(clock.elapsedTime * 11) * (balance ? 1.6 : 2.6) : 0;
+      for (let left = pass; left > 0; left -= 1 / 60) {
+        const part = Math.min(left, 1 / 60);
+        now.speed += ((rest - now.at) * 60 - now.speed * 6 + shakes) * part;
+        now.at += now.speed * part;
+      }
+    }
+    if (balance) {
+      turning.current!.rotation.z = now.at;
+      at.sag = Math.sin(now.at) * SIDES.out;
+      near.current!.position.set(BEAM.x - Math.cos(now.at) * SIDES.out, SIDES.bar - at.sag, BEAM.z);
+      far.current!.position.set(BEAM.x + Math.cos(now.at) * SIDES.out, SIDES.bar + at.sag, BEAM.z);
+    } else {
+      at.sag = now.at;
+      beam.current!.position.y = -now.at;
+    }
   });
+  const text = textOn(order, answer, outcome, scale);
   return (
     <group ref={hull}>
       <Model make={boat} />
+      {balance ? (
+        <>
+          <group position={[BEAM.x, SIDES.pivot, BEAM.z]}><Model make={plumb} /><group ref={turning}><Model make={arm} /></group></group>
+          <group ref={near}><Model make={sideBar} /><Crate kilos={order.known} x={-SIDES.half + CRATE.wide / 2} /></group>
+          <group ref={far}><Model make={sideBar} />{order.against.map((kilos, i) => <Crate key={i} kilos={kilos} x={(i - 0.5) * (CRATE.wide + 0.06)} />)}</group>
+        </>
+      ) : (
+        <group ref={beam}>
+          <Model make={rail} />
+          {order.kind === 'catch' && order.crate > 0 && <group position={[BEAM.x - BEAM.half + 0.46, BEAM.y, BEAM.z]} scale={1.15}><Crate kilos={order.crate} x={0} /></group>}
+          {order.kind === 'release' && <group position={[BEAM.x, BEAM.y, BEAM.z]}><Loose has={order.has} gone={answer[0] ?? 0} moored={moored} spray={spray} /></group>}
+        </group>
+      )}
       <mesh geometry={windows} position-z={MIDDLE}><meshStandardMaterial color="#2b1c0c" emissive="#ffb35c" emissiveIntensity={0.95} roughness={0.15} /></mesh>
       <Glow lamps={LIT} size={0.75} />
       <Sign text={sign(order)} height={order.kind === 'cut' ? 0.35 : 0.54} position={[...BOARD]} colour="#fff6e0" background={null} glow={0.8} />
-      <Sign text={scaleText(order, caught, outcome)} height={0.5} position={[...DISPLAY]} colour={right ? '#5dff8c' : '#ffb02e'} background={null} glow={1} />
+      <Sign text={text} height={Math.min(0.5, 3.1 / text.length)} position={[...DISPLAY]} colour={right ? '#5dff8c' : '#ffb02e'} background={null} glow={1} />
       {outcome && <Glow lamps={right ? GREEN : RED} size={0.9} />}
     </group>
   );
@@ -204,19 +346,23 @@ function Sunk({ make, extra, shadow = false }: { make: () => BufferGeometry; ext
 }
 
 /** The boat that came for this order, its catch, and what lies on the bottom this time. */
-function Visit({ order, trip, caught, outcome, onFish }: Omit<Props, 'label'>) {
+function Visit({ trip, onFish, ...rest }: Omit<Props, 'label'>) {
+  const { order, answer } = rest;
   const calm = useReducedMotion();
-  const moored = useRef({ x: calm ? 0 : -8, y: 0 });
+  const moored = useRef({ x: calm ? 0 : -8, y: 0, sag: 0 });
   const spray = useRef<Spray>(null);
   const lost = useCallback(() => find(trip), [trip]);
+  const room = useMemo(() => roomOf(order), [order]);
+  const fish = order.kind === 'release' ? [] : order.fish;
+  const hanging = hangingOf(order, answer);
   return (
     <>
       <Sunk make={lost} extra={SUNK} shadow />
       <Particles ref={spray} />
-      <Boat order={order} caught={caught} outcome={outcome} moored={moored} />
-      {order.fish.map((weight, i) => {
-        const nr = caught.indexOf(i);
-        return <Fish key={i} weight={weight} heaviest={Math.max(...order.fish)} place={i} count={order.fish.length} hangs={nr < 0 ? null : { nr, of: caught.length }} moored={moored} spray={spray} onPress={() => onFish(i)} />;
+      <Boat {...rest} moored={moored} spray={spray} />
+      {fish.map((weight, i) => {
+        const nr = hanging.indexOf(i);
+        return <Fish key={i} weight={weight} heaviest={Math.max(...fish)} place={i} count={fish.length} hangs={nr < 0 ? null : { nr, of: hanging.length }} room={room} moored={moored} spray={spray} onPress={() => onFish(i)} />;
       })}
     </>
   );
@@ -260,7 +406,7 @@ export function Scene(props: Props) {
   const { label, ...rest } = props;
   const calm = useReducedMotion();
   const { sign } = useWords(WORDS);
-  const fallback = <p className={styles.plain}>{sign(rest.order)}<br />{sumOf(rest.order, rest.caught) || '–'}</p>;
+  const fallback = <p className={styles.plain}>{sign(rest.order)}<br />{sumOf(rest.order, rest.answer) || '–'}</p>;
   return (
     <Stage label={label} still={calm} shadowReach={8} fallback={fallback}>
       <World>

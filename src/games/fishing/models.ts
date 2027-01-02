@@ -25,7 +25,7 @@ const dark = finish.darkSteel;
 const yellow = finish.painted(paint.safetyYellow, 0.4);
 const board = (colour: string): Finish => ({ colour, roughness: 0.95, metalness: 0, wear: 0 });
 
-/** The weighing gear on the boat: two davits reach out over the side, and carry the scale and the beam. */
+/** The weighing gear on the boat: two davits reach out over the side, and carry the scale. */
 export function weighingGear(): BufferGeometry {
   const solid = new Solid();
   const side = MIDDLE + 0.72;
@@ -37,13 +37,87 @@ export function weighingGear(): BufferGeometry {
   solid.add(box(2.7, 0.12, 0.12, 0.02).translate(BEAM.x, 3.86, BEAM.z), yellow);
   // The scale: a black display in a yellow case.
   solid.add(box(2.02, 0.74, 0.16, 0.05).translate(DISPLAY[0], DISPLAY[1], BEAM.z), yellow).add(box(1.84, 0.58, 0.04, 0.02).translate(DISPLAY[0], DISPLAY[1], BEAM.z + 0.08), board('#05090c'));
-  for (const x of [-0.6, 0.6]) solid.add(rod([BEAM.x + x, 3.06, BEAM.z], [BEAM.x + x * 1.9, BEAM.y, BEAM.z], 0.016, 6), steel);
-  solid.add(rod([BEAM.x - BEAM.half, BEAM.y, BEAM.z], [BEAM.x + BEAM.half, BEAM.y, BEAM.z], 0.045, 10), steel);
-  for (let i = -4; i <= 4; i += 1) solid.add(cable([[0, 0.02, 0], [0.05, -0.08, 0], [0, -0.13, 0], [-0.05, -0.08, 0]], 0.012, 10, 5).translate(BEAM.x + i * 0.425, BEAM.y - 0.03, BEAM.z), dark);
-  for (const x of [-1, 1]) solid.add(turned([[-0.05, 0], [-0.05, 0.08], [0.05, 0.08], [0.05, 0]], 14).rotateZ(Math.PI / 2).translate(BEAM.x + x * BEAM.half, BEAM.y, BEAM.z), yellow);
   // The board with the order, on two frames from the roof.
   for (const x of [1.35, 1.7]) solid.add(rod([x, 2.05, MIDDLE + 0.45], [x + 0.2, 2.75, BOARD[2] - 0.08], 0.028), dark);
   solid.add(box(2.24, 0.72, 0.06, 0.03).translate(BOARD[0], BOARD[1], BOARD[2] - 0.05), yellow).add(box(2.12, 0.6, 0.04, 0.02).translate(BOARD[0], BOARD[1], BOARD[2] - 0.025), board('#0b3a30'));
+  return solid.build();
+}
+
+/** The beam the catch hangs from, under the scale. It moves with the weight, so its rods go up into the scale. */
+export function rail(): BufferGeometry {
+  const solid = new Solid();
+  for (const x of [-0.6, 0.6]) solid.add(rod([BEAM.x + x, 3.36, BEAM.z], [BEAM.x + x * 1.9, BEAM.y, BEAM.z], 0.016, 6), steel);
+  solid.add(rod([BEAM.x - BEAM.half, BEAM.y, BEAM.z], [BEAM.x + BEAM.half, BEAM.y, BEAM.z], 0.045, 10), steel);
+  for (let i = -4; i <= 4; i += 1) solid.add(cable([[0, 0.02, 0], [0.05, -0.08, 0], [0, -0.13, 0], [-0.05, -0.08, 0]], 0.012, 10, 5).translate(BEAM.x + i * 0.425, BEAM.y - 0.03, BEAM.z), dark);
+  for (const x of [-1, 1]) solid.add(turned([[-0.05, 0], [-0.05, 0.08], [0.05, 0.08], [0.05, 0]], 14).rotateZ(Math.PI / 2).translate(BEAM.x + x * BEAM.half, BEAM.y, BEAM.z), yellow);
+  return solid.build();
+}
+
+/** The scale with two sides: how far out each side hangs, where the arm turns, and the bars that things hang from. */
+export const SIDES = { out: 1.28, pivot: 3.02, bar: 2.42, half: 0.84 } as const;
+
+/** The arm, turning around the origin, with a pointer that hangs straight down when it is level. */
+export function arm(): BufferGeometry {
+  const solid = new Solid();
+  for (const z of [-0.05, 0.05]) solid.add(beam([-SIDES.out - 0.1, 0, z], [SIDES.out + 0.1, 0, z], 0.09, 0.03), yellow);
+  solid.add(rod([0, 0, -0.13], [0, 0, 0.13], 0.075, 16), dark).add(beam([0, 0, 0.1], [0, -0.5, 0.1], 0.035, 0.015), finish.painted('#a5301e', 0.1));
+  for (const x of [-SIDES.out, SIDES.out]) solid.add(rod([x, 0, -0.09], [x, 0, 0.09], 0.05, 12), dark);
+  return solid.build();
+}
+/** What hangs under the middle and stands still, for the pointer to point at. */
+export function plumb(): BufferGeometry {
+  const solid = new Solid().add(box(0.13, 0.36, 0.05, 0.01).translate(0, 0.16, -0.1), yellow);
+  for (const x of [-0.16, 0.16]) solid.add(rod([x, -0.56, 0.1], [x * 0.35, -0.56, 0.1], 0.014, 6), finish.painted('#e8e6dc', 0.1));
+  return solid.build();
+}
+/** One of the bars, with its two rods up to the arm. The bar is at y = 0. */
+export function sideBar(): BufferGeometry {
+  const { half, pivot, bar: at } = SIDES;
+  const solid = new Solid().add(rod([-half, 0, 0], [half, 0, 0], 0.04, 10), steel);
+  for (const x of [-half * 0.75, half * 0.75]) solid.add(rod([0, pivot - at, 0], [x, 0, 0], 0.014, 6), steel);
+  for (let i = -2; i <= 2; i += 1) solid.add(cable([[0, 0.02, 0], [0.05, -0.08, 0], [0, -0.13, 0], [-0.05, -0.08, 0]], 0.012, 10, 5).translate(i * 0.34, -0.03, 0), dark);
+  return solid.build();
+}
+
+/** Width and height of the crate, and how far its middle is below what it hangs from. */
+export const CRATE = { wide: 0.78, high: 0.62, down: 0.66 } as const;
+/** A crate that is nailed shut and strapped, hanging from the origin. */
+export function crate(): BufferGeometry {
+  const solid = new Solid();
+  const { wide, high, down } = CRATE;
+  const deep = 0.56;
+  const planks = ['#8d7350', '#7f6546', '#96794f', '#86704e'];
+  solid.add(box(wide - 0.05, high - 0.05, deep - 0.05, 0.01).translate(0, -down, 0), { ...finish.timber, colour: '#54432e' });
+  for (let i = 0; i < 4; i += 1) {
+    const y = -down + high * ((i + 0.5) / 4 - 0.5);
+    for (const z of [-1, 1]) solid.add(box(wide, high / 4 - 0.012, 0.03, 0.006).translate(0, y, z * (deep / 2 - 0.01)), { ...finish.timber, colour: planks[i]! });
+    for (const x of [-1, 1]) solid.add(box(0.03, high / 4 - 0.012, deep - 0.04, 0.006).translate(x * (wide / 2 - 0.014), y, 0), { ...finish.timber, colour: planks[3 - i]! });
+    const z = deep * ((i + 0.5) / 4 - 0.5);
+    solid.add(box(wide, 0.03, deep / 4 - 0.01, 0.006).translate(0, -down + high / 2, z), { ...finish.timber, colour: planks[(i + 1) % 4]! });
+  }
+  // Steel straps all around, with a seal where they are closed.
+  for (const x of [-0.26, 0.26]) {
+    for (const z of [-1, 1]) solid.add(bar(0.05, high + 0.04, 0.008).translate(x, -down, z * (deep / 2 + 0.008)), steel);
+    for (const y of [-1, 1]) solid.add(bar(0.05, 0.008, deep + 0.03).translate(x, -down + y * (high / 2 + 0.018), 0), steel);
+    solid.add(box(0.09, 0.06, 0.03, 0.008).translate(x, -down + high / 2 - 0.07, deep / 2 + 0.02), finish.painted('#a5301e', 0.2));
+  }
+  for (const x of [-1, 1]) for (const z of [-1, 1]) solid.add(rod([0, -0.08, 0], [x * 0.3, -down + high / 2 + 0.02, z * 0.2], 0.012, 5), dark);
+  solid.add(turned([[-0.014, 0.045], [0, 0.06], [0.014, 0.045], [0, 0.03], [-0.014, 0.045]], 14).rotateX(Math.PI / 2).translate(0, -0.06, 0), steel);
+  return solid.build();
+}
+
+/** Where each of the fish of 1 kg hangs, as its nose seen from the middle of the beam: rows of ten, parted in fives. */
+export const looseAt = (i: number): readonly [x: number, y: number, z: number] => {
+  const place = i % 10;
+  return [(place - 4.5) * 0.345 + (place < 5 ? -0.09 : 0.09), i < 10 ? -0.2 : -1.14, i < 10 ? 0.06 : -0.08];
+};
+/** The lines they hang on. */
+export function ropes(count: number): BufferGeometry {
+  const solid = new Solid();
+  for (let i = 0; i < count; i += 1) {
+    const [x, y, z] = looseAt(i);
+    solid.add(rod([x, 0, z * 0.4], [x, y, z], 0.007, 4), board('#cfcdbf'));
+  }
   return solid.build();
 }
 

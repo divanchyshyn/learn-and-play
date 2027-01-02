@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { expectGoodLayout, watch } from './checks';
+import { fill, rightFish } from './scale';
 
 const purse = async (page: Page): Promise<number> => parseInt((await page.getByRole('banner').innerText()).match(/(\d+)\s*kr/)![1]!, 10);
 const home = (page: Page) => page.getByRole('banner').getByRole('link', { name: 'Til basen' }).click();
@@ -8,15 +9,7 @@ const home = (page: Page) => page.getByRole('banner').getByRole('link', { name: 
 /** Delivers the first catch in Tallfiske, right at once. */
 async function fish(page: Page): Promise<void> {
   await page.getByRole('link', { name: 'Tallfiske' }).click();
-  const goal = Number((await page.getByText(/^Havna vil ha akkurat/).innerText()).match(/\d+/)![0]);
-  const all = page.getByRole('group', { name: 'Fisk' }).getByRole('button');
-  const weights = (await all.allInnerTexts()).map((text) => parseInt(text, 10));
-  const right = Array.from({ length: 2 ** weights.length }, (_, set) => weights.map((_, i) => (set & (1 << i)) !== 0))
-    .find((set) => weights.reduce((sum, n, i) => sum + (set[i] ? n : 0), 0) === goal)!;
-  for (const [i, wanted] of right.entries()) {
-    if (((await all.nth(i).getAttribute('aria-pressed')) === 'true') !== wanted) await all.nth(i).click();
-  }
-  await page.getByRole('button', { name: 'Lever fangsten' }).click();
+  await fill(page, await rightFish(page));
   await expect(page.getByText(/^Akkurat!/)).toBeVisible();
   await home(page);
 }
