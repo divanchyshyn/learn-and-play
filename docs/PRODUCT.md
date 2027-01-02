@@ -144,6 +144,7 @@ is always Norwegian, because the site has one manifest.
 | **Hvelvet** `vault` | Find the one code of two or three digits that fits the clues, in three tries. A lamp by each clue says whether the last try met it. After the second miss one clue is drawn with what it leaves over | Sums and differences, doubles, tables, odd and even, larger and smaller, and clues about the number itself. Two dials at first, three later |
 | **Tallfiske** `fishing` | The harbour orders exactly 24 kg. Catch it from the sea below the boat, fill up beside a sealed crate, let go of what is too much, or make a scale with two sides balance. Now and then a shoal, a seal or jellyfish pass by | Sums and differences to 20, 100 and 1000, 8 + ? = 5 + 6, then 5 boxes of 6 kg, then only multiples of 4 |
 | **Slanger og stiger** `snakes-and-ladders` | For two, or against the computer. Roll two dice, choose plus or minus, and tap the square you land on. Every row runs left to right, so +10 is straight up | Plus and minus on the hundred board, then times |
+| **Ekkoloddet** `sonar` | Find the place on a sea chart and lower the sonar there. A right place draws a wreck on the recorder, and a print of it stays on the chart. The help is drawn on the chart itself | Squares such as C4, then the way from the boat with north, south, east and west, also back again, then how far it is from two or three buoys, and points such as (3, 5). The chart grows from 5 × 5 to 8 × 8 |
 
 ## Maths engine
 
@@ -156,7 +157,7 @@ to 1000 the ten times table. For a player who gets 95 % right, to 100 opens afte
 guessing. What sticks comes back now and then, and what went wrong comes back a few tasks later. A topic that goes wrong too
 often rests for a while, and what it builds on is practised instead.
 
-Maps, shapes, building, patterns and time are in the engine already, and appear when there is a game for them. Numbers, space
+Shapes, building, patterns and time are in the engine already, and appear when there is a game for them. Numbers, space
 and patterns then grow side by side: what is far ahead of the rest waits for it. [`LEARNING.md`](./LEARNING.md) says why.
 
 ## For voksne
