@@ -12,18 +12,22 @@ import { helpLines, showLines } from './lesson';
 import type { Lines } from './lesson';
 import { REVS, seconds } from './motion';
 import type { Drive } from './motion';
-import { drawLoad, helpOf, landsAt, makeBoard, openNumbers, problemsIn, rivalNow, rivalSign, showsAt, signsFrom, wayOf } from './rules';
-import type { Board, Load, Sign } from './rules';
+import { canMultiply, drawLoad, endOf, keyOf, landsAt, makeBoard, openNumbers, problemsIn, rivalNow, rivalUse, showsAt, usesFrom, wayOf } from './rules';
+import type { Board, Load, Use } from './rules';
 import { Scene } from './Scene';
 import type { Move } from './Scene';
-import { loadText, WORDS } from './words';
+import { WORDS } from './words';
 import type { Player } from './words';
 import styles from './Play.module.css';
 
-/** Milliseconds the other one looks at its crate, so that it can be read. */
+/** Milliseconds the other one looks at its crates, so that they can be read. */
 const THINKS = 1100;
-/** Seconds the quickest thoughtful player needs to choose a sign, place the flag and press. */
-const READING = 4;
+/** Seconds the quickest thoughtful player needs to choose two signs, place the flag and press. With the help there is only the flag. */
+const READING = [6, 4] as const;
+/** How the crates are used. Null is not chosen yet. */
+type Chosen = { readonly [K in keyof Use]: Use[K] | null };
+const NOTHING: Chosen = { first: null, second: null };
+const SIGNS = { first: ['+', '−'], second: ['+', '−', '×'] } as const;
 
 interface Turn {
   /** From 0, and both players together when there are two. */
@@ -37,7 +41,7 @@ interface Match {
   board: Board;
   turn: Turn;
   at: readonly [number, number];
-  /** What each crate said the last time. */
+  /** The crates of each player the last time, as `keyOf` gives them. */
   last: readonly [number, number];
 }
 
@@ -52,7 +56,7 @@ function sounds(drive: Drive, calm: boolean): void {
 /** What is written beside the picture on the board. */
 const Written = ({ lines }: Lines) => <p className={styles.written} aria-hidden="true">{lines.map((line) => <span key={line}>{line}</span>)}</p>;
 
-/** Two crawlers race up the side of a ship. Choose plus or minus for the crate, and put the flag on the square it leads to. */
+/** Two crawlers race up the side of a ship. Choose plus or minus for each crate, and put the flag on the square they lead to. */
 export default function Play({ level, chooseProblems, solveTask, finishLevel, nextTask, newSeed }: GameProps) {
   const t = useWords(WORDS);
   const misses = useWords(MISSES);
@@ -71,23 +75,23 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
   const [two, setTwo] = useState<boolean | null>(null);
   /** How the turns of the player have ended in this match. */
   const [ended, setEnded] = useState<readonly How[]>([]);
-  const [sign, setSign] = useState<Sign | null>(null);
+  const [use, setUse] = useState(NOTHING);
   /** The flag, and the try it was placed in: after a miss it is taken down. */
   const [placed, setPlaced] = useState<{ square: number; missed: number; typed: boolean } | null>(null);
   const [drive, setDrive] = useState<Move | null>(null);
   const [revs, setRevs] = useState(0);
-  /** What the computer does: it looks at its crate, and then it drives. */
+  /** What the computer does: it looks at its crates, and then it drives. */
   const [rival, setRival] = useState<{ load: Load; move: Move | null } | null>(null);
   const steps = useRef<HTMLDivElement>(null);
   /** The flag was moved with a key, so that Enter should be the next step, and not the sign once more. */
   const keyed = useRef(false);
 
   const from = at[who];
-  const way = useMemo(() => (sign === null ? null : wayOf(board, from, load, sign)), [board, from, load, sign]);
+  const way = useMemo(() => (use.first && use.second ? wayOf(board, from, load, use as Use) : null), [board, from, load, use]);
   const winner = at[0] === board.size ? 0 : at[1] === board.size ? 1 : null;
 
   const tries = useTries({
-    reading: READING,
+    reading: READING[placed?.missed ? 1 : 0],
     ready: two !== null && winner === null && rival === null,
     tell: (how) => {
       if (who === 0) setEnded((before) => [...before, how]);
@@ -108,8 +112,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     if (shown) sounds(shown, calm);
   }, [shown, calm]);
 
-  const known = way ? helpOf(way) : 0;
-  const help = useMemo(() => (phase === 'helping' && way ? { way, known } : null), [phase, way, known]);
+  const help = phase === 'helping' ? way : null;
   const flag = placed?.missed === missed && !showing ? placed.square : null;
   const ready = open && way !== null && flag !== null;
 
@@ -117,10 +120,10 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
   const pass = (now: Match, two: boolean) => {
     const number = now.turn.number + 1;
     const next = (two ? number % 2 : 0) as Player;
-    const last = now.turn.who === 0 ? [now.turn.load.squares, now.last[1]] as const : [now.last[0], now.turn.load.squares] as const;
+    const last = now.turn.who === 0 ? [keyOf(now.turn.load), now.last[1]] as const : [now.last[0], keyOf(now.turn.load)] as const;
     const made = drawLoad(board, now.at[next], { turn: two ? Math.floor(number / 2) : number, last: last[next] }, createRng(`${seed} ${number}`));
     setMatch({ ...now, last, turn: { number, who: next, load: made } });
-    setSign(null);
+    setUse(NOTHING);
     setPlaced(null);
     setDrive(null);
   };
@@ -147,7 +150,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     setMatch(deal(finished ? level + 1 : level));
     setTwo(null);
     setEnded([]);
-    setSign(null);
+    setUse(NOTHING);
     setPlaced(null);
     setDrive(null);
     return true;
@@ -164,7 +167,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     if (!rival) return;
     if (!rival.move) {
       const number = turn.number - 1;
-      const chosen = rivalSign(board, at[1], rival.load, rivalNow(board, at, ended).care, createRng(`${seed} looks ${number}`));
+      const chosen = rivalUse(board, at[1], rival.load, rivalNow(board, at, ended).care, createRng(`${seed} looks ${number}`));
       const taken = wayOf(board, at[1], rival.load, chosen)!;
       const made: Move = { id: number * 2 + 2, who: 1, way: taken, link: linkAt(board, taken.end) };
       sounds(made, calm);
@@ -173,7 +176,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     }
     const end = landsAt(board, rival.move.way.end);
     play(end === board.size ? 'clank' : 'click');
-    setMatch({ ...match, at: [at[0], end], last: [match.last[0], rival.load.squares] });
+    setMatch({ ...match, at: [at[0], end], last: [match.last[0], keyOf(rival.load)] });
     setRival(null);
   });
   useEffect(() => {
@@ -202,17 +205,24 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
   };
 
   /** Steps of the keys are counted from where the flag is, or from where the help stopped. */
-  const start = flag ?? help?.way.stops[known] ?? from;
+  const start = flag ?? help?.stops[help.known] ?? from;
   const put = (square: number, typed = false) => {
     if (!open || square < 1 || square > board.size || square === flag) return;
     play('click');
     setPlaced({ square, missed, typed });
   };
-  const choose = (chosen: Sign) => {
-    if (!open || missed > 0 || !wayOf(board, from, load, chosen)) return;
+  const uses = useMemo(() => usesFrom(board, from, load), [board, from, load]);
+  /** The first crate can have any sign that leads somewhere, and the second what goes with it. */
+  const fits = (which: keyof Use, mark: Use['second']): boolean =>
+    uses.some((one) => one[which] === mark && (which === 'first' || use.first === null || one.first === use.first));
+  const choose = (which: keyof Use, mark: Use['second']) => {
+    if (!open || missed > 0 || !fits(which, mark)) return;
     play('click');
-    setSign(chosen);
+    const chosen = { ...use, [which]: mark } as Chosen;
+    setUse(chosen.first && chosen.second && endOf(board, from, load, chosen as Use) === 0 ? { ...NOTHING, [which]: mark } : chosen);
   };
+  /** A sign from the keyboard is for the first crate that has none, and begins again when both have one. */
+  const typeSign = (mark: Use['second']) => choose(use.first === null || use.second !== null ? 'first' : 'second', mark);
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     if (!open || event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open]')) return;
@@ -222,8 +232,9 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
     else if (/^\d$/.test(key)) {
       const longer = placed?.typed && flag !== null ? flag * 10 + Number(key) : Number(key);
       put(longer <= board.size ? longer : Number(key), true);
-    } else if (key === '+') choose('+');
-    else if (key === '-' || key === '−') choose('−');
+    } else if (key === '+') typeSign('+');
+    else if (key === '-' || key === '−') typeSign('−');
+    else if (key === '*' || key === '×') choose('second', '×');
     else if (key === 'Enter' && !(event.target as Element).closest?.('button, a')) go();
     else return;
     event.preventDefault();
@@ -261,14 +272,13 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
   }
 
   const speaker = two ? who : null;
-  const question = rival ? (rival.move ? t.told(1, rival.move.way, rival.move.link) : t.computer(rival.load)) : t.ask(speaker, sign !== null, flag !== null);
+  const question = rival ? (rival.move ? t.told(1, rival.move.way, rival.move.link) : t.computer(rival.load)) : t.ask(speaker, way !== null, canMultiply(board, load), flag !== null);
   const won = way?.end === board.size;
   const helped = way ? helpLines(way, t) : { lines: [], says: '' };
   const done = way ? showLines(way, link, t) : helped;
-  const signs = signsFrom(board, from, load);
   const ownLoad = rival ? rival.load : load;
   const ownFrom = rival ? rival.move?.way.from ?? at[1] : from;
-  const ownSign = rival ? rival.move?.way.sign ?? null : sign;
+  const ownUse: Chosen = rival ? rival.move?.way.use ?? NOTHING : use;
   const stepKey = (by: -1 | 1 | 10 | -10, path: string) => (
     <Button aria-label={t.steps[by]} disabled={!open || start + by < 1 || start + by > board.size} onClick={() => put(start + by)}>
       <svg className={styles.arrow} viewBox="0 0 24 24" aria-hidden="true"><path d={path} /></svg>
@@ -288,10 +298,14 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
       >
         <div className={styles.sum} data-player={rival ? 1 : who}>
           <output className={styles.from} aria-label={t.stands(ownFrom)}>{ownFrom}</output>
-          {(['+', '−'] as const).map((mark) => (
-            <Button key={mark} aria-label={t.sign[mark]} aria-pressed={ownSign === mark} disabled={!open || missed > 0 || !signs.includes(mark)} onClick={() => choose(mark)}>{mark}</Button>
+          {(['first', 'second'] as const).map((which, i) => (
+            <div key={which} className={styles.part} role="group" aria-label={t.crate(ownLoad[i]!)}>
+              {SIGNS[which].map((mark) => (mark !== '×' || canMultiply(board, ownLoad)) && (
+                <Button key={mark} aria-label={`${t.sign[mark]} ${ownLoad[i]!}`} aria-pressed={ownUse[which] === mark} disabled={!open || missed > 0 || !fits(which, mark)} onClick={() => choose(which, mark)}>{mark}</Button>
+              ))}
+              <span key={`${turn.number} ${rival !== null}`} className={styles.crate}>{ownLoad[i]}</span>
+            </div>
           ))}
-          <span key={`${turn.number} ${rival !== null}`} className={styles.crate} role="img" aria-label={t.crate(ownLoad)}>{loadText(ownLoad)}</span>
         </div>
         <div ref={steps} className={styles.steps}>
           <div role="group" aria-label={t.flag}>

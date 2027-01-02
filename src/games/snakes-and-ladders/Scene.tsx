@@ -33,8 +33,8 @@ interface Props {
   /** Grows when an engine revs without getting anywhere. */
   revs: number;
   flag: number | null;
-  /** The part of the way that the help shows. */
-  help: { way: Way; known: number } | null;
+  /** The way whose first part the help shows. */
+  help: Way | null;
   /** The foot of a ladder that is locked. */
   locked: number | null;
   /** The flag can be placed. */
@@ -207,7 +207,7 @@ function World({ board, at, who, move, revs, flag: flagOn, help, locked, open, o
   const makeLamps = useCallback(() => lampsAt(size, all, shut), [size, all, shut]);
   const makeBarrier = useCallback(() => barrier(size, shut ?? 1), [size, shut]);
   const makeFlag = useCallback(() => flag(size, COLOURS[who]), [size, who]);
-  const makeStrip = useCallback(() => strip(size, help!.way, help!.known), [size, help]);
+  const makeStrip = useCallback(() => strip(size, help!), [size, help]);
   const glow = useMemo(() => {
     const [x, y] = lampSpot(size, shut ?? 1);
     return [{ at: [x, y, 0.4] as Point, colour: '#ff3a1c' }];
@@ -229,7 +229,7 @@ function World({ board, at, who, move, revs, flag: flagOn, help, locked, open, o
   };
 
   const spot = flagOn === null ? null : middleOf(size, flagOn);
-  const lit = move ? move.way.stops : help ? help.way.stops.slice(0, help.known + 1) : [at[who]];
+  const lit = move ? move.way.stops : help ? help.stops.slice(0, help.known + 1) : [at[who]];
   const [low, top] = [QUAY_TOP - 0.1, boardTop(size) + (size === 20 ? 1.5 : 0.25)];
   return (
     <>
@@ -276,7 +276,7 @@ function World({ board, at, who, move, revs, flag: flagOn, help, locked, open, o
 function Map({ board, at, who, move, flag: flagOn, help, locked, open, onSquare }: Omit<Props, 'label'>) {
   const rows = Array.from({ length: board.size / WIDE }, (_, i) => board.size / WIDE - 1 - i);
   const stands = at.map((square, player) => (move?.who === player ? move.link?.to ?? move.way.end : square));
-  const lit = new Set(move ? move.way.stops : help ? help.way.stops.slice(0, help.known + 1) : [at[who]]);
+  const lit = new Set(move ? move.way.stops : help ? help.stops.slice(0, help.known + 1) : [at[who]]);
   return (
     <div className={styles.map} data-open={open} onPointerDown={(event) => {
       const { square } = (event.target as Element).closest<HTMLElement>('[data-square]')?.dataset ?? {};

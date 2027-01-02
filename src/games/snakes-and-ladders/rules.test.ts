@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { chooseProblems, createRng, emptyMemory, problemOf } from '../../maths';
 import { helpLines, showLines } from './lesson';
-import { blindOn, drawLoad, hasNumber, helpOf, landsAt, legsOf, makeBoard, openNumbers, placeOf, playMatch, problemsIn, reachOf, rivalNow, rivalSign, showsAt, signsFrom, SKILLS_USED, wayOf } from './rules';
-import type { Board, Habits, Way } from './rules';
+import { blindOn, canMultiply, drawLoad, hasNumber, keyOf, landsAt, makeBoard, openNumbers, placeOf, playMatch, problemsIn, reachOf, rivalNow, rivalUse, showsAt, SKILLS_USED, usesFrom, wayOf } from './rules';
+import type { Board, Habits, Load, Use, Way } from './rules';
 import { WORDS } from './words';
 
 const OPEN = [
@@ -29,25 +29,33 @@ describe.each(OPEN)('a board to $size with tables $tables', (open) => {
     }
   });
 
-  it('has a crate that can be driven from every square at every turn, and that is never ten and never the same twice', () => {
+  it('has two crates that lead somewhere from every square at every turn, never ten and never the same twice', () => {
     for (const seed of SEEDS) {
       const rng = createRng(`crates ${seed}`);
-      const board = makeBoard(open, 'all', rng);
+      const board = makeBoard(open, seed % 2 === 0 ? 'all' : 'tens', rng);
       const from = 1 + (seed % (board.size - 1));
       let last = 0;
       for (let turn = 0; turn < 12; turn += 1) {
         const load = drawLoad(board, from, { turn, last }, rng);
-        if (load.squares === 10 || load.squares === last || load.squares < 2 || load.squares > reachOf(board)) throw new Error(`${load.squares} after ${last}`);
-        last = load.squares;
-        const signs = signsFrom(board, from, load);
-        if (signs.length === 0) throw new Error(`Nowhere to go from ${from} with ${load.squares}`);
-        for (const sign of signs) {
-          const way = wayOf(board, from, load, sign)!;
-          // The flag has one right square, and the problems that are told have it as their answer.
+        const [a, b] = load;
+        if (a === 10 || b === 10 || Math.min(a, b) < 2 || keyOf(load) === last || (a + b > reachOf(board))) throw new Error(`${a} and ${b} after ${last}`);
+        last = keyOf(load);
+        const uses = usesFrom(board, from, load);
+        // One way alone is no choice, and every sign that can be chosen has a way.
+        if (uses.length < 2) throw new Error(`Only ${uses.length} ways from ${from} with ${a} and ${b}`);
+        for (const use of uses) {
+          const way = wayOf(board, from, load, use)!;
           const problems = problemsIn(way);
-          expect(problems.at(-1)!.answer).toBe(way.end);
-          expect(problems.every(({ a, b, c }) => Math.max(a, b, c) <= board.size)).toBe(true);
-          expect(way.stops.at(-1)).toBe(way.end);
+          // One `expect` for each of these would take longer than all the rest.
+          const wrong = [
+            problems.length !== 2 || problems[1]!.answer !== way.end,
+            problems.some(({ a, b, c }) => Math.max(a, b, c) > board.size),
+            way.stops.some((square) => square < 1 || square > board.size) || way.stops.at(-1) !== way.end || way.end === from,
+            way.stops[way.known] !== way.legs[0].to,
+            // The last square ends the match, so nobody drives over it and back.
+            way.stops.slice(0, -1).includes(board.size),
+          ].indexOf(true);
+          if (wrong >= 0) throw new Error(`Rule ${wrong} is broken: ${way.text} by ${way.stops.join()}`);
         }
       }
     }
@@ -59,17 +67,14 @@ describe.each(OPEN)('a board to $size with tables $tables', (open) => {
       const board = makeBoard(open, 'all', createRng(i % 20));
       const from = 1 + (i % (board.size - 1));
       const load = drawLoad(board, from, { turn: i % 9 }, rng);
-      for (const sign of signsFrom(board, from, load)) {
-        const way = wayOf(board, from, load, sign)!;
-        const known = helpOf(way);
-        expect(known).toBeGreaterThan(0);
-        expect(known).toBeLessThan(way.stops.length - 1);
-        expect(way.stops.slice(0, known + 1)).not.toContain(way.end);
-        const asked = [from, load.squares, ...(load.times ?? [])];
+      for (const use of usesFrom(board, from, load)) {
+        const way = wayOf(board, from, load, use)!;
+        if (way.known < 1 || way.known >= way.stops.length - 1 || way.stops[way.known] === way.end) throw new Error(`Helps with ${way.known} of ${way.stops.join()}`);
+        const asked = [from, ...load];
         for (const t of [WORDS.nb, WORDS.en]) {
           const { lines, says } = helpLines(way, t);
-          for (const words of [...lines, says]) if (!asked.includes(way.end)) expect(numbersIn(words), says).not.toContain(way.end);
-          expect(numbersIn(showLines(way, undefined, t).lines.join()).at(-1)).toBe(way.end);
+          if (!asked.includes(way.end) && [...lines, says].some((words) => numbersIn(words).includes(way.end))) throw new Error(`Says the answer: ${says}`);
+          if (numbersIn(showLines(way, undefined, t).lines.join()).at(-1) !== way.end) throw new Error(`Does not show ${way.text}`);
         }
       }
     }
@@ -118,34 +123,43 @@ it('puts ten more straight above', () => {
 });
 
 const hundred: Board = { size: 100, links: [{ from: 44, to: 74 }, { from: 60, to: 31 }], tables: [5], shows: 'all' };
-const way = (from: number, squares: number, sign: '+' | '−' = '+', times?: readonly [number, number]): Way => wayOf(hundred, from, { squares, ...(times && { times }) }, sign)!;
+const way = (from: number, load: Load, signs = '++'): Way => wayOf(hundred, from, load, { first: signs[0], second: signs[1] } as Use)!;
 
-it('drives whole tens straight up, then ones along the row, and equal parts one by one', () => {
-  expect(way(27, 23).stops).toEqual([27, 37, 47, 48, 49, 50]);
-  expect(way(27, 12, '−').stops).toEqual([27, 17, 16, 15]);
-  expect(way(27, 15, '+', [3, 5]).stops).toEqual([27, 32, 37, 42]);
-  expect(problemsIn(way(27, 15, '+', [3, 5]))).toEqual([problemOf('times', 3, 5), problemOf('plus', 27, 15)]);
-  expect(wayOf(hundred, 95, { squares: 12 }, '+')).toBeNull();
-  expect(signsFrom(hundred, 5, { squares: 12 })).toEqual(['+']);
+it('drives one crate after the other, whole tens straight up and ones along the row, and equal parts one by one', () => {
+  expect(way(27, [20, 3]).stops).toEqual([27, 37, 47, 48, 49, 50]);
+  expect(way(27, [20, 3], '+−').stops).toEqual([27, 37, 47, 46, 45, 44]);
+  expect(way(27, [3, 5], '+×').stops).toEqual([27, 32, 37, 42]);
+  expect(problemsIn(way(27, [20, 3], '+−'))).toEqual([problemOf('plus', 27, 20), problemOf('minus', 47, 3)]);
+  expect(problemsIn(way(27, [3, 5], '+×'))).toEqual([problemOf('times', 3, 5), problemOf('plus', 27, 15)]);
 });
 
-it('helps with the whole tens, or up to the next ten, or with all equal parts but one', () => {
-  expect(legsOf(way(27, 23)).map(({ by, to }) => [by, to])).toEqual([['20', 47], ['3', 50]]);
-  expect(legsOf(way(27, 30)).map(({ by, to }) => [by, to])).toEqual([['20', 47], ['10', 57]]);
-  expect(legsOf(way(27, 8)).map(({ by, to }) => [by, to])).toEqual([['3', 30], ['5', 35]]);
-  expect(legsOf(way(23, 7, '−')).map(({ by, to }) => [by, to])).toEqual([['3', 20], ['4', 16]]);
-  expect(legsOf(way(21, 7)).map(({ by, to }) => [by, to])).toEqual([['3', 24], ['4', 28]]);
-  expect(legsOf(way(27, 15, '+', [3, 5])).map(({ by, to }) => [by, to])).toEqual([['2 × 5', 37], ['5', 42]]);
-  expect(helpLines(way(27, 23), WORDS.nb)).toEqual({ lines: ['27 + 20 = 47', '47 + 3 = ?'], says: '27 pluss 20 er 47. 47 pluss 3 er hva?' });
-  // What is left is as much as the answer, so it is not said.
-  expect(helpLines(way(24, 17, '−'), WORDS.en)).toEqual({ lines: ['24 − 10 = 14'], says: '24 minus 10 is 14. Then take away the rest.' });
+it('takes the crates in the order that stays on the board, and never over the last square', () => {
+  expect(way(15, [20, 6], '−+').text).toBe('15 + 6 − 20');
+  expect(way(80, [20, 4], '+−').text).toBe('80 − 4 + 20');
+  expect(way(80, [20, 4], '+−').stops).not.toContain(100);
+  expect(wayOf(hundred, 95, [20, 4], { first: '+', second: '−' })).toBeNull();
+  expect(wayOf(hundred, 50, [5, 5], { first: '+', second: '−' })).toBeNull();
+});
+
+it('multiplies only with a table that is open', () => {
+  expect([[3, 5], [5, 3], [20, 5], [6, 5]].map(([a, b]) => canMultiply(hundred, [a!, b!]))).toEqual([true, false, false, true]);
+  expect(usesFrom(hundred, 50, [3, 5]).map(({ first, second }) => first + second)).toEqual(['++', '+−', '+×', '−+', '−−', '−×']);
+  expect(usesFrom(hundred, 50, [5, 3])).toHaveLength(4);
+});
+
+it('helps with the first crate, or with all equal parts but one', () => {
+  expect(way(27, [20, 3]).legs.map(({ by, to }) => [by, to])).toEqual([['20', 47], ['3', 50]]);
+  expect(way(27, [3, 5], '+×').legs.map(({ by, to }) => [by, to])).toEqual([['2 × 5', 37], ['5', 42]]);
+  expect(helpLines(way(27, [20, 3], '+−'), WORDS.nb)).toEqual({ lines: ['27 + 20 = 47', '47 − 3 = ?'], says: '27 pluss 20 er 47. 47 minus 3 er hva?' });
+  // It ends on 2, so 2 × 7 is not said.
+  expect(helpLines(wayOf({ ...hundred, tables: [7] }, 23, [3, 7], { first: '−', second: '×' })!, WORDS.en)).toEqual({ lines: ['9 − 7 = ?'], says: '9 minus 7 is what?' });
 });
 
 it('locks a ladder when the game had to show the way, but never a snake', () => {
   expect([landsAt(hundred, 44), landsAt(hundred, 44, true)]).toEqual([74, 44]);
   expect([landsAt(hundred, 60), landsAt(hundred, 60, true)]).toEqual([31, 31]);
-  expect(showLines(way(40, 4), hundred.links[0], WORDS.nb).lines).toEqual(['40 + 4 = 44', 'Stigen er låst denne gangen.']);
-  expect(showLines(way(52, 8), hundred.links[1], WORDS.nb).lines).toEqual(['52 + 8 = 60', 'Ned slangen til 31!']);
+  expect(showLines(way(20, [20, 4]), hundred.links[0], WORDS.nb).lines).toEqual(['20 + 20 = 40', '40 + 4 = 44', 'Stigen er låst denne gangen.']);
+  expect(showLines(way(50, [2, 5], '+×'), hundred.links[1], WORDS.nb).lines).toEqual(['50 + 2 × 5 = 60', 'Ned slangen til 31!']);
 });
 
 it('hides more numbers as the levels go up, but never the first and the last', () => {
@@ -155,7 +169,9 @@ it('hides more numbers as the levels go up, but never the first and the last', (
 });
 
 it('lets the computer look where it lands, and adjust to who it plays against', () => {
-  expect(rivalSign(hundred, 52, { squares: 8 }, 1, createRng(1))).toBe('−');
+  // Two steps back leads to the ladder.
+  expect(rivalUse(hundred, 52, [5, 3], 1, createRng(1))).toEqual({ first: '−', second: '−' });
+  expect(rivalUse(hundred, 30, [20, 3], 1, createRng(1))).toEqual({ first: '+', second: '+' });
   const ahead = rivalNow(hundred, [20, 60], ['alone', 'alone', 'helped']);
   const behind = rivalNow(hundred, [60, 20], ['alone', 'alone', 'helped']);
   const clicked = rivalNow(hundred, [20, 60], ['clicked', 'clicked', 'clicked']);
