@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expectGoodLayout, watch } from './checks';
 import { fill, rightFish, wrongFish } from './scale';
+
+const purse = async (page: Page): Promise<number> => parseInt((await page.getByRole('banner').innerText()).match(/(\d+)\s*kr/)![1]!, 10);
 
 test('gives help after a wrong catch, and does it itself after the second', async ({ page, baseURL }) => {
   const problems = watch(page, baseURL!);
@@ -14,7 +17,9 @@ test('gives help after a wrong catch, and does it itself after the second', asyn
   await expectGoodLayout(page);
   await fill(page, first);
   await expect(page.getByText(/^Akkurat!/)).toBeVisible();
-  await expect(page.getByRole('banner')).toContainText('23 kr');
+  // Half the pay, which is more when the catch has more than one sum in it.
+  await expect.poll(() => purse(page)).toBeGreaterThan(20);
+  const earned = await purse(page);
   await page.keyboard.press('Enter');
 
   await expect(page.getByText('fangst 2 av 4')).toBeAttached();
@@ -27,6 +32,7 @@ test('gives help after a wrong catch, and does it itself after the second', asyn
   await expect(page.getByRole('button', { name: 'Videre' })).toHaveAttribute('aria-disabled', 'false');
   await page.keyboard.press('Enter');
   await expect(page.getByText('fangst 3 av 4')).toBeAttached();
-  await expect(page.getByRole('banner')).toContainText('23 kr');
+  // Nothing for what the game did.
+  expect(await purse(page)).toBe(earned);
   expect(problems).toEqual([]);
 });

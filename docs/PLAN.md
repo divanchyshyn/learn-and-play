@@ -172,6 +172,7 @@ above a quarter of the tasks, the three with sums together at most a third. Pric
   `growth.test.ts`, `pay.test.ts` and `players.test.ts`. This piece makes the promises true again and removes `ROOM`. Nobody else changes these five tests.
 - Slanger og stiger pays far less a minute than the others for a player who has just begun (12 kr against 24 to 34), because its small board has sums to 20 only.
 - One who only clicks weakens 1.4 facts on average in 300 tasks. The promise is one at most.
+- About one in four of those who struggle stays at the first stage in two strands after 1,000 tasks. Asked of the middle one for now.
 - The seconds in `simulate.ts` must be what a thoughtful player needs, not what fits the limits: Roveren, where several ways are worked out, has too few.
 - One who is right half of the time hardly gets past the first stage with numbers in 1,000 tasks. It should take about 400.
 - `turns` in `src/test/players.ts` picks games in its own way. It should play real shifts.
