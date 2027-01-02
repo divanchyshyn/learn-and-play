@@ -287,7 +287,7 @@ function shining(piece: BufferGeometry, colour: string): BufferGeometry {
 }
 
 /** The way that the help shows: a dark strip with lit arrows from stop to stop. It runs to the right of the numbers. */
-export function strip(size: Size, { stops }: Way, known: number): BufferGeometry {
+export function strip(size: Size, { stops, known }: Way): BufferGeometry {
   const pieces: BufferGeometry[] = [];
   const point = (square: number): [number, number] => {
     const [x, y] = middleOf(size, square);

@@ -64,7 +64,7 @@ test('puts the flag on the square that is pressed, and only drives when it is to
   await page.goto(demo);
   await page.getByRole('link', { name: 'Slanger og stiger' }).click();
   await page.getByRole('button', { name: 'To spillere' }).click();
-  await page.getByRole('button', { name: 'Pluss' }).click();
+  for (const plus of await page.getByRole('button', { name: /^Pluss/ }).all()) await plus.click();
   const canvas = page.locator('canvas');
   await expect(canvas).toHaveCSS('opacity', '1', { timeout: 60_000 });
   const { x, y, width, height } = (await canvas.boundingBox())!;

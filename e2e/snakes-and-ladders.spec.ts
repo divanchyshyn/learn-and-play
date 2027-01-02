@@ -10,9 +10,11 @@ test('misses a square, gets help, finds the right one, and gets the turn back fr
   await page.getByRole('button', { name: 'Mot maskinen' }).click();
   await expectGoodLayout(page);
 
-  await page.getByRole('button', { name: 'Pluss' }).click();
   const from = Number(await page.getByLabel(/^Du står på/).innerText());
-  const add = Number(await page.getByRole('img', { name: /^Kassa sier/ }).innerText());
+  const crates = await page.getByRole('group', { name: /^Kassa sier/ }).all();
+  const loads = await Promise.all(crates.map(async (crate) => Number((await crate.getAttribute('aria-label'))!.match(/\d+/)![0])));
+  const add = loads[0]! + loads[1]!;
+  for (const load of loads) await page.getByRole('button', { name: `Pluss ${load}` }).click();
   const drive = page.getByRole('button', { name: 'Kjør' });
   await expect(drive).toBeDisabled();
   await page.locator(`[data-square="${from + add + 1}"]`).click();
@@ -29,11 +31,11 @@ test('misses a square, gets help, finds the right one, and gets the turn back fr
   expect(lit).toBeLessThan(from + add);
   for (let square = lit; square < from + add; square += 1) await page.getByRole('button', { name: 'Én fram' }).click();
   await drive.click();
-  await expect(page.getByText(`${from} + ${add} = ${from + add}.`)).toBeVisible();
+  await expect(page.getByText(`${from} + ${loads[0]} + ${loads[1]} = ${from + add}.`)).toBeVisible();
   await expect(page.getByRole('banner')).toContainText('23 kr');
   await expectGoodLayout(page);
   await page.getByRole('button', { name: 'Videre' }).click();
-  await expect(page.getByText('Velg pluss eller minus.')).toBeVisible();
+  await expect(page.getByText('Velg pluss eller minus for hver kasse.')).toBeVisible();
   await expect(page.getByLabel(/^Du står på/)).not.toHaveText('1');
   await expectGoodLayout(page);
   expect(problems).toEqual([]);

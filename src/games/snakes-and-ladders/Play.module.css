@@ -6,8 +6,9 @@
   font-weight: 500;
 }
 
-/* The move as it is written: where you are, plus or minus, and what the crate says. */
+/* The move as it is written: where you are, and for each crate plus or minus and what it says. */
 .sum,
+.part,
 .steps,
 .steps > div {
   display: flex;
@@ -16,8 +17,20 @@
   gap: var(--space-2);
 }
 
+/* One line for each crate, and the crates below each other. */
+.sum {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-items: end;
+}
+
+.part {
+  grid-column: 2;
+  gap: var(--space-1);
+}
+
 .sum button {
-  width: 3.5rem;
+  width: var(--touch);
   padding: 0;
   font-size: 1.75rem;
 }
@@ -48,9 +61,9 @@
 .crate {
   display: grid;
   place-content: center;
-  min-width: 4rem;
+  min-width: 3.25rem;
   height: 3.25rem;
-  padding-inline: var(--space-2);
+  padding-inline: var(--space-1);
   border: 3px solid #5b3d12;
   border-radius: 4px;
   color: #1d1405;
