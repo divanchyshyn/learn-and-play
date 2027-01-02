@@ -49,7 +49,8 @@ it('shows a topic only when a game practises it, and says nothing of what is mis
   // Counting in twos comes before the table, but only where it can be practised.
   const waits = (course: Course) => topicsOf(emptyMemory(), course, 'nb').flatMap(({ skills }) => skills).find(({ id }) => id === 'table2')!.status;
   expect(waits(ALL)).toContain(skillOf('skip2').name.nb);
-  expect(waits(COURSE)).not.toContain(skillOf('skip2').name.nb);
+  const without: Course = { installed: new Set([...INSTALLED].filter((id) => id !== 'skip2')) };
+  expect(waits(without)).not.toContain(skillOf('skip2').name.nb);
 });
 
 it.each(['nb', 'en'] as const)('says why an open skill rests, in %s', (language) => {
