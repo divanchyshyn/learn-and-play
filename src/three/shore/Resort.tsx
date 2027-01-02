@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { Color, Euler, InstancedMesh, Matrix4, MeshStandardMaterial, Vector3 } from 'three';
+import { air } from '../air';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createRng } from '../../maths';
 import { useReducedMotion } from '../../ui/useReducedMotion';
@@ -8,6 +9,8 @@ import { DETAIL } from '../layers';
 import { bar } from '../shapes';
 import { groomed, onLift, runPoint } from './slope';
 
+/** How much of their light the masts give, when they have power. */
+const LIT = 0.34;
 const CHAIRS = 22;
 const SKIERS = 16;
 /** Seconds for a chair to go all the way round. */
@@ -20,7 +23,7 @@ export function Resort() {
   const made = useMemo(() => {
     const snow = mergeGeometries(groomed());
     // As if lit by the masts along it.
-    const lit = new MeshStandardMaterial({ color: '#e9eef2', roughness: 0.85, emissive: '#ffe3b8', emissiveIntensity: 0.34 });
+    const lit = new MeshStandardMaterial({ color: '#e9eef2', roughness: 0.85, emissive: '#ffe3b8', emissiveIntensity: LIT });
     const chair = mergeGeometries([bar(0.1, 2.6, 0.1).translate(0, -1.3, 0), bar(2.2, 0.12, 0.7).translate(0, -2.6, 0), bar(2.2, 0.8, 0.1).translate(0, -2.2, -0.35)]);
     // A body that leans forwards, a head, and skis.
     const skier = mergeGeometries([bar(0.55, 1.05, 0.4).rotateX(0.25).translate(0, 0.85, 0), bar(0.3, 0.32, 0.3).translate(0, 1.6, 0.18), bar(0.6, 0.06, 1.9).translate(0, 0.03, 0.1)]);
@@ -62,6 +65,7 @@ export function Resort() {
   useEffect(() => () => made.dispose(), [made]);
   const time = useRef(0);
   useFrame((_, delta) => {
+    made.lit.emissiveIntensity = LIT * air.now.lamps;
     if (calm) return;
     time.current += Math.min(delta, 0.1);
     made.move(time.current);

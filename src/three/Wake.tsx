@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import { BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Mesh, ShaderMaterial } from 'three';
 import { UNMIRRORED } from './layers';
-import { look } from './look';
+import { air } from './air';
 import { noiseTexture } from './textures';
 
 /** Where the stern of something that sails is: its place, its heading in radians, and its speed from 0 to 1. */
@@ -84,8 +84,8 @@ export function Wake({ follow, wide }: { follow: () => Trail; /** Half its width
       uniforms: {
         uNoise: { value: noiseTexture() },
         uFoam: { value: new Color('#d9d4cb') },
-        uHaze: { value: new Color(look.haze.colour) },
-        uHazeDensity: { value: look.haze.density },
+        uHaze: air.uniforms.uHaze,
+        uHazeDensity: air.uniforms.uHazeDensity,
       },
     });
     const made = new Mesh(geometry, material);
