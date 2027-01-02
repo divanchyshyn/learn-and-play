@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expectGoodLayout, watch } from './checks';
 import { demo, missingLength, openExample } from './demo';
 import { turnOffShifts } from './free';
@@ -125,9 +126,8 @@ test('takes no press before the harbour is in the picture', async ({ page }) => 
   await expect(page.getByRole('heading', { level: 1, name: 'Basen' })).toBeAttached();
 });
 
-test('has one picture at a time when changing page, and holds no more after three rounds', async ({ page }) => {
-  test.slow();
-  // Counts the canvases that draw, and what is in their buffers and textures.
+/** Counts the canvases that draw, and what is in their buffers and textures. Call it before the page is opened. */
+async function countPictures(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const live = new Map<WebGL2RenderingContext, Set<object>>();
     const seen = { most: 0, made: 0, things: () => [...live.values()].reduce((sum, own) => sum + own.size, 0) };
@@ -162,15 +162,21 @@ test('has one picture at a time when changing page, and holds no more after thre
       },
     });
   });
+}
+const pictures = (page: Page) => page.evaluate(() => {
+  const { most, made, things } = (window as unknown as { seen: { most: number; made: number; things: () => number } }).seen;
+  return { most, made, things: things() };
+});
+
+test('has one picture at a time when changing page, and holds no more after three rounds', async ({ page }) => {
+  test.slow();
+  await countPictures(page);
   const problems = watch(page, demo);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(demo);
   await page.getByRole('button', { name: /finished vehicle/ }).click();
   const canvas = page.locator('canvas');
-  const seen = () => page.evaluate(() => {
-    const { most, made, things } = (window as unknown as { seen: { most: number; made: number; things: () => number } }).seen;
-    return { most, made, things: things() };
-  });
+  const seen = () => pictures(page);
   const held: number[] = [];
   for (let round = 0; round < 3; round += 1) {
     await expect(canvas).toHaveCSS('opacity', '1', { timeout: 60_000 });
@@ -185,6 +191,47 @@ test('has one picture at a time when changing page, and holds no more after thre
   const { most, made } = await seen();
   expect(made).toBeGreaterThanOrEqual(6);
   expect(most).toBe(1);
+  expect(problems).toEqual([]);
+});
+
+test('keeps the picture from task to task, and holds no more after some of them', async ({ page }) => {
+  test.slow();
+  await countPictures(page);
+  const problems = watch(page, demo);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  /** One answer after another, whatever they are, until the task is over. */
+  const play: Readonly<Record<string, (attempt: number) => Promise<void>>> = {
+    Ekkoloddet: async (attempt) => {
+      for (let i = 0; i <= attempt; i += 1) await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('Enter');
+    },
+    Signalmasten: async (attempt) => {
+      while (await button('Ta ned').isEnabled()) await button('Ta ned').click();
+      const flag = page.getByRole('group', { name: 'Flaggkista' }).getByRole('button').nth(attempt);
+      while (await flag.isEnabled()) await flag.click();
+      await button('Send').click();
+    },
+  };
+  for (const [name, answer] of Object.entries(play)) {
+    await page.goto(demo);
+    await page.getByRole('link', { name }).click();
+    await expect(page.locator('canvas')).toHaveCSS('opacity', '1', { timeout: 60_000 });
+    const { made } = await pictures(page);
+    const held: number[] = [];
+    for (let task = 0; task < 4; task += 1) {
+      for (let attempt = 0; attempt < 2 && !(await button('Videre').isVisible()); attempt += 1) await answer(attempt);
+      await expect(button('Videre')).toHaveAttribute('aria-disabled', 'false');
+      await button('Videre').click();
+      await expect(button('Videre')).toBeHidden();
+      await expect(page.locator('canvas')).toHaveCSS('opacity', '1', { timeout: 60_000 });
+      // What is left of the last task is freed when the next one has been drawn.
+      await page.waitForTimeout(500);
+      held.push((await pictures(page)).things);
+    }
+    expect((await pictures(page)).made, name).toBe(made);
+    expect(held[3], `${name}: ${held.join(' ')}`).toBeLessThanOrEqual(held[1]!);
+  }
   expect(problems).toEqual([]);
 });
 

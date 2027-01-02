@@ -268,7 +268,7 @@ export default function Play({ level, choosePractice, solveTask, finishLevel, ne
   return (
     <PlayArea
       foot={t.level(level, at + 1, TASKS_PER_LEVEL)}
-      scene={<Scene key={`${level}-${at}`} view={view} onPress={task.kind === 'fault' ? choose : undefined} label={t.scene(inSight)} />}
+      scene={<Scene trip={`${level}-${at}`} view={view} onPress={task.kind === 'fault' ? choose : undefined} label={t.scene(inSight)} />}
     >
       <TaskPanel
         tries={tries}
