@@ -2,13 +2,23 @@ import { loadNextPage } from './router';
 
 const HOUR = 3_600_000;
 
-/** Puts the waiting version in charge, and loads the page with it. */
+/** So long a new version gets to take over. Most need less than a second. */
+const MOST_WAIT = 15_000;
+let taking = false;
+
+/**
+ * Puts the waiting version in charge, and loads the page with it. Not before it is in charge: then the page would come from the old
+ * version, whose files are cleared away in the same moment. A slow device needs several seconds for it, so a second press waits too.
+ */
 function takeOver({ waiting }: ServiceWorkerRegistration): void {
+  if (taking) return;
+  taking = true;
   const reload = () => window.location.reload();
   if (!waiting) return reload();
   navigator.serviceWorker.addEventListener('controllerchange', reload, { once: true });
-  // Not every browser says so when it is done.
-  window.setTimeout(reload, 2000);
+  // Not every browser says so in both ways.
+  waiting.addEventListener('statechange', () => waiting.state === 'activated' && reload());
+  window.setTimeout(reload, MOST_WAIT);
   waiting.postMessage({ type: 'SKIP_WAITING' });
 }
 
