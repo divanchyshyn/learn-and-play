@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createRng, skillOf } from '../../maths';
 import type { Practice, SkillId } from '../../maths';
-import { firstJump, helpRound, LEVELS, lookOf, MOST, MOST_FLAGS, repairs, ROW, SIGNS, SKILLS_USED, taskOf, tasksFor, waysToGoOn } from './rules';
+import { firstJump, helpRound, inSight, LEVELS, lookOf, MOST, MOST_FLAGS, repairs, ROW, secondTry, SIGNS, SKILLS_USED, taskOf, tasksFor, waysToGoOn } from './rules';
 import type { FaultTask, NumberTask, RepeatTask, Task } from './rules';
 
 const SEEDS = 1000;
@@ -24,6 +24,13 @@ describe.each(levels)('level %i', (level) => {
       expect(task.line.length - task.gaps.length).toBeGreaterThanOrEqual(2 * task.round);
       const holed = task.line.map((sign, i) => (task.gaps.includes(i) ? null : sign));
       expect(waysToGoOn(holed)).toEqual([task.line.join(' ')]);
+      // Two whole rounds are in sight on one side, and the hole is in the middle where the sort says so.
+      expect(inSight(holed)).toBeGreaterThanOrEqual(2 * task.round);
+      const middle = task.practice.fact.endsWith('-gap');
+      if (middle) {
+        expect(task.gaps[0]).toBeGreaterThanOrEqual(2);
+        expect(task.gaps.at(-1)).toBeLessThanOrEqual(task.line.length - 3);
+      } else expect(task.gaps.at(-1)).toBe(task.line.length - 1);
       // The locker has every flag of the pattern and one that does not belong.
       const used = new Set(task.line);
       expect(task.locker).toHaveLength(used.size + 1);
@@ -102,6 +109,34 @@ function answers({ values, hidden }: NumberTask): string[] {
   }
   return [...found];
 }
+
+/** Every first try and every second that can follow it, each as likely as one who only clicks makes it. */
+function secondByHand(choices: number, places: number): number {
+  const ways = Array.from({ length: choices ** places }, (_, n) => Array.from({ length: places }, (_, i) => Math.floor(n / choices ** i) % choices));
+  const answer = ways[0]!;
+  let [failed, then] = [0, 0];
+  for (const first of ways) {
+    if (first.every((sign, i) => sign === answer[i])) continue;
+    failed += 1;
+    // What was right stays. For what was wrong, every other choice is as likely.
+    let seconds: number[][] = [[]];
+    for (const [i, sign] of first.entries()) {
+      const next = sign === answer[i] ? [sign] : Array.from({ length: choices }, (_, other) => other).filter((other) => other !== sign);
+      seconds = seconds.flatMap((so) => next.map((one) => [...so, one]));
+    }
+    then += seconds.filter((second) => second.every((sign, i) => sign === answer[i])).length / seconds.length;
+  }
+  return then / failed;
+}
+
+describe('one who only clicks', () => {
+  it('has better luck the second time, as what was right stays', () => {
+    for (const [choices, places] of [[3, 4], [4, 3], [5, 3], [9, 2]] as const) {
+      expect(secondTry(choices, places)).toBeCloseTo(secondByHand(choices, places), 12);
+    }
+    expect(secondTry(3, 4)).toBeCloseTo(15 / 80, 12);
+  });
+});
 
 describe('the tasks of a level', () => {
   const only = (skill: SkillId) => (count: number) => Array.from({ length: count }, (_, i) => factsOf(skill)[i % 2]!);

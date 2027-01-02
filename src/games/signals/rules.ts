@@ -125,27 +125,37 @@ function dress(unit: string, rng: Rng): { signs: Sign[]; locker: Sign[] } {
   return { signs, locker: rng.shuffle(signs) };
 }
 
+/** A fact such as `abb-gap` has the hole in the middle of the line, and not at its end. */
+const GAP = '-gap';
+
 function repeatTask(practice: Practice, level: number, rng: Rng): RepeatTask {
-  const unit = roundOf(practice);
+  const sort = roundOf(practice);
+  const middle = sort.endsWith(GAP);
+  const unit = middle ? sort.slice(0, -GAP.length) : sort;
   const round = unit.length;
   const { signs, locker } = dress(unit, rng);
   const count = new Set(unit).size === 2 || level >= 5 ? 4 : 3;
   // Two whole rounds at least. Later it may stop in the middle of a round.
   const longest = Math.min(MOST_FLAGS - count, 3 * round - 1);
   const shown = level < 3 ? (round === 2 && rng.chance(0.5) ? 6 : 2 * round) : rng.int(2 * round, Math.max(2 * round, longest));
-  const total = shown + count;
-  const line = hoisted(unit, signs, total);
-  const end = Array.from({ length: count }, (_, i) => shown + i);
-  const task: RepeatTask = { kind: 'repeat', practice, round, line, gaps: end, locker };
-  if (level < 4 || !rng.chance(0.5)) return task;
-  // Later the hole is in the middle, where the flags on both sides say the same.
-  const places: number[][] = [];
-  for (let from = 2; from + count <= total - 2; from += 1) {
-    const holed = line.map((sign, i) => (i >= from && i < from + count ? null : sign));
-    const ways = waysToGoOn(holed);
-    if (ways.length === 1 && ways[0] === line.join(' ')) places.push(Array.from({ length: count }, (_, i) => from + i));
+  if (!middle) {
+    const line = hoisted(unit, signs, shown + count);
+    return { kind: 'repeat', practice, round, line, gaps: Array.from({ length: count }, (_, i) => shown + i), locker };
   }
-  return places.length === 0 ? task : { ...task, gaps: rng.pick(places) };
+  // Flags fly on both sides of the hole: two whole rounds on one of them, and two flags at least on the other.
+  const shortest = 2 * round + count + 2;
+  const total = Math.max(shortest, Math.min(MOST_FLAGS, shown + count));
+  for (let length = total; length <= MOST_FLAGS; length += 1) {
+    const line = hoisted(unit, signs, length);
+    const places: number[][] = [];
+    for (let from = 2; from + count <= length - 2; from += 1) {
+      const holed = line.map((sign, i) => (i >= from && i < from + count ? null : sign));
+      const ways = waysToGoOn(holed);
+      if (ways.length === 1 && ways[0] === line.join(' ')) places.push(Array.from({ length: count }, (_, i) => from + i));
+    }
+    if (places.length > 0) return { kind: 'repeat', practice, round, line, gaps: rng.pick(places), locker };
+  }
+  throw new Error(`No hole in ${practice.fact} has only one answer`);
 }
 
 function faultTask(practice: Practice, level: number, rng: Rng): FaultTask {
@@ -291,6 +301,16 @@ export function tasksFor(
     tasks.push(task);
   }
   return tasks;
+}
+
+/**
+ * The chance that who only clicks is right at the second try, when the first was wrong, with `places` to fill and `choices`
+ * for each. What was right stays, and what was wrong is seen, so there is one choice less for it. Each place is then right
+ * after two tries 2 times in `choices`.
+ */
+export function secondTry(choices: number, places: number): number {
+  const first = (1 / choices) ** places;
+  return ((2 / choices) ** places - first) / (1 - first);
 }
 
 /** A window of one whole round that is in one line of the mast, in sight and right: the help puts a bracket round it. */

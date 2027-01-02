@@ -4,7 +4,7 @@ import type { Skill } from '../skill';
 /** Patterns, for `signals`. Whoever builds the game may change the facts, and nothing else. */
 export const PATTERNS: readonly Skill[] = [
   practised({ id: 'repeat', topic: 'patterns', strand: 'pattern', stage: 1, name: { nb: 'Gå videre med et mønster', en: 'Go on with a pattern' }, after: [] }, [
-    'ab', 'abc', 'aab', 'abb', 'aabb', 'abbc',
+    'ab', 'aab', 'abb', 'abc', 'aabb', 'abac', 'abbc', 'aabc', 'abcc', 'abcd', 'ab-gap', 'aab-gap', 'abb-gap', 'abc-gap',
   ]),
   practised({ id: 'fault', topic: 'patterns', strand: 'pattern', stage: 2, name: { nb: 'Finne feilen i et mønster', en: 'Find the fault in a pattern' }, after: ['repeat'] }, [
     'ab', 'abc', 'aab', 'abb', 'aabb', 'abbc',
