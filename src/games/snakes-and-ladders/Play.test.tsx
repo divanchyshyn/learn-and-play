@@ -4,25 +4,31 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRng, problemOf } from '../../maths';
 import { progress } from '../../progress';
 import { openGame } from '../../test/host';
-import { drawLoad, landsAt, makeBoard, problemsIn, rivalSign, wayOf } from './rules';
-import type { Board, Load, Sign } from './rules';
+import { drawLoad, keyOf, landsAt, makeBoard, problemsIn, rivalUse, usesFrom, wayOf } from './rules';
+import type { Board, Load, Use, Way } from './rules';
 import Play from './Play';
 
 const seed = 'test';
-const NAMES = { '+': 'Pluss', '−': 'Minus' } as const;
+const NAMES = { '+': 'Pluss', '−': 'Minus', '×': 'Ganger' } as const;
+const FORWARD: Use = { first: '+', second: '+' };
 
 const start = (seeds = seed) => openGame(Play, { problems: [problemOf('plus', 8, 5)], seed: seeds });
 const press = (name: string) => userEvent.click(screen.getByRole('button', { name }));
 const boardOf = (from: string): Board => makeBoard({ size: 20, tables: [] }, 'all', createRng(from));
-const firstLoad = (board: Board, from: string): Load => drawLoad(board, 1, { turn: 0 }, createRng(`${from} 0`));
+/** The first move of a match when both crates are added. */
+const forward = (board: Board, from: string): Way => wayOf(board, 1, drawLoad(board, 1, { turn: 0 }, createRng(`${from} 0`)), FORWARD)!;
+const sign = async ({ load, use }: Pick<Way, 'load' | 'use'>) => {
+  await press(`${NAMES[use.first]} ${load[0]}`);
+  await press(`${NAMES[use.second]} ${load[1]}`);
+};
 const put = (square: number) => userEvent.keyboard(String(square));
 const flagged = () => document.querySelector<HTMLElement>('[data-flag="true"]')?.dataset.square;
 
-/** A match whose first crate leads to a ladder, or to a plain square. */
+/** A match whose first crates lead to a ladder, or to a plain square. */
 const seedWhere = (ladder: boolean): string => {
   for (let i = 0; ; i += 1) {
     const [name, board] = [`s${i}`, boardOf(`s${i}`)];
-    const end = 1 + firstLoad(board, name).squares;
+    const { end } = forward(board, name);
     if (landsAt(board, end) > end === ladder && landsAt(board, end) >= end) return name;
   }
 };
@@ -38,10 +44,9 @@ it('lets two players race to the last square, each with two tries, and pays only
   for (let turn = 0; !at.includes(board.size); turn += 1) {
     const who = turn % 2;
     const load = drawLoad(board, at[who]!, { turn: Math.floor(turn / 2), last: last[who] }, createRng(`${seed} ${turn}`));
-    last[who] = load.squares;
-    const sign: Sign = rivalSign(board, at[who]!, load, 1, createRng(0));
-    const way = wayOf(board, at[who]!, load, sign)!;
-    await press(NAMES[sign]);
+    last[who] = keyOf(load);
+    const way = wayOf(board, at[who]!, load, rivalUse(board, at[who]!, load, 1, createRng(0)))!;
+    await sign(way);
     // The first turn of each has a mistake in it.
     if (turn < 2) {
       await put(way.end + 1);
@@ -52,13 +57,13 @@ it('lets two players race to the last square, each with two tries, and pays only
       expect(screen.getByText('Det var ikke der.')).toBeVisible();
       expect(flagged()).toBeUndefined();
       expect(screen.getByRole('button', { name: 'Kjør' })).toBeDisabled();
-      // The sign is settled.
-      expect(screen.getByRole('button', { name: 'Pluss' })).toBeDisabled();
+      // The signs are settled.
+      for (const n of load) expect(screen.getByRole('button', { name: `Pluss ${n}` })).toBeDisabled();
       expect(solveTask).toHaveBeenCalledTimes(paid);
     }
     await put(way.end);
     await press('Kjør');
-    expect(screen.getByText(new RegExp(`${way.from} \\${sign} ${load.squares} = ${way.end}\\.`))).toBeVisible();
+    expect(screen.getByText(`${way.text} = ${way.end}.`, { exact: false })).toBeVisible();
     at[who] = landsAt(board, way.end);
     if (who === 0) {
       paid += 1;
@@ -79,16 +84,17 @@ it('lets two players race to the last square, each with two tries, and pays only
 it('goes up a ladder when the flag is right, then the computer takes its turn', async () => {
   const name = seedWhere(true);
   const board = boardOf(name);
-  const end = 1 + firstLoad(board, name).squares;
+  const way = forward(board, name);
+  const { end } = way;
   const { solveTask } = start(name);
   await press('Mot maskinen');
-  await press('Pluss');
+  await sign(way);
   await put(end);
   await press('Kjør');
   expect(screen.getByText(new RegExp(`Opp stigen til ${landsAt(board, end)}!`))).toBeVisible();
-  expect(solveTask).toHaveBeenCalledExactlyOnceWith([{ problem: problemOf('plus', 1, end - 1), how: 'alone' }]);
+  expect(solveTask).toHaveBeenCalledExactlyOnceWith(problemsIn(way).map((problem) => ({ problem, how: 'alone' })));
   await press('Videre');
-  expect(await screen.findByText('Velg pluss eller minus.')).toBeVisible();
+  expect(await screen.findByText('Velg pluss eller minus for hver kasse.')).toBeVisible();
   expect(screen.getByLabelText(`Du står på ${landsAt(board, end)}`)).toBeVisible();
   expect(screen.getByRole('group', { name: /Gul står på/ })).not.toHaveAccessibleName(/blå på 1\./);
 });
@@ -96,16 +102,17 @@ it('goes up a ladder when the flag is right, then the computer takes its turn', 
 it('drives by itself after two misses, and keeps the ladder locked', async () => {
   const name = seedWhere(true);
   const board = boardOf(name);
-  const end = 1 + firstLoad(board, name).squares;
+  const way = forward(board, name);
+  const { end } = way;
   const { solveTask } = start(name);
   await press('Mot maskinen');
-  await press('Pluss');
+  await sign(way);
   for (const wrong of [end + 1, end + 2]) {
     await put(wrong);
     await press('Kjør');
   }
   expect(screen.getByText('Stigen er låst denne gangen.')).toBeVisible();
-  expect(solveTask).toHaveBeenCalledExactlyOnceWith([{ problem: problemOf('plus', 1, end - 1), how: 'clicked' }]);
+  expect(solveTask).toHaveBeenCalledExactlyOnceWith(problemsIn(way).map((problem) => ({ problem, how: 'clicked' })));
   await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Videre' })).toHaveAttribute('aria-disabled', 'false'), 3000);
   await press('Videre');
   expect(await screen.findByLabelText(`Du står på ${end}`)).toBeVisible();
@@ -113,10 +120,13 @@ it('drives by itself after two misses, and keeps the ladder locked', async () =>
 
 it('moves the flag with the keys, from where the help stopped, and on a press', async () => {
   const name = seedWhere(false);
-  const end = 1 + firstLoad(boardOf(name), name).squares;
+  const { end, load: [a, b] } = forward(boardOf(name), name);
   start(name);
   await press('To spillere');
-  await userEvent.keyboard('+{ArrowUp}{ArrowRight}');
+  // The first sign is for the first crate, and a third begins again. A minus leads off the board from here.
+  await userEvent.keyboard('++');
+  for (const n of [a, b]) expect(screen.getByRole('button', { name: `Pluss ${n}` })).toHaveAttribute('aria-pressed', 'true');
+  await userEvent.keyboard('{ArrowUp}{ArrowRight}');
   expect(flagged()).toBe('12');
   await press('Én tilbake');
   await press('Ti ned');
@@ -139,13 +149,13 @@ it('does nothing more when the app takes over', async () => {
   await press('Mot maskinen');
   // Nobody thinks here, so the computer comes first sooner or later, or the player by luck.
   for (let turn = 0; nextTask.mock.calls.length === 0 && turn < 60; turn += 1) {
-    await vi.waitFor(() => expect(screen.queryByText('Velg pluss eller minus.') ?? screen.queryByText(/først/)).not.toBeNull());
-    if (screen.queryByText('Velg pluss eller minus.')) {
+    await vi.waitFor(() => expect(screen.queryByText('Velg pluss eller minus for hver kasse.') ?? screen.queryByText(/først/)).not.toBeNull());
+    if (screen.queryByText('Velg pluss eller minus for hver kasse.')) {
       const from = Number(screen.getByLabelText(/^Du står på/).textContent);
-      const by = Number(screen.getByRole('img', { name: /^Kassa sier/ }).textContent);
-      const sign = from + by <= board.size ? '+' : '−';
-      await press(NAMES[sign]);
-      await put(sign === '+' ? from + by : from - by);
+      const load = screen.getAllByRole('group', { name: /^Kassa sier/ }).map((crate) => Number(crate.textContent!.match(/\d+/)![0])) as [number, number];
+      const way = wayOf(board, from, load, usesFrom(board, from, load)[0]!)!;
+      await sign(way);
+      await put(way.end);
       await press('Kjør');
     }
     await press('Videre');
@@ -161,16 +171,34 @@ describe('in English', () => {
 
   it('shows a mistake, and then the right answer', async () => {
     const name = seedWhere(false);
-    const { squares } = firstLoad(boardOf(name), name);
+    const { load, end, text } = forward(boardOf(name), name);
     start(name);
     await press('Two players');
-    await press('Plus');
-    await put(squares + 2);
+    expect(screen.getByText('Yellow: Choose plus or minus for each crate.')).toBeVisible();
+    for (const n of load) await press(`Plus ${n}`);
+    await put(end + 1);
     await press('Drive');
     expect(screen.getByText('It was not there.')).toBeVisible();
     expect(screen.getByText('Yellow: Put the flag where you land.', { exact: false })).toBeVisible();
-    await put(squares + 1);
+    await put(end);
     await press('Drive');
-    expect(screen.getByText(`Yellow: 1 + ${squares} = ${squares + 1}.`)).toBeVisible();
+    expect(screen.getByText(`Yellow: ${text} = ${end}.`)).toBeVisible();
   });
+});
+
+it('can multiply the first crate by the second when that table is open', async () => {
+  const open = [problemOf('minus', 60, 25), ...[2, 3, 4, 5, 6, 7, 8, 9].map((n) => problemOf('times', n, n))];
+  const board = (name: string): Board => makeBoard({ size: 100, tables: [2, 5, 3, 4, 6, 8, 9, 7] }, 'all', createRng(name));
+  const first = (name: string): Load => drawLoad(board(name), 1, { turn: 0 }, createRng(`${name} 0`));
+  const name = Array.from({ length: 200 }, (_, i) => `t${i}`).find((one) => wayOf(board(one), 1, first(one), { first: '+', second: '×' }))!;
+  const [a, b] = first(name);
+  const { solveTask } = openGame((props) => <Play {...props} chooseProblems={() => open} />, { seed: name });
+  await press('Mot maskinen');
+  expect(screen.getByText('Velg pluss, minus eller ganger.')).toBeVisible();
+  await press(`Pluss ${a}`);
+  await press(`Ganger ${b}`);
+  await put(1 + a * b);
+  await press('Kjør');
+  expect(screen.getByText(`1 + ${a} × ${b} = ${1 + a * b}.`, { exact: false })).toBeVisible();
+  expect(solveTask).toHaveBeenCalledExactlyOnceWith([problemOf('times', a, b), problemOf('plus', 1, a * b)].map((problem) => ({ problem, how: 'alone' })));
 });
