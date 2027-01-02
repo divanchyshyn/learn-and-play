@@ -1,0 +1,30 @@
+# For piece 13 and 14 (coordinator's notes)
+- rover simulate seconds (10+6n) and vault (25/45) were set to fit the pay limit, not by what a thoughtful player needs. Rover: several ways of 4 steps are worked out, nearer 50-70 s. Set honest times and let the pay follow.
+- TaskPanel on a phone on its side (812x375): question squeezed while the help shows.
+- Hvelvet level 1 can be very easy.
+- help after leaving mid-task counts as shown: ok.
+- snakes: 12 kr/min for "learning" player against 24-34 (small board, sums to 20). ROOM is 1.5 now.
+- the clicker weakens 1.4 facts on average (max 4): promise 1 / 3.
+- snakes: a match is 5-8 turns, a job is 4 tasks: lamps full before the match ends.
+- catapult 105-112 draw calls on a phone; the line's slider tells a screen reader its number.
+- CI: pushes and pull requests both run everything: double.
+- trial page: Røret (example) stands beside the jobs in the demo build; consider showing it only with a test flag. Header on 375 px is squeezed by the test buttons (+50, +1).
+- stack: 27 % of strugglers stay in two strands; test asks the median now. simulate seconds lowered after the pay test failed (build: 4+1.5 per container): probably too short for a thoughtful player.
+- e2e/3d.spec.ts presses the boat at a fixed height in the picture; more games in the list make the picture lower: fragile.
+- old saves: with all strands installed, table3 etc. rest as "early" (nothing lost). The user should know: known tables rest until the other strands catch up.
+- "weakens nothing": over 200 seeds the rover causes 95 of 173 weakened facts: one lucky second try counts for all problems in the way. Maybe: a lucky second try should not weaken/strengthen all of them, or judge with more seeds.
+- src/test/players.ts ~135: seed 226 crashes on a task without problems. Find which game gives one (a real fault in that game?).
+- sonar: after one miss with one leg, one of 4+ lit squares is the answer: a clicker who follows the light is right 1 in 4 at most on the second try; simulate.ts assumes any place. Make it true.
+- sonar on a phone on its side: the recorder is out of view while choosing.
+- signals pays least for a practised player (16.7 kr/min against rover 44.4).
+- base on a phone: when the two open places are far apart (Hvelvet, Signalmasten) one sign is cut off at the left edge in the first view. Let the camera hold both open places.
+- signals: repeat sorts (14) were not looked at in 3D after the change.
+- e2e/offline.spec.ts "a new version waits for the next page" is flaky on this machine (5 of 12 on unchanged main: data-release never "2"). Green in CI. Find out why in piece 14.
+- src/grown-ups/overview.ts copies RUSHING and AHEAD from memory.ts (tests tie them). If the balance changes them, change both.
+- Overview: "Kommer ... og 33 til" is long. Look at it with all eleven games.
+- snakes: two crates, paid:1. Check one turn by hand in two-player mode.
+- (2 Jan, 13:50) offline.spec flakiness solved in PR 159: takeover waited only 2 s. 
+- plates: in a shift on a phone the trial page's +50 button lies over the title "Platene" (trial build only?). Look at the header at 375 px in the real build too, with the lamps of the shift.
+- plates: last framing change of mirror/make not looked at in 3D; squares 36 px on phone on its side in the largest holes.
+- clock: on a small phone with help shown the clock is small, minute numbers hard to read. Hour tasks on level 1 are very easy (fine, stage 1).
+- docs/PRODUCT.md line ~167: "Time is in the engine already, and appears when there is a game for it" is untrue when clock+plates are in: remove.

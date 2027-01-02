@@ -1,0 +1,20 @@
+const { chromium } = require('playwright');
+const S='/tmp/claude-0/s/974011928353/scratchpad/trial';
+const size=(process.argv[2]||'375x812').split('x').map(Number);
+(async()=>{
+  const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+  const c=await b.newContext({viewport:{width:size[0],height:size[1]},locale:'nb-NO',hasTouch:size[0]<1100});
+  const p=await c.newPage(); const bad=[];
+  p.on('pageerror',e=>bad.push('error '+e.message)); p.on('console',m=>{if(m.type()==='error')bad.push('console '+m.text())}); p.on('request',r=>{if(!/^(file|data|blob):/.test(r.url()))bad.push('request '+r.url())});
+  await p.goto('file://'+S+'/site/index.html'); await p.waitForTimeout(9000);
+  await p.screenshot({path:`${S}/home-${size.join('x')}.png`});
+  const text=await p.locator('body').innerText(); console.log(size.join('x'), JSON.stringify(text.slice(0,500)));
+  const links=await p.getByRole('main').getByRole('link').evaluateAll(a=>a.map(x=>x.textContent)); console.log(links.join(' | '));
+  const btn=p.getByRole('button',{name:/Ta jobben|Start|Begynn|jobb/i}).first();
+  const l=p.getByRole('main').getByRole('link').first(); 
+  console.log('first link', await l.count()? await l.textContent():'-', 'button', await btn.count()? await btn.textContent():'-');
+  await (await btn.count()?btn:l).click(); await p.waitForTimeout(8000);
+  await p.screenshot({path:`${S}/job-${size.join('x')}.png`});
+  console.log('problems:',bad);
+  await b.close();
+})();

@@ -1,0 +1,20 @@
+const { chromium } = require('playwright');
+const S='/tmp/claude-0/s/974011928353/scratchpad/trial';
+const size=(process.argv[2]||'375x812').split('x').map(Number);
+(async()=>{
+  const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+  const c=await b.newContext({viewport:{width:size[0],height:size[1]},locale:'nb-NO',hasTouch:size[0]<1100});
+  const p=await c.newPage(); const bad=[];
+  p.on('pageerror',e=>bad.push('error '+e.message)); p.on('console',m=>{if(m.type()==='error')bad.push('console '+m.text())}); p.on('request',r=>{if(!/^(file|data|blob):/.test(r.url()))bad.push('request '+r.url())});
+  await p.goto('file://'+S+'/site/index.html'); await p.waitForTimeout(9000);
+  await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('learnAndPlay:progress')??'null')??{app:'learn-and-play',version:1,progress:{}};s.progress.shifts={jobs:0};s.progress.switches={plus100:true,minus100:true,table3:true,table5:true};localStorage.setItem('learnAndPlay:progress',JSON.stringify(s))});await p.reload();await p.waitForTimeout(5000);await p.getByRole('link',{name:'Slanger og stiger'}).click();await p.waitForTimeout(4000);await p.getByRole('button',{name:'Mot maskinen'}).click();await p.waitForTimeout(3000);await p.screenshot({path:S+'/snakes.png'});console.log((await p.locator('main').innerText()).slice(0,200),'problems',bad);await b.close();return;
+  const text=await p.locator('body').innerText(); console.log(size.join('x'), JSON.stringify(text.slice(0,500)));
+  const links=await p.getByRole('main').getByRole('link').evaluateAll(a=>a.map(x=>x.textContent)); console.log(links.join(' | '));
+  const btn=p.getByRole('button',{name:/Ta jobben|Start|Begynn|jobb/i}).first();
+  const l=p.getByRole('main').getByRole('link').first(); 
+  console.log('first link', await l.count()? await l.textContent():'-', 'button', await btn.count()? await btn.textContent():'-');
+  await (await btn.count()?btn:l).click(); await p.waitForTimeout(8000);
+  await p.screenshot({path:`${S}/job-${size.join('x')}.png`});
+  console.log('problems:',bad);
+  await b.close();
+})();
