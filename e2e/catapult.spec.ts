@@ -3,8 +3,8 @@ import type { Page } from '@playwright/test';
 import { expectGoodLayout, watch } from './checks';
 
 const save = (page: Page, switches: Record<string, boolean>) => page.addInitScript((given) => {
-  if (localStorage.getItem('learnAndPlay:progress')) return;
-  localStorage.setItem('learnAndPlay:progress', JSON.stringify({ app: 'learn-and-play', version: 1, progress: { kroner: 20, switches: given } }));
+  if (localStorage.getItem('learnAndPlay:progress')?.includes('switches')) return;
+  localStorage.setItem('learnAndPlay:progress', JSON.stringify({ app: 'learn-and-play', version: 1, progress: { kroner: 20, switches: given, shifts: { jobs: 0 } } }));
 }, switches);
 
 test('shoots too short, gets help, and hits the containers', async ({ page, baseURL }) => {

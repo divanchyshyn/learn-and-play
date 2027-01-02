@@ -9,6 +9,7 @@ import { useLanguage, useWords } from '../language/useLanguage';
 import { skillOf } from '../maths';
 import { progress, readProgress, useProgress } from '../progress';
 import type { Progress } from '../progress';
+import { JOBS, setLength, TASKS } from '../shift/rules';
 import { Button, buttonClass, Dialog } from '../ui';
 import { vehicles } from '../vehicles/registry';
 import { topicsOf } from './topics';
@@ -141,6 +142,49 @@ function Saving() {
   );
 }
 
+function Choices({ title, options, chosen, onChoose }: { title: string; options: readonly { value: number; name: string }[]; chosen: number; onChoose: (value: number) => void }) {
+  const name = useId();
+  return (
+    <fieldset className={styles.head}>
+      <legend className={styles.title}>{title}</legend>
+      <div className={styles.choices}>
+        {options.map((option) => (
+          <label key={option.value} className={styles.choice}>
+            <input type="radio" name={name} checked={chosen === option.value} onChange={() => onChoose(option.value)} />
+            <span>{option.name}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** How long a shift is, or no shifts at all. */
+function ShiftLength() {
+  const t = useWords(WORDS);
+  const { jobs, tasks } = useProgress((p) => p.shifts);
+  return (
+    <section className={styles.section}>
+      <h2>{t.shift}</h2>
+      <p>{t.shiftText}</p>
+      <Choices
+        title={t.jobs}
+        options={[{ value: 0, name: t.noShift }, ...JOBS.map((value) => ({ value, name: t.jobsMany(value) }))]}
+        chosen={jobs}
+        onChoose={(value) => progress.changeShifts((shifts) => setLength(shifts, { jobs: value }))}
+      />
+      {jobs > 0 && (
+        <Choices
+          title={t.tasks}
+          options={TASKS.map((value) => ({ value, name: String(value) }))}
+          chosen={tasks}
+          onChoose={(value) => progress.changeShifts((shifts) => setLength(shifts, { tasks: value }))}
+        />
+      )}
+    </section>
+  );
+}
+
 /** For voksne: what is practised, what sticks, and keeping it safe. */
 export default function GrownUps() {
   const language = useLanguage();
@@ -163,6 +207,7 @@ export default function GrownUps() {
           {topics.map((topic) => <Topic key={topic.id} topic={topic} />)}
         </ul>
       </section>
+      <ShiftLength />
       <Saving />
       <section className={styles.section}>
         <h2>{t.home}</h2>

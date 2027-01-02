@@ -1,8 +1,8 @@
 import { useFrame } from '@react-three/fiber';
 import { use, useEffect, useMemo, useRef } from 'react';
-import { BufferAttribute, BufferGeometry, Color, Points, ShaderMaterial, Vector2 } from 'three';
+import { BufferAttribute, BufferGeometry, Points, ShaderMaterial, Vector2 } from 'three';
 import { useReducedMotion } from '../../ui/useReducedMotion';
-import { look } from '../look';
+import { air } from '../air';
 import { Quality } from '../quality';
 import { chimney } from './houses';
 import { sites } from './sites';
@@ -51,7 +51,7 @@ export function Smoke() {
     geometry.setAttribute('born', new BufferAttribute(new Float32Array(from.flatMap((_, house) => Array.from({ length: PUFFS }, (__, i) => (i + (house * 0.618) % 1) / PUFFS))), 1));
     const material = new ShaderMaterial({
       vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false,
-      uniforms: { uTime: { value: 0 }, uSize: { value: new Vector2(1, 1) }, uColour: { value: new Color(look.haze.colour).lerp(new Color(look.sky.cloudLight), 0.35) } },
+      uniforms: { uTime: { value: 0 }, uSize: { value: new Vector2(1, 1) }, uColour: air.uniforms.uSmoke },
     });
     const points = new Points(geometry, material);
     points.frustumCulled = false;

@@ -1,4 +1,5 @@
 import { defineConfig } from '@playwright/test';
+import { withoutShifts } from './e2e/free';
 
 /** Several worktrees may test at the same time on one computer, so each folder gets its own port. */
 const port = 20_000 + [...import.meta.dirname].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 10_000, 7);
@@ -13,7 +14,8 @@ export default defineConfig({
   reporter: 'list',
   outputDir: './test-results',
   // A Norwegian device. `language.spec.ts` has an English one.
-  use: { locale: 'nb-NO', baseURL: `http://localhost:${port}`, trace: 'retain-on-failure', screenshot: 'only-on-failure' },
+  // And without shifts, so that a test opens the game it is about. `shift.spec.ts` has them.
+  use: { locale: 'nb-NO', baseURL: `http://localhost:${port}`, storageState: withoutShifts(`http://localhost:${port}`), trace: 'retain-on-failure', screenshot: 'only-on-failure' },
   projects: [
     { name: 'phone', testIgnore: '3d.spec.ts', use: { viewport: { width: 375, height: 812 }, hasTouch: true, launchOptions: flat } },
     { name: 'tablet', testIgnore: '3d.spec.ts', use: { viewport: { width: 1024, height: 768 }, hasTouch: true, launchOptions: flat } },

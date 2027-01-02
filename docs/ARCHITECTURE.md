@@ -7,6 +7,7 @@ is opened. Nothing is sent anywhere: progress is saved in the browser.
 | --- | --- |
 | `src/app/` | The frame around every page, addresses, errors, loading |
 | `src/base/` | Basen: the harbour with a place for every game |
+| `src/shift/` | Et skift: the jobs, which places are open and why, the weather, the pay. See below |
 | `src/workshop/` | Verkstedet: prices, paying, mounting, the launch and new paint |
 | `src/driving/` | Out with a finished vehicle: movement, the fjord, fuel, places to find |
 | `src/vehicles/` | One folder per vehicle, and the contract in `contract.ts` |
@@ -75,7 +76,7 @@ If the game asks something before it begins, say what to press in `e2e/games.ts`
 
 The base shows every game twice: as a link, and as a place in the harbour with a sign. `src/base/places.tsx` says where
 each place is and how much room it has. There is one for every game that is planned, and nothing is seen there until the game
-exists. What stands there is the game's own:
+exists. The numbers are in `src/base/spots.ts`, with `closedBy`: the weather that closes the place first. What stands there is the game's own:
 
 ```ts
 import { definePlace, steel } from '../../base/place';
@@ -86,6 +87,18 @@ export default definePlace({ make: () => new Solid().add(box(2, 1, 2), steel).bu
 `make` gives one piece, measured from the spot. `sign` and `press` move the sign and the box that can be pressed. A game without
 a spot or without a `place.ts` gets a site office. `place.ts` is loaded with the base, so import only `src/base/place.ts` and
 `src/three` in it. All places can be seen at `/dev/`.
+
+## A shift: `src/shift`
+
+A game knows nothing about shifts, and a new one is part of them by itself. Its strand is that of its first skill. Two games that are
+nearly the same exercise get the same `alike` in `game.ts`, and then only one of them is offered in a shift.
+
+- `rules.ts` is pure: `startShift`, `countTask`, `endJob`, `refresh`, and the whole state, `Shifts`, which is kept in the saved
+  progress. The seed is the date and the number of the shift, so nothing changes when the page is loaded again.
+- `shift.ts` joins it to the progress. `GameHost` counts a task in `solveTask` and takes over in `nextTask`. Only the base ends a
+  job (`comeHome`), so a player who leaves with the arrow after the last task loses nothing.
+- `outside: true` in `registry.ts` is for the games in `src/dev`, which are always open.
+- The browser tests begin with shifts turned off (`e2e/free.ts`), so that a test can open its game. `e2e/shift.spec.ts` has them on.
 
 ## What a game gets: `GameProps`
 
@@ -98,7 +111,7 @@ A game never touches the saved progress itself. It gets these props:
 | `choosePractice(count, skills?)` | The same for any skill, as `{ skill, fact }`. The game makes the task from the `fact` |
 | `solveTask(solved)` | Call it once when a task has ended, with how it went. It pays, and the memory learns |
 | `finishLevel()` | Opens the next level. `level` changes at once |
-| `nextTask()` | Call it when the player presses on to the next task, after `finishLevel` if that was the last one of a level. `false` means that the app takes over: then do nothing more. It is always `true` until there are shifts |
+| `nextTask()` | Call it when the player presses on to the next task, after `finishLevel` if that was the last one of a level. `false` means that the app takes over: then do nothing more. That happens when a job in a shift is done |
 | `newSeed()` | A new seed for `createRng`, for levels you make yourself |
 | `leave()` | Goes back to the base. The frame has a button for it too |
 
@@ -371,6 +384,9 @@ cover the game with its own keyboard.
   props to move the camera. `orbit` lets the player turn it.
 - Materials: `Steel`, `Paint`, `Concrete`, `Rubber`. Colours: `paint`. The light is
   low evening sun, in `src/three/look.ts`. Every scene has it, so do not add a sun.
+- `weather` on `Stage` is one of `AIRS` in `look.ts`. When it changes, the light goes there in two or three seconds. The base uses it;
+  without it the evening is clear. `air.ts` has the weather as it is now, as uniforms that all materials share: use those for haze, sky
+  and sun in a shader of your own, never a copy of `look`. Lamps with `mains` go out in a power cut.
 - Text in the scene is a `Sign`. `background={null}` paints it straight on a board that
   is part of a model, and `glow` makes it a lit display. Do not add loaders, or helpers
   that download fonts, light or models.

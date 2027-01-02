@@ -40,6 +40,13 @@ export function navigate(to: Known): void {
   window.scrollTo?.(0, 0);
 }
 
+/** Another page in the place of this one, which cannot be shown. Going back does not lead here again. */
+export function redirect(to: Known): void {
+  const next = pathOf(to);
+  if (inAddress) window.history.replaceState(null, '', next);
+  show(next);
+}
+
 export function useRoute(): Route {
   return useSyncExternalStore(
     (listener) => {

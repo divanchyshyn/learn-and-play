@@ -2,6 +2,8 @@ import { isLanguage } from '../language';
 import type { Language } from '../language';
 import { emptyMemory, isSkillId, MOST_BACK, MOST_RUSHED, RESTS, skillOf } from '../maths';
 import type { FactMemory, MathsMemory, SkillId, SkillRecord, SkillSwitches } from '../maths';
+import { newShifts, readShifts } from '../shift/rules';
+import type { Shifts } from '../shift/rules';
 import { MOST_DAYS, readDay } from './days';
 import type { Days } from './days';
 import { FIRST_TANK, START_KRONER, TANK } from './pay';
@@ -59,6 +61,8 @@ export interface Progress {
   language: Language | null;
   /** What was done each day, for the page for adults. */
   days: Days;
+  /** The shift now, and what has to be known to make the next one. */
+  shifts: Shifts;
 }
 
 /**
@@ -73,7 +77,7 @@ type Json = Record<string, unknown>;
 const MIGRATIONS: Readonly<Record<number, (old: Json) => Json>> = {};
 
 export function newProgress(): Progress {
-  return { kroner: START_KRONER, vehicles: {}, memory: emptyMemory(), levels: {}, switches: {}, found: [], sound: true, language: null, days: {} };
+  return { kroner: START_KRONER, vehicles: {}, memory: emptyMemory(), levels: {}, switches: {}, found: [], sound: true, language: null, days: {}, shifts: newShifts() };
 }
 
 export type Reading =
@@ -221,6 +225,8 @@ function clean(data: Json): { progress: Progress; whole: boolean } {
     // A language this version does not have is not damage.
     language: isLanguage(data.language) ? data.language : null,
     days: Object.fromEntries(Object.entries(record(data.days, readDay)).sort(([a], [b]) => (a < b ? -1 : 1)).slice(-MOST_DAYS)),
+    // Damage here is not worth a word: the next shift is made from what is left.
+    shifts: readShifts(data.shifts),
   };
   return { progress, whole };
 }
