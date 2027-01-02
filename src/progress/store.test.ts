@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyMemory, HOWS, openSkills, problemOf, resting, SKILL_IDS, SKILLS } from '../maths';
 import type { How } from '../maths';
-import { INSTALLED } from '../games/installed';
 import wellUsed from '../test/saves/well-used.json';
 import { countOf, dateOf, MOST_DAYS } from './days';
 import { FIRST_TANK, payFor, START_KRONER, TANK, worthOf } from './pay';
@@ -303,6 +302,34 @@ describe('saving', () => {
     here.follow(null);
     expect(here.store.getState().kroner).toBe(START_KRONER + 2 * worthOf('plus20'));
   });
+
+  it('adds to what another tab saved, also when this page was asleep and never heard of it', () => {
+    const storage = memoryStorage();
+    const [here, there] = [createProgress(storage), createProgress(storage)];
+    there.solveTask([{ problem: sum, how: 'alone' }]);
+    there.reachLevel('rover', 4);
+    there.buyPart({ vehicle: 'tugboat', part: 'hull', price: 6 });
+    here.reachLevel('rover', 3);
+    here.solveTask([{ problem: sum, how: 'alone' }]);
+    const { kroner, levels, vehicles } = createProgress(storage).store.getState();
+    expect({ kroner, levels, parts: vehicles.tugboat?.parts }).toEqual({ kroner: START_KRONER + 2 * worthOf('plus20') - 6, levels: { rover: 4 }, parts: ['hull'] });
+    // And nothing is bought twice.
+    expect(here.buyPart({ vehicle: 'tugboat', part: 'hull', price: 6 })).toBe(false);
+  });
+
+  it('keeps what was earned after the storage became full', () => {
+    const storage = memoryStorage();
+    const progress = createProgress(storage);
+    const { setItem } = storage;
+    storage.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); };
+    progress.solveTask([{ problem: sum, how: 'alone' }]);
+    progress.spend(60);
+    progress.solveTask([{ problem: sum, how: 'alone' }]);
+    expect(progress.store.getState().kroner).toBe(START_KRONER + 2 * worthOf('plus20'));
+    storage.setItem = setItem;
+    progress.spend(60);
+    expect(createProgress(storage).store.getState().kroner).toBe(START_KRONER + 2 * worthOf('plus20'));
+  });
 });
 
 it('fills in everything that a save does not have', () => {
@@ -433,9 +460,13 @@ it('reads what comes back and what rests, and leaves out what makes no sense', (
 });
 
 it('practises nothing that no game has', () => {
-  const progress = createProgress(null);
-  expect(SKILL_IDS.filter((id) => !INSTALLED.has(id)).length).toBeGreaterThan(0);
-  for (const id of openSkills(progress.store.getState().memory, progress.course())) expect(INSTALLED.has(id), id).toBe(true);
+  // There is a game for every skill, so this pretends that some are gone.
+  const first = openSkills(emptyMemory(), { installed: new Set(SKILL_IDS), switches: {} });
+  const installed = new Set(first.slice(1));
+  const progress = createProgress(null, { installed });
+  const open = openSkills(progress.store.getState().memory, progress.course());
+  expect(open.length).toBeGreaterThan(0);
+  for (const id of open) expect(installed.has(id), id).toBe(true);
 });
 
 describe('moving to another device', () => {

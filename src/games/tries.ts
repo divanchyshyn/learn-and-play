@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import type { How } from '../maths';
 import { play } from '../ui';
 
@@ -185,7 +185,21 @@ export function useTries({ reading, tries = 2, ready = true, tell }: Options): T
 
   // The player leaves in the middle: what has been answered counts, also an answer that the scene has not shown yet.
   const leave = useEffectEvent(() => end(howItEnds(live.current.course)));
-  useEffect(() => () => leave(), []);
+  // Before the harbour is shown, which looks at once whether the job is over.
+  useLayoutEffect(() => () => leave(), []);
+  // A page that is closed or loaded again is never unmounted, and one that is put away may be closed without a word. What the
+  // player has done counts then too. After a miss there is one more try when the player comes back, so it ends only with the page.
+  const putAway = useEffectEvent(() => document.hidden && live.current.course.right && leave());
+  useEffect(() => {
+    const look = () => putAway();
+    const close = (event: PageTransitionEvent) => !event.persisted && leave();
+    document.addEventListener('visibilitychange', look);
+    window.addEventListener('pagehide', close);
+    return () => {
+      document.removeEventListener('visibilitychange', look);
+      window.removeEventListener('pagehide', close);
+    };
+  }, []);
 
   return { phase, open, busy, missed: course.missed, left: course.tries - course.missed, how: isOver(course) ? howItEnds(course) : null, over, answer, goOn };
 }
