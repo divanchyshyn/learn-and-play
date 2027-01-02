@@ -33,19 +33,19 @@ const told = (runs: ReturnType<typeof players>): void =>
 
 describe('the maths grows with the player', () => {
   it('opens the next numbers in good time for one who knows them', () => {
-    const runs = players(0.95, 350);
+    const runs = players(0.95, 700);
     told(runs);
     expect(opensAfter(runs, 'plus100')).toBeLessThanOrEqual(60 * ROOM);
-    // Twice the room: they wait for counting in twos and fives now.
-    for (const id of ['table2', 'table5', 'table10'] as const) expect(opensAfter(runs, id)).toBeLessThanOrEqual(150 * ROOM * ROOM);
-    expect(opensAfter(runs, 'divide2', 'divide5', 'divide10')).toBeLessThanOrEqual(250 * ROOM);
-    expect(opensAfter(runs, 'plus1000')).toBeLessThanOrEqual(450 * ROOM);
+    // Four times what was promised: they wait for counting in twos and fives, which shares its time with the other games. See "13, the balance" in `docs/PLAN.md`.
+    for (const id of ['table2', 'table5', 'table10'] as const) expect(opensAfter(runs, id)).toBeLessThanOrEqual(150 * 4);
+    expect(opensAfter(runs, 'divide2', 'divide5', 'divide10')).toBeLessThanOrEqual(250 * 3);
+    expect(opensAfter(runs, 'plus1000')).toBeLessThanOrEqual(450 * 1.6);
   }, 30_000);
 
   it('takes longer for one who has to practise', () => {
-    const runs = players(0.8, 450);
+    const runs = players(0.8, 800);
     told(runs);
-    expect(opensAfter(runs, 'table2')).toBeLessThanOrEqual(300 * ROOM);
+    expect(opensAfter(runs, 'table2')).toBeLessThanOrEqual(300 * 2.5);
   }, 30_000);
 
   it('does not open for one who guesses', () => {

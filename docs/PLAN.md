@@ -174,7 +174,7 @@ above a quarter of the tasks, the three with sums together at most a third. Pric
   task. That is decided: two sums never pay double. Even it out in another way, so that nobody loses by choosing this game. `pay.test.ts` has twice the room until then.
 - One who only clicks weakens 1.4 facts on average in 300 tasks. The promise is one at most.
 - About one in four of those who struggle stays at the first stage in two strands after 1,000 tasks. Asked of the middle one for now.
-- Counting in twos and fives comes before the tables now, so the tables open later: after 271 tasks instead of 150 for one who knows, and 361 instead of 300 for one who practises. A topic should open by how sure it is that it is known, not by how many sorts it has.
+- **Everything opens far too late with all eleven games in**, because each strand has more topics to share its time. One who knows the numbers meets the first tables after 420 to 570 tasks instead of 150, dividing after 680 instead of 250, and numbers to 1,000 after 680 instead of 450. One who practises meets the table of 2 after 620 instead of 300. `growth.test.ts` has these limits for now, and they must go back. A topic should open by how sure it is that it is known, not by how many sorts it has.
 - The seconds in `simulate.ts` must be what a thoughtful player needs, not what fits the limits: Roveren, where several ways are worked out, has too few.
 - One who is right half of the time hardly gets past the first stage with numbers in 1,000 tasks. It should take about 400.
 - `turns` in `src/test/players.ts` picks games in its own way. It should play real shifts.

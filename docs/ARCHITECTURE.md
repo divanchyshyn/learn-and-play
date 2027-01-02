@@ -11,7 +11,7 @@ is opened. Nothing is sent anywhere: progress is saved in the browser.
 | `src/workshop/` | Verkstedet: prices, paying, mounting, the launch and new paint |
 | `src/driving/` | Out with a finished vehicle: movement, the fjord, fuel, places to find |
 | `src/vehicles/` | One folder per vehicle, and the contract in `contract.ts` |
-| `src/grown-ups/` | For voksne: topics, what sticks, saving to a file |
+| `src/grown-ups/` | For voksne: what was done, how it goes, what to talk about, topics, saving to a file |
 | `src/games/` | One folder per game, and the contract in `contract.ts` |
 | `src/language/` | The two languages, and the hooks that give the words |
 | `src/maths/` | Skills, problems, the memory of what sticks. Pure functions |
@@ -279,7 +279,7 @@ choice. `nearestWay` and `staysOf` say which of the chosen ones were right and s
 | `partsLesson(whole, known, rest, language)` | Several parts in one length. `known` are there already, `rest` is one way to fill what is left. If nothing is there, the help gives the first part |
 | `balanceLesson(known, x, y, language)` | `known + ? = x + y` |
 | `lineLesson(number, max, language)` | Where a number is on a line that shows only its two ends |
-| `{ help: { picture, says }, show: { picture, says } }` | For what is not an equation. Draw on a `Plate`, which has room for `WIDE` × `HIGH`. `help` leaves the last step, and your test proves that neither its marks nor `says` hold the answer. Where the scene is a picture already, draw the marks there and let `picture` be its one line of words, as in `src/games/sonar/` |
+| `{ help: { picture, says }, show: { picture, says } }` | For what is not an equation. Draw on a `Plate`, which has room for `WIDE` × `HIGH`. `help` leaves the last step, and your test proves that neither its marks nor `says` hold the answer. Where the scene is a picture already, draw the marks there and let `picture` be its one line of words, as in `src/games/sonar/`, or null where nothing may take room from the scene, as in `src/games/plates/` |
 
 Each picture is data (`src/teach/lesson.ts`), and `teach.test.ts` goes through every fact of every skill and proves that
 the help does not hold the answer. A number that happens to be the answer is left out of the help. The plate is always 136 px
@@ -310,7 +310,7 @@ solveTask([{ problem, how: 'alone' }]);
   `coins` if you like.
 
 **The days.** `src/progress/days.ts` keeps the seconds with the page in sight and how the tasks of each topic ended, for the last
-60 days with the app. It is for adults: show nothing of it to the player.
+60 days with the app. It is for adults: show nothing of it to the player. The page for adults reads it through the pure functions of `src/grown-ups/overview.ts`; it does not tell which game a task was in.
 
 **A new field in the save** needs a default in `newProgress` and a line in `clean`, and no new `VERSION`.
 `src/test/saves/well-used.json` is a save from before strands, and a test opens it. Never change it: add another one.
@@ -388,11 +388,16 @@ cover the game with its own keyboard.
   played without it. The tests in jsdom run that way too.
 - `FitCamera` keeps a box of that size in the picture on every screen. Change its
   props to move the camera. `orbit` lets the player turn it.
+- Where many things in the scene are pressed, lay buttons over it. `src/games/plates/` works out its picture as plain data, and
+  makes the scene, the buttons and the drawing without 3D from it, through the same camera. So they work with every kind of input.
 - Materials: `Steel`, `Paint`, `Concrete`, `Rubber`. Colours: `paint`. The light is
   low evening sun, in `src/three/look.ts`. Every scene has it, so do not add a sun.
 - `weather` on `Stage` is one of `AIRS` in `look.ts`. When it changes, the light goes there in two or three seconds. The base uses it;
   without it the evening is clear. `air.ts` has the weather as it is now, as uniforms that all materials share: use those for haze, sky
   and sun in a shader of your own, never a copy of `look`. Lamps with `mains` go out in a power cut.
+- A scene whose light tells something, as the time on the clock in `src/games/clock/`, writes it into `air` from its `…Scene.tsx`
+  and puts the evening back with `setAir` when it is left. The sky, the sun, the fog and the sea follow. The light that comes
+  from the sky is only made stronger or weaker.
 - Text in the scene is a `Sign`. `background={null}` paints it straight on a board that
   is part of a model, and `glow` makes it a lit display. Do not add loaders, or helpers
   that download fonts, light or models.

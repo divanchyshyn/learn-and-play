@@ -154,6 +154,11 @@
 }
 
 @media (max-width: 40rem) {
+  .choice span {
+    padding: 0 var(--space-2);
+    text-align: center;
+  }
+
   .head .status {
     flex-basis: 100%;
   }
