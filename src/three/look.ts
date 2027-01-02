@@ -33,7 +33,11 @@ export interface Air {
   sky: { zenith: string; horizon: string; ground: string; cloudLight: string; cloudDark: string; cover: number };
   sun: { colour: string; strength: number; disc: number };
   skyLight: number;
-  haze: { colour: string; density: number };
+  /**
+   * `solid` is the colour of what the haze hides wholly, as it comes out on the screen. three puts its fog on after the tones, and the sea and
+   * the sky mix theirs before, so in thick fog the mountains would stand out as a shade of their own. Left out: as `colour`.
+   */
+  haze: { colour: string; density: number; solid?: string };
   /** `foam` is white on the tops of the waves, and `swell` how much more than usual everything that floats rocks. */
   water: { deep: string; ripple: number; foam: number; swell: number };
   wet: number;
@@ -56,7 +60,7 @@ export const AIRS = {
   },
   fog: {
     sky: { zenith: '#aeb4b6', horizon: '#b9bbb8', ground: '#4b4f50', cloudLight: '#bfc2c0', cloudDark: '#a4abad', cover: 0.3 },
-    sun: { colour: '#ffe9cf', strength: 0.9, disc: 0.6 }, skyLight: 0.95, haze: { colour: '#b1b4b2', density: 0.0125 },
+    sun: { colour: '#ffe9cf', strength: 0.9, disc: 0.6 }, skyLight: 0.95, haze: { colour: '#b1b4b2', density: 0.0125, solid: '#bec0be' },
     water: { deep: '#2a3e44', ripple: 0.4, foam: 0, swell: 0.6 }, wet: 0.5, lamps: 1, rain: 0, snow: 0,
   },
   snow: {

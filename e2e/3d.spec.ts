@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { inPicture } from '../src/base/view';
 import { expectGoodLayout, watch } from './checks';
 import { demo, missingLength, openExample } from './demo';
 import { turnOffShifts } from './free';
@@ -42,9 +43,10 @@ test('opens the workshop from its place in the harbour, and mounts a part', asyn
   await page.goto(demo);
   const canvas = page.locator('canvas');
   await expect(canvas).toHaveCSS('opacity', '1', { timeout: 60_000 });
-  // The boat on the slip is a little below the middle of the picture, which gets lower with more games in the list. One press is enough when the harbour is shown.
+  // The boat on the slip, wherever it is in a picture of this shape. One press is enough when the harbour is shown.
   const { x, y, width, height } = (await canvas.boundingBox())!;
-  await page.mouse.click(x + width * 0.5, y + height * 0.6);
+  const [across, up] = inPicture([0, 5, -4], [], width / height, 35);
+  await page.mouse.click(x + (width * (1 + across)) / 2, y + (height * (1 - up)) / 2);
   const motor = page.getByRole('button', { name: /^Motor/ });
   await expect(motor).toBeVisible({ timeout: 60_000 });
 

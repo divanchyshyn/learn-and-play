@@ -3,7 +3,7 @@ import type { ThreeEvent } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLanguage, useWords } from '../language/useLanguage';
 import { PassingBy, Porpoises } from '../driving/AfloatScene';
-import { AdditiveBlending, BufferAttribute, RingGeometry } from 'three';
+import { AdditiveBlending, BufferAttribute, PerspectiveCamera, RingGeometry } from 'three';
 import type { BufferGeometry } from 'three';
 import { WORDS as SHIFT } from '../shift/words';
 import { Crane, CRANE_AT, FitCamera, Glow, Harbour, Model, moored, QUAY, Sign, Stage, StillShadows } from '../three';
@@ -15,7 +15,8 @@ import { useReducedMotion } from '../ui';
 import { Afloat, Building } from '../vehicles/HarbourScene';
 import type { InBuild, InHarbour } from '../vehicles/inHarbour';
 import { InPose, useVehicle, WithVehicles } from '../vehicles/VehicleScene';
-import { buildPlaces, LIT_SIGN, placesFor, SHUT_COLOURS, SHUT_SIGN, SIGN, SIGN_COLOURS, SIGN_TURN } from './places';
+import { buildPlaces, LIT_SIGN, litSigns, placesFor, SHUT_COLOURS, SHUT_SIGN, SIGN, SIGN_COLOURS, SIGN_TURN } from './places';
+import { reachOf, viewOf, wayTo } from './view';
 import { WORDS } from './words';
 
 export interface BaseActivity {
@@ -78,36 +79,12 @@ function usePull(limit: number, home: number): number {
   return Math.max(-limit, Math.min(limit, home + pull));
 }
 
-const AROUND = -32;
-const right = [Math.cos((AROUND * Math.PI) / 180), -Math.sin((AROUND * Math.PI) / 180)] as const;
-
-/**
- * Where the picture begins, and how many metres it shows. An upright screen has the places to choose from in the middle, and
- * both in sight if there is room. A wide one shows nearly everything, and only moves for what stands furthest to the right.
- */
-function wayTo(slugs: readonly string[], upright: boolean, [x, z]: readonly [number, number]): { home: number; wide: number } {
-  if (slugs.length === 0) return { home: 0, wide: upright ? 21 : 42 };
-  const along = placesFor(slugs).map(({ at, sign }) => (at[0] + sign[0] - x) * right[0] + (at[2] + sign[2] - z) * right[1]);
-  const [least, most] = [Math.min(...along), Math.max(...along)];
-  if (!upright) return { home: Math.max(0, Math.min(8, most - 15)), wide: 42 };
-  // The ones to the right stand nearer, and so further out in the picture than they are.
-  return { home: (least + most) / 2 + 2, wide: Math.max(21, Math.min(36, most - least + 13)) };
-}
-
-function View({ lit }: { lit: readonly string[] }) {
-  const upright = useThree((state) => state.size.width < state.size.height * 1.1);
-  const [x, z] = upright ? [-1, -3] : [1, -4];
-  const { home, wide } = wayTo(lit, upright, [x, z]);
-  const shift = usePull(upright ? 20 : 12, home);
-  return (
-    <FitCamera
-      size={upright ? [wide, 10, 24] : [wide, 8, 34]}
-      center={[x + right[0] * shift, upright ? 10.5 : 8.6, z + right[1] * shift]}
-      around={AROUND}
-      above={upright ? 10.5 : 10}
-      margin={1}
-    />
-  );
+function View({ lit }: { lit: readonly BaseActivity[] }) {
+  const aspect = useThree((state) => state.size.width / Math.max(1, state.size.height));
+  const fov = useThree(({ camera }) => (camera instanceof PerspectiveCamera ? camera.fov : 40));
+  const { home, wide } = wayTo(litSigns(lit), aspect, fov);
+  const shift = usePull(reachOf(aspect), home);
+  return <FitCamera {...viewOf(aspect, wide, shift)} />;
 }
 
 function useHand(): (over: boolean) => void {
@@ -185,7 +162,7 @@ function Places({ activities, pointed, onOpen }: Pick<Props, 'activities' | 'poi
     const all = placesFor(states.map(([slug]) => slug)).map((place, i) => ({ ...place, lit: states[i]![1] === 'lit' }));
     return {
       places: all,
-      lamps: all.filter(({ lit }) => lit).map(({ at, sign }): Lamp => ({ at: [at[0] + sign[0], at[1] + sign[1] + LIT_SIGN.middle + 1.6, at[2] + sign[2]], colour: '#ffcf8c' })),
+      lamps: all.filter(({ lit }) => lit).map(({ at, sign, tall = 0 }): Lamp => ({ at: [at[0] + sign[0], at[1] + sign[1] + tall + LIT_SIGN.middle + 1.6, at[2] + sign[2]], colour: '#ffcf8c' })),
     };
   }, [key]);
   const make = useCallback(() => buildPlaces(places.filter(({ lit }) => !lit)), [places]);
@@ -203,7 +180,7 @@ function Places({ activities, pointed, onOpen }: Pick<Props, 'activities' | 'poi
       {lamps.length > 0 && <Model make={makeLit} extra={LAMPLIGHT} />}
       {lamps.length > 0 && <Glow key={key} lamps={lamps} size={6} />}
       {lamps.length > 0 && <Pools lamps={lamps} />}
-      {places.map(({ slug, at, sign, press }, i) => {
+      {places.map(({ slug, at, sign, tall = 0, press }, i) => {
         const marked = slug === hovered || slug === pointed;
         const { state, title } = activities[i]!;
         const size = state === 'lit' ? LIT_SIGN : state === 'closed' ? SHUT_SIGN : SIGN;
@@ -232,7 +209,7 @@ function Places({ activities, pointed, onOpen }: Pick<Props, 'activities' | 'poi
               {...colours}
               background={marked && state !== 'closed' ? '#a8641c' : colours.background}
               glow={state === 'lit' ? 0.9 : slug === 'workshop' && lamps.length > 0 ? 0.35 : 0}
-              position={[sign[0], sign[1] + size.middle, sign[2]]}
+              position={[sign[0], sign[1] + tall + size.middle, sign[2]]}
               rotation={[0, (SIGN_TURN * Math.PI) / 180, 0]}
               {...events}
             />
@@ -251,7 +228,7 @@ export default function BaseScene({ activities, pointed, onOpen, onTrip, buildin
   return (
     <Stage label={label} shadowReach={34} still={calm} weather={weather} from={from}>
       <WithVehicles vehicles={[...afloat, ...(building ? [building] : [])].map(({ vehicle }) => vehicle)}>
-        <View lit={activities.filter(({ state }) => state === 'lit').map(({ slug }) => slug)} />
+        <View lit={activities.filter(({ state }) => state === 'lit')} />
         <StillShadows version={`${activities.map(({ state }) => state).join()} ${afloat.length}`} />
         <Harbour />
         <PassingBy />

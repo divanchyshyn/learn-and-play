@@ -55,7 +55,9 @@ void main() {
 
   colour += uSunColour * uDisc * smoothstep(0.99955, 0.9998, sun) * (1.0 - body);
   // In thick weather the sky goes down into the haze, which hides the mountains too.
-  colour = mix(colour, uHaze, smoothstep(${look.haze.density.toFixed(5)}, 0.0048, uHazeDensity) * exp(-6.0 * up * up * up));
+  // In fog it is all haze: otherwise it shines out between the hidden tops.
+  float high = 6.0 * (1.0 - smoothstep(0.0055, 0.0115, uHazeDensity));
+  colour = mix(colour, uHaze, smoothstep(${look.haze.density.toFixed(5)}, 0.0048, uHazeDensity) * exp(-high * up * up * up));
   colour = mix(colour, uGround, smoothstep(0.0, -0.05, d.y));
   gl_FragColor = vec4(colour, 1.0);
   #include <tonemapping_fragment>
@@ -119,14 +121,14 @@ export function Sky({ weather, from = weather, ready = true }: { weather: Weathe
     scene.environmentIntensity = skyLightAt(before, to, f);
     const fog = scene.fog as FogExp2 | null;
     if (fog) {
-      fog.color.copy(air.now.haze);
+      fog.color.copy(air.now.solid);
       fog.density = air.now.density;
     }
     invalidate();
   }, [scene, invalidate]);
 
   useLayoutEffect(() => {
-    scene.fog = new FogExp2(air.now.haze, air.now.density);
+    scene.fog = new FogExp2(air.now.solid, air.now.density);
     shine(turn.current.to);
     show();
     return () => {

@@ -1,8 +1,9 @@
 name: CI
 
+# Once for each push to a pull request, and once for what was merged. A branch is checked from when it has a pull request.
 on:
   push:
-    branches: ['**']
+    branches: [main]
   pull_request:
 
 permissions:

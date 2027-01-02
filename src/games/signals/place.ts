@@ -9,7 +9,7 @@ function signalMast(): BufferGeometry {
   const concrete = finish.painted('#8b8d88', 0.9);
   const stone = finish.painted('#5f6463', 0.9);
   solid.add(box(3.6, 2.4, 3.4, 0.12), concrete);
-  // It goes on inwards, under the sign, which would else be out of the picture.
+  // It goes on inwards.
   solid.add(box(6.4, 2.4, 3.4, 0.12).translate(4, 0, 2.8), concrete);
   for (let i = 0; i < 16; i += 1) {
     const turn = (i / 16) * Math.PI * 2;
@@ -30,4 +30,4 @@ function signalMast(): BufferGeometry {
   return solid.build();
 }
 
-export default definePlace({ make: () => signalMast(), sign: [6.2, 1.2, 4] });
+export default definePlace({ make: () => signalMast(), sign: [1.9, 1.2, 2] });

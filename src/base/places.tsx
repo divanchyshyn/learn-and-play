@@ -6,6 +6,7 @@ import { bar, box } from '../three/shapes';
 import { steel, white } from './place';
 import type { GamePlace, Press } from './place';
 import { SPOTS } from './spots';
+import type { Seen } from './view';
 
 export { SPOTS };
 
@@ -18,6 +19,8 @@ export interface Place {
   make?: () => BufferGeometry;
   /** Where the sign stands, measured from `at`. */
   sign: Point;
+  /** So many metres more under the sign. */
+  tall?: number;
   /** The box that can be pressed, measured from `at`. */
   press: Press;
 }
@@ -61,11 +64,18 @@ export const SIGN = { height: 1.5, middle: 2.2 } as const;
 export const LIT_SIGN = { height: 2, middle: 2.7 } as const;
 export const SHUT_SIGN = { height: 0.95, middle: 2.2 } as const;
 
+/** The signs of the places to choose from, for the camera: where each is, and about how wide it gets. */
+export const litSigns = (places: readonly { slug: string; title: string }[]): Seen[] =>
+  placesFor(places.map(({ slug }) => slug)).map(({ at, sign, tall = 0 }, i) => ({
+    middle: [at[0] + sign[0], at[1] + sign[1] + tall + LIT_SIGN.middle, at[2] + sign[2]],
+    half: (LIT_SIGN.height * (places[i]!.title.length * 0.4 + 0.6)) / 2,
+  }));
+
 /** Everything that stands at these places, in one piece. */
 export function buildPlaces(places: readonly (Place & { lit?: boolean })[]): BufferGeometry {
-  return mergeGeometries(places.flatMap(({ at, make, sign, lit }) => {
+  return mergeGeometries(places.flatMap(({ at, make, sign, tall = 0, lit }) => {
     const posts = new Solid();
-    const middle = lit ? LIT_SIGN.middle : SIGN.middle;
+    const middle = (lit ? LIT_SIGN.middle : SIGN.middle) + tall;
     for (const x of [-0.55, 0.55]) posts.add(bar(0.12, middle, 0.12).translate(x, middle / 2, -0.1), steel);
     // A lit sign has a lamp on an arm above it.
     if (lit) posts.add(bar(0.09, 1.7, 0.09).translate(0, middle + 0.85, -0.14), steel).add(box(0.3, 0.14, 0.7, 0.04).translate(0, middle + 1.66, 0.14), steel);

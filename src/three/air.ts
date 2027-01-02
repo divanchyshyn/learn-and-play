@@ -9,16 +9,16 @@ import type { Air, Weather } from './look';
 
 /** The same weather as colours and numbers that can be mixed. */
 interface Mix {
-  zenith: Color; horizon: Color; ground: Color; cloudLight: Color; cloudDark: Color; sun: Color; haze: Color; deep: Color;
+  zenith: Color; horizon: Color; ground: Color; cloudLight: Color; cloudDark: Color; sun: Color; haze: Color; solid: Color; deep: Color;
   cover: number; strength: number; disc: number; skyLight: number; density: number; ripple: number; foam: number; swell: number; wet: number; lamps: number; rain: number; snow: number;
 }
 const mixOf = ({ sky, sun, skyLight, haze, water, wet, lamps, rain, snow }: Air): Mix => ({
   zenith: new Color(sky.zenith), horizon: new Color(sky.horizon), ground: new Color(sky.ground), cloudLight: new Color(sky.cloudLight), cloudDark: new Color(sky.cloudDark),
-  sun: new Color(sun.colour), haze: new Color(haze.colour), deep: new Color(water.deep),
+  sun: new Color(sun.colour), haze: new Color(haze.colour), solid: new Color(haze.solid ?? haze.colour), deep: new Color(water.deep),
   cover: sky.cover, strength: sun.strength, disc: sun.disc, skyLight, density: haze.density, ripple: water.ripple, foam: water.foam, swell: water.swell, wet, lamps, rain, snow,
 });
 const MIXES = Object.fromEntries(Object.entries(AIRS).map(([name, one]) => [name, mixOf(one)])) as Record<Weather, Mix>;
-const COLOURS = ['zenith', 'horizon', 'ground', 'cloudLight', 'cloudDark', 'sun', 'haze', 'deep'] as const;
+const COLOURS = ['zenith', 'horizon', 'ground', 'cloudLight', 'cloudDark', 'sun', 'haze', 'solid', 'deep'] as const;
 const NUMBERS = ['cover', 'strength', 'disc', 'skyLight', 'density', 'ripple', 'foam', 'swell', 'wet', 'lamps', 'rain', 'snow'] as const;
 
 const sunDirection = new Vector3(...look.sunDirection).normalize();

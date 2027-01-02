@@ -8,6 +8,8 @@ export interface Spot {
   at: Point;
   /** Where the sign stands, measured from `at`. */
   sign: Point;
+  /** So many metres more under the sign, where something in front would hide it. */
+  tall?: number;
   /** The box that can be pressed, measured from `at`. */
   press: Press;
   /** The weather that closes it first: what is at sea cannot be used in a storm, and what needs a view not in fog. Left out: as `EXPOSED`. */
@@ -30,8 +32,8 @@ export const SPOTS: Readonly<Record<string, Spot>> = {
   // Set aside for games that are planned. Nothing is seen here until they come. `press.size` is the room each has around `at`,
   // in metres, and the sign is at its edge. The first three stand in the sea, where y = 0 is the water: the model brings its own
   // ground, also under the sign, up to the height of `sign[1]`.
-  /** By the open water, in front of the float where the drone lands. Above 4 m it hides the drone. */
-  sonar: { at: [-20.7, 0, -13.2], sign: [0.9, 0.8, 2.3], press: { size: [5, 4, 5], middle: [0, 2, 0] }, closedBy: ['storm', 'snow'] },
+  /** By the open water, in front of the float where the drone lands. Above 4 m it hides the drone. Its sign is seen over the clock, and that of the mast beside it. */
+  sonar: { at: [-20.7, 0, -13.2], sign: [0.9, 0.8, 2.3], tall: 1.5, press: { size: [5, 4, 5], middle: [0, 2, 0] }, closedBy: ['storm', 'snow'] },
   /** The end of a breakwater. A mast may be 9 m, but what is wide must be low: the seaplane lies behind it. */
   signals: { at: [-28.9, 0, -12.2], sign: [0.2, 1.2, 1.8], press: { size: [4, 9, 4], middle: [0, 4.5, 0] }, closedBy: ['storm', 'fog'] },
   /** The ferry quay, beside the unfinished bridge. Keep it slender above 2 m: the sonar is behind it. */
