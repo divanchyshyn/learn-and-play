@@ -29,7 +29,8 @@ async function site() {
       response.writeHead(200, { 'content-type': TYPES[extname(name)] ?? 'text/plain', 'cache-control': 'no-cache' });
       response.end(
         name === '/index.html' ? text((html) => html.replace('<html', `<html data-release="${release}"`))
-          : name === '/sw.js' ? text((code) => code.replace(/(url:"index\.html",revision:")/, `$1${release}`)) : file,
+          // On a slow device it takes some seconds before the new version is in charge.
+          : name === '/sw.js' ? text((code) => code.replace(/(url:"index\.html",revision:")/, `$1${release}`).replace('self.skipWaiting()', 'setTimeout(()=>self.skipWaiting(),3000)')) : file,
       );
     })();
   });
@@ -82,7 +83,7 @@ test('a new version waits for the next page, and keeps the progress', async ({ p
   await expect(release).not.toHaveAttribute('data-release');
 
   await page.getByRole('link', { name: 'Til basen' }).click();
-  await expect(release).toHaveAttribute('data-release', '2');
+  await expect(release).toHaveAttribute('data-release', '2', { timeout: 20_000 });
   await expect(page.getByRole('heading', { name: 'Basen' })).toBeAttached();
   await expect(page.getByRole('banner')).toContainText('321 kr');
   expect(await kroner(page)).toBe(321);
