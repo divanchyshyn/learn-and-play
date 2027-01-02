@@ -1,7 +1,7 @@
 import { defineSimulation } from '../../test/simulation';
 import { nearestFilling } from './filling';
 import { sizeOf } from './flat';
-import { luck, paintedOf, tasksFor, wantedOf } from './rules';
+import { luck, paintedOf, REACH, TABLE, tasksFor, wantedOf } from './rules';
 import type { Task } from './rules';
 
 /** From the answer until the next task, with a look at what it did. */
@@ -24,12 +24,31 @@ function secondsFor(task: Task): number {
   }
 }
 
-/** As blind as the first, but the same answer is not given twice. Where one plate is put in place, one fewer is to be found. */
+/** The second try, when what was made is still there and the help has narrowed it down. Never less than the first. */
 function second(task: Task): number {
   const first = luck(task);
-  if (task.kind === 'compose') return Math.min(1, (first * task.plates.length) / nearestFilling(task.hole, task.plates, []).length);
-  return first / (1 - first);
+  const again = Math.min(1, first / (1 - first));
+  switch (task.kind) {
+    // The corners are marked, but not which plates are right.
+    case 'sort': case 'squares': return again;
+    // One plate is in place, and is no longer to be found.
+    case 'compose': return Math.min(1, (first * task.plates.length) / nearestFilling(task.hole, task.plates, []).length);
+    // The arrows say how far one row goes.
+    case 'mirror': {
+      const count = task.wanted.cells.filter((mask) => mask > 0).length;
+      return Math.max(again, 1 / ways(task.wanted.cells.length / 2 - REACH, count - 1));
+    }
+    // The plates have come apart in their shares: one who paints whole shares chooses how many of them.
+    case 'parts': return Math.max(again, 1 / (task.share.of - 1));
+    // A row, or how high the plate is, is given. The other side is still to be found.
+    case 'make': return Math.max(again, 1 / (task.high === null ? TABLE.high : TABLE.long));
+  }
 }
+const ways = (n: number, k: number): number => {
+  let all = 1;
+  for (let i = 1; i <= k; i += 1) all = (all * (n - k + i)) / i;
+  return Math.max(1, all);
+};
 
 export default defineSimulation({
   tasks: ({ choosePractice }, level, rng) => tasksFor(choosePractice, level, rng).map((task) => ({

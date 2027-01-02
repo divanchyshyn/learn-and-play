@@ -218,8 +218,8 @@ export const lying = ({ task, made, moment, changed, step }: Pick<Now, 'task' | 
 };
 
 const GAP = 0.36;
-/** Plates side by side on shelves, as they stand at first, the highest ones at the back. */
-function rack(task: TaskOf<'compose'>, wide: number) {
+/** Plates side by side on shelves, as they stand at first, the highest ones at the back. Under the hole, or beside it. */
+function rack(task: TaskOf<'compose'>, wide: number, beside: boolean) {
   const forms = task.plates.map(({ id, way }, plate) => ({ plate, form: formOf(id, way) })).toSorted((a, b) => b.form.high - a.form.high || a.plate - b.plate);
   const shelves: { items: typeof forms; wide: number; high: number }[] = [];
   for (const item of forms) {
@@ -240,15 +240,23 @@ function rack(task: TaskOf<'compose'>, wide: number) {
     lines.push([y, shelf.wide]);
     y += shelf.high + GAP;
   }
-  const most = Math.max(...shelves.map((shelf) => shelf.wide), task.hole.wide + 0.5);
-  const base = y + 0.25;
-  return { middles, lines, base, most, frame: [-most / 2 - 0.35, 0, most / 2 + 0.35, base + task.hole.high + 0.45] as Box };
+  const { hole } = task;
+  if (!beside) {
+    const most = Math.max(...shelves.map((shelf) => shelf.wide), hole.wide + 0.5);
+    const base = y + 0.25;
+    return { middles, lines, left: -hole.wide / 2, base, ends: [-most / 2 - 0.1, most / 2 + 0.1] as const, frame: [-most / 2 - 0.35, 0, most / 2 + 0.35, base + hole.high + 0.45] as Box };
+  }
+  const most = Math.max(...shelves.map((shelf) => shelf.wide));
+  const all = most + 1 + hole.wide;
+  // The shelves to the left, and the hole as high as their middle.
+  for (const [plate, [x, middle]] of middles) middles.set(plate, [x + (most - all) / 2, middle]);
+  const base = Math.max(1.5, y / 2 + 0.2 - hole.high / 2);
+  return { middles, lines, left: all / 2 - hole.wide, base, ends: [-all / 2 - 0.1, most - all / 2 + 0.1] as const, frame: [-all / 2 - 0.35, 0.15, all / 2 + 0.5, Math.max(base + hole.high + 0.45, y)] as Box };
 }
 
 function composing(task: TaskOf<'compose'>, now: Now, aspect: number, t: Said): Picture {
   const { hole, plates } = task;
-  const { middles, lines, base, most, frame } = largest([5, 5.8, 6.6, 7.5, 8.5, 9.5].map((wide) => rack(task, wide)), aspect);
-  const left = -hole.wide / 2;
+  const { middles, lines, left, base, ends, frame } = largest([...[5, 5.8, 6.6, 7.5, 8.5, 9.5].map((wide) => rack(task, wide, false)), ...[3.6, 4.4, 5, 5.8, 6.6].map((wide) => rack(task, wide, true))], aspect);
   const puts = lying(now);
   const out = sticksOut(hole, plates, puts);
   const outline = movedBy(edgesOf(hole)![0]!, left, base);
@@ -262,7 +270,7 @@ function composing(task: TaskOf<'compose'>, now: Now, aspect: number, t: Said): 
   });
   return {
     ...EMPTY, frame, hole: outline, joint: outline,
-    shelves: lines.map(([y]) => [-most / 2 - 0.1, most / 2 + 0.1, y] as const),
+    shelves: lines.map(([y]) => [...ends, y] as const),
     ribs: gridIn(hole, left, base, RIBS),
     sheets: places.map(({ id, put, held, lies, middle }, plate) => {
       const plain = formOf(id, { turn: 0, flip: false });
@@ -334,7 +342,7 @@ function mirroring(task: TaskOf<'mirror'>, now: Now, t: Said): Picture {
   const middle = low + high / 2;
   return {
     ...EMPTY,
-    frame: [left - 0.4, 0.4, -left + 0.4, low + high + 0.5], bare: [left - 0.3, low - 0.3, -left + 0.3, low + high + 0.3],
+    frame: [left - 0.25, low - 0.16, -left + 0.25, low + high + 0.16], bare: [left - 0.3, low - 0.3, -left + 0.3, low + high + 0.3],
     grid: [
       ...[...gridIn(given, left, low, 0.012), ...[0, high].map((y): Line => ({ from: [left, low + y], to: [-left, low + y], z: 0.012 })), ...[0, wide].map((x): Line => ({ from: [left + x, low], to: [left + x, low + high], z: 0.012 }))],
       { from: upright ? [0, low - 0.3] : [left - 0.3, middle], to: upright ? [0, low + high + 0.3] : [-left + 0.3, middle], z: 0.14, heavy: true },
@@ -363,7 +371,7 @@ function parting(task: TaskOf<'parts'>, now: Now, aspect: number, t: Said): Pict
     const [left, low, right, high] = boundsOf(points);
     return [right - left, high - low] as const;
   });
-  const air = 0.5;
+  const air = 0.42;
   const layout = (lines: readonly (readonly number[])[]) => {
     const wide = Math.max(...lines.map((line) => line.reduce((sum, i) => sum + sizes[i]![0] + air, air)));
     const middles: P2[] = [];
@@ -377,7 +385,7 @@ function parting(task: TaskOf<'parts'>, now: Now, aspect: number, t: Said): Pict
       }
       y += high + air;
     }
-    return { middles, frame: [-wide / 2 - 0.1, 0, wide / 2 + 0.1, y] as Box };
+    return { middles, frame: [-wide / 2, 0.45, wide / 2, y - 0.1] as Box };
   };
   const { middles, frame } = largest([layout([[0, 1, 2]]), layout([[0, 1], [2]]), layout([[0], [1], [2]])], aspect);
   const pulled = now.moment === 'helping' || now.moment === 'showing';
@@ -394,7 +402,7 @@ function parting(task: TaskOf<'parts'>, now: Now, aspect: number, t: Said): Pict
     return { plate, part, id, at, painted, shape: movedBy(points, -middle[0], -middle[1]) };
   }));
   return {
-    ...EMPTY, frame, board: [frame[0] + 0.05, 0.3, frame[2] - 0.05, frame[3] - 0.05],
+    ...EMPTY, frame, board: [frame[0], 0.3, frame[2], frame[3]],
     sheets: pieces.map(({ id, at, painted, shape }) => sheet(`part ${id}`, shape.map(([x, y]): P2 => [x * 0.97, y * 0.97]), [...at, Z.hung], { coat: painted ? 'paint' : 'steel' })),
     keys: pieces.map(({ plate, part, id, at, painted, shape }) => ({ name: `part ${id}`, press: { kind: 'choose', id }, points: movedBy(shape, ...at), z: Z.hung + 0.05, label: t.part(plate + 1, part + 1), pressed: painted })),
   };
@@ -490,7 +498,7 @@ function making(task: TaskOf<'make'>, now: Now, t: Said): Picture {
   if (plate && now.moment !== 'showing' && (!helps || now.changed)) sheets.push(strip(`made ${plate.join()}`, plate[0], plate[1], left, low, Z.hung, { coat: now.moment === 'done' ? 'paint' : 'steel' }));
   const all: Cover = { wide: TABLE.long, high: TABLE.high, cells: [] };
   return {
-    ...EMPTY, frame: [left - 0.85, 0, -left + 0.35, low + TABLE.high + 0.4], board: [left - 0.8, 0.15, -left + 0.3, low + TABLE.high + 0.35],
+    ...EMPTY, frame: [left - 0.66, 0.3, -left + 0.04, low + TABLE.high + 0.2], board: [left - 0.8, 0.15, -left + 0.3, low + TABLE.high + 0.35],
     grid: [...gridIn(all, left, low, Z.board + 0.012), { from: [left, low], to: [-left, low], z: Z.board + 0.012, heavy: true }, { from: [left, low], to: [left, low + TABLE.high], z: Z.board + 0.012, heavy: true }],
     sheets, chalk,
     joint: plate ? block(left, low, left + plate[0], low + plate[1]) : null,
