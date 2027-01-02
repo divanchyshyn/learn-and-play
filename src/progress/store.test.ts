@@ -462,8 +462,10 @@ it('reads what comes back and what rests, and leaves out what makes no sense', (
 
 it('practises nothing that no game has', () => {
   const progress = createProgress(null);
-  expect(SKILL_IDS.filter((id) => !INSTALLED.has(id)).length).toBeGreaterThan(0);
-  for (const id of openSkills(progress.store.getState().memory, progress.course())) expect(INSTALLED.has(id), id).toBe(true);
+  expect(progress.course().installed).toEqual(INSTALLED);
+  // All of them are open, and one has lost its game.
+  const installed = new Set(SKILL_IDS.filter((id) => id !== 'hours'));
+  expect(openSkills({ opened: [...SKILL_IDS] }, { ...progress.course(), installed })).toEqual(SKILL_IDS.filter((id) => id !== 'hours'));
 });
 
 describe('moving to another device', () => {
