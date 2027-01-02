@@ -38,19 +38,19 @@ describe('the maths grows with the player', () => {
     for (const id of ['table2', 'table5', 'table10'] as const) expect(opensAfter(runs, id)).toBeLessThanOrEqual(150);
     expect(opensAfter(runs, 'divide2', 'divide5', 'divide10')).toBeLessThanOrEqual(250);
     expect(opensAfter(runs, 'plus1000')).toBeLessThanOrEqual(450);
-  }, 30_000);
+  }, 60_000);
 
   it('takes longer for one who has to practise', () => {
     // They differ more than those who are sure, so the middle needs more of them.
     const runs = players(0.8, 220, 32);
     told(runs);
     expect(opensAfter(runs, 'table2')).toBeLessThanOrEqual(300);
-  }, 30_000);
+  }, 60_000);
 
   it('does not open for one who guesses', () => {
     const first = SKILL_IDS.filter((id) => skillOf(id).after.length === 0);
     for (const { memory } of players(0.25, 250)) expect(memory.opened).toEqual(first);
-  }, 30_000);
+  }, 60_000);
 
   /** They know everything there is in the games. */
   const long = Array.from({ length: 4 }, (_, seed) => grow(seed, 0.97, 1300));

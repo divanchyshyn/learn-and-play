@@ -6,7 +6,7 @@ Done in code
 - `src/maths/memory.ts`: skills open by evidence (`NEEDED_POINTS`, `passed`, `lately`), stages never fall back, one missed task blames one fact.
 - Pay: `worth` per game (snakes 1.5 with `paid: 1`, vault 1.2, sonar 0.8, plates and signals 1.2), `RUSHED_SHARE` 0.25 between many clicks.
 - Prices `EFFORT` [3.9, 3.2, 3.5, 3.8, 4.1], paint 5, litre base 1 and share 0.32. `ROOM` and `room.ts` are gone.
-- `src/shift/shift.ts` `workplaces`: a strand with fewer than two rested games opens its tired ones too, so both open places are of one strand. Not yet seen to pass.
+- `src/shift/shift.ts` `workplaces`: a strand with fewer than two rested games opens its tired ones too, so both open places are of one strand. Passes.
 
 Measured (middle player)
 - Sure: plus100 after 25 problems, table2/5/10 89/135/110, division 180, plus1000 234. At 80 %: table2 253 (128 players).
@@ -20,9 +20,9 @@ Limits that are looser than before `ROOM`, to be told in the pull request
 - Clicker: an average of at most 1, no limit for each single player (was 2 each).
 
 Half done, next steps in order
-1. Run the five shared tests with `src/test/shifts.test.ts` and `clicker.test.ts`. They took 145 s of processor time against 97 before; players were cut down since, not measured again.
-2. Repair `src/maths/memory.test.ts` and `src/progress/store.test.ts` (new fields `points`, `passed`, `lately`). "practises nothing that no game has" is fixed on main already.
-3. Remove `endless` from `Simulation`. `ready` in `src/grown-ups/overview.ts` should use `isPassed`.
+1. Keep the shared tests within their old time (they all pass: 120 to 145 s of processor time against 97).
+2. Done: memory and store tests, `isPassed` in the pages for grown-ups, `endless`. A skill opens what is next from one hard fact plus good latest answers.
+3. Done.
 4. Docs: LEARNING, PRODUCT, ARCHITECTURE (two in five, how fast things open, shift length 7 to 9 minutes, prices, `worth`, clicks paid a quarter, no stand-ins).
 5. An earlier save gets mostly `plus100` in its first ten shifts: judge whether that suits.
 6. Measure the final table for five kinds of player. Lint, types, merge `origin/main`, remove this file, open the pull request, wait for checks. Never merge or deploy.

@@ -1,5 +1,5 @@
 import type { Language } from '../language';
-import { createRng, hasEquations, HOWS, makeProblem, openSkills, problemText, resting, SKILLS, skillOf, skillProgress, stagesOf, STRANDS, TOPICS } from '../maths';
+import { createRng, hasEquations, HOWS, isPassed, makeProblem, openSkills, problemText, resting, SKILLS, skillOf, skillProgress, stagesOf, STRANDS, TOPICS } from '../maths';
 import type { Course, How, MathsMemory, Skill, SkillId, Strand, TopicId } from '../maths';
 import type { Day, Days } from '../progress';
 import { dateOf } from '../progress';
@@ -240,7 +240,7 @@ export function strandsView(memory: MathsMemory, course: Course, language: Langu
   const behind = ({ strand, stage }: Skill): Strand[] => STRANDS.filter((other) => other !== strand && stage > stages[other] + AHEAD);
   /** What would open now if the other strands were not behind. */
   const ready = (skill: Skill): boolean => skill.after.every((other) => !installed.has(other)
-    || (switches[other] === false && skillOf(other).strand !== skill.strand) || sticks(other));
+    || (switches[other] === false && skillOf(other).strand !== skill.strand) || isPassed(memory, other));
 
   return STRANDS.flatMap((strand): StrandView[] => {
     const here = SKILLS.filter((skill) => skill.strand === strand && installed.has(skill.id));

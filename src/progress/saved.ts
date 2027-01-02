@@ -221,7 +221,7 @@ function clean(data: Json): { progress: Progress; whole: boolean } {
       tasks,
       lately: field(memory.lately, isAnswers, '').slice(-LATELY),
       // It never rests longer than it would have if it began now.
-      recent: Object.fromEntries(recent.map(([id, { answers, until }]) => [id, { answers, until: Math.min(until, tasks + RESTS) }])),
+      recent: Object.fromEntries(recent.map(([id, one]) => [id, { ...one, until: Math.min(one.until, tasks + RESTS) }])),
       back: back.slice(-MOST_BACK),
       rushed: Math.min(MOST_RUSHED, field(memory.rushed, isCount, 0)),
     },

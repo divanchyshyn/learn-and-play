@@ -1,5 +1,5 @@
 import type { Language } from '../language';
-import { createRng, hasEquations, makeProblem, openSkills, problemText, resting, skillOf, skillProgress, SKILLS, TOPICS } from '../maths';
+import { createRng, hasEquations, isPassed, makeProblem, openSkills, problemText, resting, skillOf, skillProgress, SKILLS, TOPICS } from '../maths';
 import type { Course, MathsMemory, Rest, SkillId, TopicId } from '../maths';
 import { WORDS } from './words';
 
@@ -36,7 +36,7 @@ function viewOf(id: SkillId, memory: MathsMemory, { installed }: Course, open: b
   const { name, after, facts } = skillOf(id);
   const { known, needed, sticks } = skillProgress(memory, id);
   const met = [...facts.keys()].filter((fact) => memory.facts[fact]);
-  const waiting = after.filter((other) => installed.has(other) && !skillProgress(memory, other).sticks).map((other) => skillOf(other).name[language]);
+  const waiting = after.filter((other) => installed.has(other) && !isPassed(memory, other)).map((other) => skillOf(other).name[language]);
   const status = sticks ? t.sticks
     : rest ? t[rest]
       : met.length > 0 ? t.some(known, needed)
@@ -44,7 +44,7 @@ function viewOf(id: SkillId, memory: MathsMemory, { installed }: Course, open: b
           : waiting.length > 0 ? t.waits(waiting) : t.closed;
   return {
     id, name: name[language], open, status,
-    share: known / needed,
+    share: sticks ? 1 : known / needed,
     // Without an equation there is nothing short to write.
     difficult: !hasEquations(id) ? [] : met.filter((fact) => memory.facts[fact]!.strength < 2).slice(0, MOST_EXAMPLES).map((fact) => example(id, fact)),
   };

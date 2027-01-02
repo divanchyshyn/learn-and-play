@@ -86,7 +86,7 @@ describe('unlocking', () => {
   it.each([
     ['without mistakes', 1, 60],
     ['with a mistake in every fourth problem', 0.75, 500],
-  ])('opens plus and minus to 100 only when crossing ten sticks, for a player %s', (_, rate, most) => {
+  ])('opens plus and minus to 100 only when crossing ten is known, for a player %s', (_, rate, most) => {
     for (let player = 0; player < 20; player += 1) {
       const luck = createRng(`player ${player}`);
       let memory = emptyMemory();
@@ -99,8 +99,9 @@ describe('unlocking', () => {
       // 7+8, but not 3+4 or 10+5. 13-6, but not 17-4 or 15-10.
       const plus = sticking.filter((fact) => { const [, a, b] = /^(\d)\+(\d)$/.exec(fact) ?? []; return Number(a) + Number(b) > 10; });
       const minus = sticking.filter((fact) => { const [, a, b] = /^(1\d)-(\d)$/.exec(fact) ?? []; return Number(a) - Number(b) < 10; });
-      expect(plus.length).toBeGreaterThanOrEqual(3);
-      expect(minus.length).toBeGreaterThanOrEqual(3);
+      // One of the hardest is enough while the latest tasks went well: the rest is learned on the way.
+      expect(plus.length).toBeGreaterThanOrEqual(1);
+      expect(minus.length).toBeGreaterThanOrEqual(1);
     }
   });
 

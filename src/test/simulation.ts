@@ -19,8 +19,6 @@ export interface Task {
 export interface Simulation {
   /** The tasks of one level, made and solved by the game's own rules. */
   tasks: (game: Pick<GameProps, 'chooseProblems' | 'choosePractice'>, level: number, rng: Rng) => Task[];
-  /** The game still lets a player try until it is right. Take it away when it has two tries. */
-  endless?: true;
 }
 
 /**

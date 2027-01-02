@@ -373,6 +373,8 @@ for (const { id } of [...SKILLS].reverse()) {
 
 /** How much more a skill is practised while it is learned than when it sticks. */
 const LEARNING = 5;
+/** One that is passed but does not stick yet is practised this share of it, while there is something that is not passed. */
+const PASSED = 0.3;
 /** So many are learned at once in a game. The others come now and then until it is their turn. */
 const AT_ONCE = 2;
 const REST = 1.4;
@@ -422,12 +424,13 @@ function choose<T>(options: ChooseOptions, make: (skill: SkillId, fact: string) 
   const open = openSkills(memory, course);
   const goBackTo = new Set([...rests].flatMap(([id, why]) => (why === 'tired' ? skillOf(id).after : [])));
 
+  const anyNew = usable.some(({ id }) => !isPassed(memory, id));
   const weights = new Map(usable.map((skill, i) => {
     const { sticks, known, needed } = skillProgress(memory, skill.id);
     if (sticks) return [skill, goBackTo.has(skill.id) ? LEARNING : OLDEST ** ((usable.length - 1 - i) / Math.max(1, usable.length - 1))];
     // First comes what is nearly learned, what opens the most, and what is oldest.
     const waiting = [...leadsTo.get(skill.id)!].filter((id) => course.installed.has(id) && !open.includes(id)).length;
-    return [skill, LEARNING * (0.6 + known / needed) * (1 + Math.sqrt(waiting)) * (1 + 0.6 * (1 - i / usable.length)) * (isPassed(memory, skill.id) ? 0.3 : 1) * (goBackTo.has(skill.id) ? BACK_TO : 1)];
+    return [skill, LEARNING * (0.6 + known / needed) * (1 + Math.sqrt(waiting)) * (1 + 0.6 * (1 - i / usable.length)) * (anyNew && isPassed(memory, skill.id) ? PASSED : 1) * (goBackTo.has(skill.id) ? BACK_TO : 1)];
   }));
   const learned = usable.filter((skill) => !skillProgress(memory, skill.id).sticks).sort((a, b) => weights.get(b)! - weights.get(a)!);
   for (const skill of learned.slice(AT_ONCE)) if (!goBackTo.has(skill.id)) weights.set(skill, REST);
