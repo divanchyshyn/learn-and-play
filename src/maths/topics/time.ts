@@ -13,7 +13,7 @@ export const TIME: readonly Skill[] = [
     'past-easy', 'past', 'past-late', 'to-easy', 'to', 'to-late',
   ]),
   practised({ id: 'minutes', topic: 'time', strand: 'pattern', stage: 3, name: { nb: 'Minutter', en: 'Minutes' }, after: ['quarterHours'] }, [
-    '5-past', '10-past', '20-past', '10-to', '5-to', '20-to', '5-before-half', '5-after-half',
+    '5-past', '10-past', '20-past', '10-to', '5-to', '20-to', '5-before-half', '5-after-half', 'digital', 'digital-minute',
   ]),
   practised({ id: 'duration', topic: 'time', strand: 'pattern', stage: 4, name: { nb: 'Hvor lenge til', en: 'How long until' }, after: ['minutes'] }, [
     'hours', 'half-hours', 'within-hour', 'over-hour', 'quarters', 'hours-and-minutes',
