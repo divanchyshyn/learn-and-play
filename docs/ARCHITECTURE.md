@@ -393,6 +393,9 @@ cover the game with its own keyboard.
 - `weather` on `Stage` is one of `AIRS` in `look.ts`. When it changes, the light goes there in two or three seconds. The base uses it;
   without it the evening is clear. `air.ts` has the weather as it is now, as uniforms that all materials share: use those for haze, sky
   and sun in a shader of your own, never a copy of `look`. Lamps with `mains` go out in a power cut.
+- A scene whose light tells something, as the time on the clock in `src/games/clock/`, writes it into `air` from its `…Scene.tsx`
+  and puts the evening back with `setAir` when it is left. The sky, the sun, the fog and the sea follow. The light that comes
+  from the sky is only made stronger or weaker.
 - Text in the scene is a `Sign`. `background={null}` paints it straight on a board that
   is part of a model, and `glow` makes it a lit display. Do not add loaders, or helpers
   that download fonts, light or models.
