@@ -7,12 +7,20 @@ export const effectText = (effect: Effect): string => ('by' in effect ? `${effec
 /** The same in a sum, with room after the sign: `− 3`. */
 export const termText = (effect: Effect): string => effectText(effect).replace(/^(.)/, '$1 ');
 
-/** The sum along the path, as it is planned: `12 − 3 + 5`. */
+/**
+ * A start and the tiles after it, as they are written: `12 − 3 + 5`. With a doubling or a halving among them it is not one sum,
+ * because that takes all that came before, so then there is an arrow for every step: `12 → − 3 → : 2`.
+ */
+export function written(start: string, effects: readonly Effect[]): string {
+  return [start, ...effects.map(termText)].join(effects.every((effect) => 'by' in effect) ? ' ' : ' → ');
+}
+
+/** The way as it is planned. */
 export function sumOf(yard: Yard, path: readonly number[]): string {
-  return [String(yard.charge), ...path.slice(1).flatMap((tile) => {
+  return written(String(yard.charge), path.slice(1).flatMap((tile) => {
     const effect = yard.tiles[tile];
-    return effect && effect !== 'wall' ? [termText(effect)] : [];
-  })].join(' ');
+    return effect && effect !== 'wall' ? [effect] : [];
+  }));
 }
 
 interface TileNames {

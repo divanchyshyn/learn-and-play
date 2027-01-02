@@ -1,9 +1,16 @@
 .sum {
   min-height: 1.3em;
-  font-size: 1.5rem;
+  font-size: 1.375rem;
   font-weight: 600;
   line-height: 1.3;
   text-align: center;
+}
+
+/* A phone on its side has no room for both the picture that helps and the way written out. */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .spare {
+    display: none;
+  }
 }
 
 .pad {

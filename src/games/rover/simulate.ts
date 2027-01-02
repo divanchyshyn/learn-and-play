@@ -7,6 +7,6 @@ export default defineSimulation({
     const all = allPaths(yard).map((path) => drive(yard, path));
     const right = all.filter(({ arrived, off }) => arrived && off === 0);
     const { problems } = rng.pick(right);
-    return { problems, seconds: 15 + 7 * problems.length, offered: [], blind: blindly(right.length, all.length) };
+    return { problems, seconds: 10 + 6 * problems.length, offered: [], blind: blindly(right.length, all.length) };
   }),
 });

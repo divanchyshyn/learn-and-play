@@ -10,7 +10,7 @@ import { Button, noise, play, PlayArea, tone, useReducedMotion } from '../../ui'
 import { Chain } from './Chain';
 import { chainOf, drive, extend, isRightWay, knownOf, missOf, neighbours, yardsFor, YARDS_PER_LEVEL } from './rules';
 import { Scene } from './Scene';
-import { sumOf, termText, WORDS } from './words';
+import { sumOf, termText, WORDS, written } from './words';
 import styles from './Play.module.css';
 
 /** Time on each tile, and how long the rover stands where it ended before that is taken as an answer. */
@@ -154,7 +154,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
   const equation = (i: number): string => `${t.show(i > 1 ? right[i - 2]!.after! : yard.charge)} ${termText(right[i - 1]!.effect)} = ${t.show(right[i - 1]!.after!)}`;
   const lesson = {
     help: {
-      picture: <Chain charge={yard.charge} links={chain} known={known} says={t.help(yard.charge, chain.slice(0, known), rest)} line={`${[t.show(from), ...rest.map(({ effect }) => termText(effect))].join(' ')} = ?`} />,
+      picture: <Chain charge={yard.charge} links={chain} known={known} says={t.help(yard.charge, chain.slice(0, known), rest)} line={`${written(t.show(from), rest.map(({ effect }) => effect))} = ?`} />,
       says: t.help(yard.charge, chain.slice(0, known), rest),
     },
     show: {
@@ -191,7 +191,7 @@ export default function Play({ level, chooseProblems, solveTask, finishLevel, ne
         lesson={lesson}
         onNext={next}
       >
-        <output className={styles.sum} aria-label={t.trip}>{sumOf(yard, path)}</output>
+        <output className={tries.phase === 'helping' ? `${styles.sum} ${styles.spare}` : styles.sum} aria-label={t.trip}>{sumOf(yard, path)}</output>
         <div className={styles.pad} role="group" aria-label={t.plan}>
           {arrow(ARROWS[0])}
           <Button look="primary" disabled={!tries.open || !ready} onClick={go}>{t.go}</Button>
