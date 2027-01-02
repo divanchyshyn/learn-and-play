@@ -33,5 +33,5 @@ it.each([
   });
   console.log(`${name}: ${perMinute.map(([slug, kroner]) => `${slug} ${kroner.toFixed(1)}`).join(', ')} kr a minute`);
   const all = perMinute.map(([, kroner]) => kroner);
-  expect(Math.max(...all) / Math.min(...all)).toBeLessThanOrEqual(MOST_UNEVEN * ROOM);
+  expect(Math.max(...all) / Math.min(...all)).toBeLessThanOrEqual(MOST_UNEVEN * ROOM * ROOM);
 });

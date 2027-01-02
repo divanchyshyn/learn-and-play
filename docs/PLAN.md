@@ -117,8 +117,8 @@ tries yet say `endless: true` in their own `simulate.ts`, and each piece removes
 
 ## Pieces 3 to 6
 
-**3, Slanger og stiger.** One die at a time: choose + or −, then place the flag on the square. A ladder works only when the flag was
-right at the first or second try. The first miss draws the whole tens, and leaves the rest. After the second the crawler counts on,
+**3, Slanger og stiger.** Built with one die at a time. After a trial it has two numbers in a turn again, paid as one task. Choose + or − for each, then place the flag on the square. A ladder works only when the flag was
+right at the first or second try. The first miss draws the first number, and leaves the second. After the second the crawler counts on,
 square by square, with the numbers, and it is the other one's turn. A snake always works. The computer adjusts, so that one
 who thinks wins about two of three. Two players follow the same rules.
 
@@ -170,7 +170,8 @@ above a quarter of the tasks, the three with sums together at most a third. Pric
 
 - Until then the limits for pay, prices and how fast things open have room: `ROOM` in `src/test/room.ts`, used in `economy.test.ts`, `driving/rules.test.ts`,
   `growth.test.ts`, `pay.test.ts` and `players.test.ts`. This piece makes the promises true again and removes `ROOM`. Nobody else changes these five tests.
-- Slanger og stiger pays far less a minute than the others for a player who has just begun (12 kr against 24 to 34), because its small board has sums to 20 only.
+- Slanger og stiger pays far less a minute than the others (9 kr against 23 to 34 for one who learns), because a turn has two sums and is paid as one
+  task. That is decided: two sums never pay double. Even it out in another way, so that nobody loses by choosing this game. `pay.test.ts` has twice the room until then.
 - One who only clicks weakens 1.4 facts on average in 300 tasks. The promise is one at most.
 - About one in four of those who struggle stays at the first stage in two strands after 1,000 tasks. Asked of the middle one for now.
 - Counting in twos and fives comes before the tables now, so the tables open later: after 271 tasks instead of 150 for one who knows, and 361 instead of 300 for one who practises. A topic should open by how sure it is that it is known, not by how many sorts it has.
