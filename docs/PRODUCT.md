@@ -143,7 +143,10 @@ is always Norwegian, because the site has one manifest.
 | **Roveren** `rover` | Drive across a grid where tiles use or charge the battery, always nearer the station. Reach it with exactly the right charge, in two tries. The help works out the first half of the chosen way, one step at a time | Plus and minus to 20, 100 and 1000, with doubling and halving tiles. Four steps in a way at first, then five |
 | **Hvelvet** `vault` | Find the one code of two or three digits that fits the clues, in three tries. A lamp by each clue says whether the last try met it. After the second miss one clue is drawn with what it leaves over | Sums and differences, doubles, tables, odd and even, larger and smaller, and clues about the number itself. Two dials at first, three later |
 | **Tallfiske** `fishing` | The harbour orders exactly 24 kg. Catch it from the sea below the boat, fill up beside a sealed crate, let go of what is too much, or make a scale with two sides balance. Now and then a shoal, a seal or jellyfish pass by | Sums and differences to 20, 100 and 1000, 8 + ? = 5 + 6, then 5 boxes of 6 kg, then only multiples of 4 |
-| **Slanger og stiger** `snakes-and-ladders` | For two, or against the computer. Roll two dice, choose plus or minus, and tap the square you land on. Every row runs left to right, so +10 is straight up | Plus and minus on the hundred board, then times |
+| **Slanger og stiger** `snakes-and-ladders` | For two, or against the computer. A crate says how far: choose plus or minus, put the flag on the square you land on, and drive. A ladder works only for a flag that was right at the first or second try, a snake always. Every row runs left to right, so +10 is straight up | Plus and minus to 20, then on the hundred board, then crates such as 3 × 8. The numbers on the board fade: all, every fifth, only the tens |
+
+A match of Slanger og stiger is 5 to 8 turns for most. The computer adjusts its own care and luck, never the player's: in simulations one who thinks
+wins two of three, one who struggles half, and one who only clicks less than one of five.
 
 ## Maths engine
 
